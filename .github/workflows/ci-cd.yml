@@ -1,0 +1,68 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Start the built app and open it
+        run: |
+          PORT=8090 npm start &
+          for i in $(seq 20); do curl -fs localhost:8090/api/health && break; sleep 1; done
+          curl -fsS localhost:8090/ | grep -q '<div id="root"'
+          curl -fsS localhost:8090/api/state | grep -q '"mode":"demo"'
+      - run: shellcheck scripts/*.sh
+
+  deploy:
+    name: Deploy to the Sprite
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One deploy at a time, and never stop one halfway.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    env:
+      SPRITE_TOKEN: ${{ secrets.SPRITE_TOKEN }}
+      ORG: ${{ vars.FLY_ORG }}
+      SPRITE: ${{ vars.SPRITE_NAME || 'postie-demo' }}
+      TIMEZONE: ${{ vars.TIMEZONE || 'UTC' }}
+    steps:
+      - name: Is Fly.io connected?
+        id: fly
+        run: |
+          if [ -n "$SPRITE_TOKEN" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Not deployed. Run scripts/setup-ci.sh once to connect Fly.io."; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.fly.outputs.ready
+        with:
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@fc53c09e1bc3be6f54706524e3b82c4f462f77be # 1.5
+        if: steps.fly.outputs.ready
+        with:
+          version: 0.5.29
+      - name: Deploy
+        if: steps.fly.outputs.ready
+        run: scripts/deploy-sprite.sh demo

@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Geist Variable", Geist, system-ui, sans-serif;
+  --font-title: "Newsreader Variable", Newsreader, Georgia, serif;
+  --font-type: "Newsreader Variable", Newsreader, Georgia, serif;
+  --color-night: #16272c;
+  --color-deep: #101d21;
+  --color-dusk: #2c5561;
+  --color-ice: #eeefe9;
+  --color-snow: #fbfbf9;
+  --color-line: #d9dbd3;
+  --color-ink: #17201f;
+  --color-soft: #57615f;
+  --color-post: #c23a1e;
+  --color-postdark: #9c2a12;
+  --color-leaf: #1f6547;
+  --color-sun: #d98a1f;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 6.5rem; }
+  body { background: var(--color-snow); color: var(--color-ink); font: 1.0625rem/1.55 var(--font-sans); letter-spacing: -0.006em; -webkit-font-smoothing: antialiased; font-optical-sizing: auto; overflow-x: clip; }
+  h1, h2 { font-family: var(--font-title); font-weight: 400; line-height: 1.02; letter-spacing: -0.032em; text-wrap: balance; }
+  h1 em, h2 em { font-style: italic; letter-spacing: -0.035em; }
+  h3 { font-family: var(--font-sans); font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+  button, a, input, textarea, summary { outline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--color-sun); }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.6; }
+  p { text-wrap: pretty; }
+}
+
+@layer components {
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; min-height: 3rem; padding: 0.6rem 1.45rem; border-radius: 99rem; font-weight: 600; line-height: 1.2; transition: background 0.2s, color 0.2s, transform 0.2s; }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn-main { background: var(--color-post); color: #fff; }
+  .btn-main:hover:not(:disabled) { background: var(--color-postdark); }
+  .btn-dark { background: var(--color-ink); color: #fff; }
+  .btn-dark:hover:not(:disabled) { background: var(--color-dusk); }
+  .btn-line { box-shadow: inset 0 0 0 1.25px currentColor; }
+  .btn-line:hover:not(:disabled) { background: rgb(23 32 31 / 0.08); }
+  .btn-night { background: rgb(255 255 255 / 0.14); color: #fff; }
+  .btn-night:hover:not(:disabled) { background: rgb(255 255 255 / 0.26); }
+
+  /* The striped edge of an airmail envelope */
+  .airmail { background: repeating-linear-gradient(115deg, var(--color-post) 0 14px, #fff 14px 24px, #2f7f95 24px 38px, #fff 38px 48px); }
+
+  .stamp { display: inline-block; font-family: var(--font-sans); font-weight: 700; letter-spacing: -0.02em; line-height: 1; border: 0.12em solid; border-radius: 0.3em; padding: 0.32em 0.55em 0.28em; transform: rotate(-4deg); box-shadow: inset 0 0 0 0.09em #fff, inset 0 0 0 0.15em currentColor; background: #fff; white-space: nowrap; }
+
+  .paper { background: #fff; box-shadow: 0 0 0 1px rgb(23 32 31 / 0.09), 0 18px 32px -26px rgb(23 32 31 / 0.5); }
+  .wrap { width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: max(1.15rem, 3.2vw); }
+
+  /* Fine lines that run down the page and frame the content */
+  .frame { width: calc(100% - 2 * clamp(0px, 2.4vw, 2rem)); max-width: 82rem; margin-inline: auto; border-inline: 1px solid var(--color-line); }
+  .rule { border-top: 1px solid var(--color-line); }
+  .rule > .frame { position: relative; }
+  .rule > .frame::before, .rule > .frame::after { content: ""; position: absolute; top: -4px; width: 7px; height: 7px; background: var(--color-snow); border: 1px solid #a9ada2; }
+  .rule > .frame::before { left: -4px; }
+  .rule > .frame::after { right: -4px; }
+
+  .scene { position: relative; isolation: isolate; overflow: hidden; background: #cfc08f; }
+  .scene > picture { position: absolute; inset: 0; z-index: -1; }
+  .scene > picture img { width: 100%; height: 100%; object-fit: cover; }
+  .scene-night { background: #1b3440; color: #fff; }
+  .glass { background: rgb(255 253 244 / 0.5); backdrop-filter: blur(16px) saturate(1.15); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55); }
+  .bubble { width: max-content; max-width: 15.5rem; border-radius: 0.8rem; background: rgb(255 252 240 / 0.93); padding: 0.65rem 0.95rem; box-shadow: 0 10px 24px -14px rgb(40 30 10 / 0.6); line-height: 1.35; }
+  .hole { border-radius: 0.7rem; background: #e2e4dc; padding: 1rem 0.75rem 0.75rem; min-height: 14rem; box-shadow: inset 0 12px 16px -10px rgb(23 32 31 / 0.35), inset 0 0 0 1px rgb(23 32 31 / 0.05); }
+
+  /* The first band of a page starts under the floating bar */
+  .under-nav > :first-child { padding-top: 5.75rem; }
+
+  /* Postage stamp: a perforated edge cut with a mask */
+  .postage { --r: 7px; padding: 13px; background: #fffdf6;
+    -webkit-mask: radial-gradient(circle var(--r) at 50% 50%, #0000 98%, #000) calc(var(--r) * -1.5) calc(var(--r) * -1.5) / calc(var(--r) * 3) calc(var(--r) * 3), linear-gradient(#000 0 0) center / calc(100% - var(--r) * 2) calc(100% - var(--r) * 2) no-repeat;
+    mask: radial-gradient(circle var(--r) at 50% 50%, #0000 98%, #000) calc(var(--r) * -1.5) calc(var(--r) * -1.5) / calc(var(--r) * 3) calc(var(--r) * 3) round, linear-gradient(#000 0 0) center / calc(100% - var(--r) * 2) calc(100% - var(--r) * 2) no-repeat; }
+  .postage-shadow { filter: drop-shadow(0 1px 1px rgb(23 32 31 / 0.25)) drop-shadow(0 16px 18px rgb(23 32 31 / 0.14)); transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+  .postage-shadow:hover { transform: translateY(-8px) rotate(-1.2deg); }
+
+  .thread { position: relative; display: grid; gap: 1.5rem; padding-left: 2.1rem; }
+  .thread::before { content: ""; position: absolute; left: 0.56rem; top: 1.4rem; bottom: 1.4rem; width: 3px; background: #c3c7bc; }
+  .thread-item { position: relative; min-width: 0; }
+  .thread-dot { position: absolute; left: -2.1rem; top: 1.4rem; width: 1.3rem; height: 1.3rem; border-width: 4px; border-radius: 50%; }
+
+  .field { width: 100%; border-radius: 0.7rem; background: #fff; box-shadow: inset 0 0 0 1.5px #a5ada8; padding: 0.8rem 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media print {
+  body * { visibility: hidden; }
+  #letter-to-print, #letter-to-print * { visibility: visible; }
+  #letter-to-print { position: absolute; inset: 0; box-shadow: none; }
+}

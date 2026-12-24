@@ -1,0 +1,201 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { getCookie, setCookie } from "hono/cookie";
+import { secureHeaders } from "hono/secure-headers";
+import { NotConnected, claudeReady, writeDraft } from "./agent/claude.ts";
+import { ask, filePath, improveDraft, mailboxDir, sniff, takeIn } from "./agent/tasks.ts";
+import { config, keysOnThisMachine, ROOT } from "./config.ts";
+import * as deepgram from "./connectors/deepgram.ts";
+import { connection, isConnected, PROVIDERS } from "./connectors/gateway.ts";
+import { realToday } from "./dates.ts";
+import { NotFound, PostOffice, Refused } from "./postoffice.ts";
+import type { DraftRow } from "./types.ts";
+
+type Env = { Variables: { mailbox: string } };
+
+/** A daily ceiling on calls that cost money, shared by all demo visitors. */
+class DailyBudget {
+  private day = "";
+  private used = 0;
+  constructor(private readonly limit: number) {}
+  take() {
+    const today = realToday();
+    if (today !== this.day) [this.day, this.used] = [today, 0];
+    if (config.mode === "demo" && this.used >= this.limit) throw new Refused("The demo has reached its limit for today. Please try again tomorrow.");
+    this.used++;
+  }
+}
+
+const text = (value: unknown, max: number, name: string) => {
+  if (typeof value !== "string" || !value.trim()) throw new Refused(`${name} is empty.`);
+  if (value.length > max) throw new Refused(`${name} is too long.`);
+  return value;
+};
+
+const body = async (c: Context) => ((await c.req.json().catch(() => ({}))) ?? {}) as Record<string, unknown>;
+
+export function createApp(office: PostOffice) {
+  const app = new Hono<Env>();
+  const uploads = new DailyBudget(config.demoUploadsPerDay);
+  const thinking = new DailyBudget(200);
+  const voice = new DailyBudget(300);
+
+  app.use(secureHeaders({
+    contentSecurityPolicy: {
+      defaultSrc: ["'self'"], imgSrc: ["'self'", "data:", "blob:"], mediaSrc: ["'self'", "blob:"],
+      styleSrc: ["'self'", "'unsafe-inline'"], fontSrc: ["'self'", "data:"], objectSrc: ["'none'"], frameAncestors: ["'none'"],
+    },
+  }));
+
+  app.onError((error, c) => {
+    if (error instanceof NotFound) return c.json({ error: "Not found." }, 404);
+    if (error instanceof Refused) return c.json({ error: error.message }, 400);
+    if (error instanceof NotConnected) return c.json({ error: "Claude is not connected yet, so Postie can only read the sample letters." }, 503);
+    console.error(error);
+    return c.json({ error: "Something went wrong. Please try again." }, 500);
+  });
+
+  app.get("/api/health", (c) => c.json({ ok: true, version: config.version }));
+
+  app.use("/api/*", bodyLimit({ maxSize: config.maxUploadBytes + 100_000, onError: (c) => c.json({ error: "That file is larger than 10 MB." }, 413) }));
+
+  app.use("/api/*", async (c, next) => {
+    if (config.mode === "personal") {
+      if (!office.mailbox("me")) office.createMailbox("me", false);
+      c.set("mailbox", "me");
+    } else {
+      let box = office.mailbox(getCookie(c, "postie"));
+      if (!box) {
+        for (const id of office.expiredMailboxes(config.demoLifetimeHours)) {
+          office.deleteMailbox(id);
+          await fs.rm(mailboxDir(id), { recursive: true, force: true });
+        }
+        box = office.createMailbox();
+        setCookie(c, "postie", box.id, {
+          httpOnly: true, sameSite: "Lax", path: "/", maxAge: config.demoLifetimeHours * 3600,
+          secure: c.req.header("x-forwarded-proto") === "https",
+        });
+      }
+      c.set("mailbox", box.id);
+    }
+    await next();
+  });
+
+  app.get("/api/state", (c) => c.json(office.overview(c.var.mailbox)));
+
+  app.get("/api/status", async (c) => {
+    const connectors = await Promise.all(PROVIDERS.map(connection));
+    return c.json({
+      connectors: connectors.map(({ provider, status }) => ({ provider, status })),
+      canRead: await claudeReady(),
+      canSpeak: connectors.some((x) => x.provider === "deepgram" && x.status === "connected"),
+      keysHere: keysOnThisMachine().length,
+    });
+  });
+
+  app.get("/api/cases/:id", (c) => c.json(office.caseDetail(c.var.mailbox, c.req.param("id"))));
+  app.post("/api/cases/:id/done", (c) => (office.markDone(c.var.mailbox, c.req.param("id")), c.json({ ok: true })));
+  app.post("/api/cases/:id/solve", (c) => (office.setSolved(c.var.mailbox, c.req.param("id"), true), c.json({ ok: true })));
+  app.post("/api/cases/:id/reopen", (c) => (office.setSolved(c.var.mailbox, c.req.param("id"), false), c.json({ ok: true })));
+
+  app.post("/api/cases/:id/reply", async (c) => {
+    const row = office.ownCase(c.var.mailbox, c.req.param("id"));
+    if (row.is_scam) throw new Refused("Postie does not write to likely scams.");
+    const purpose = text((await body(c)).purpose, 500, "What you want to say");
+    thinking.take();
+    const draft = await writeDraft(office.lettersOf(row.id), purpose);
+    office.addDraft(row.id, "reply", draft, "You asked for this letter.", office.today(c.var.mailbox));
+    return c.json({ ok: true });
+  });
+
+  app.put("/api/drafts/:id", async (c) => {
+    office.updateDraft(c.var.mailbox, c.req.param("id"), text((await body(c)).body, 6000, "The letter"));
+    return c.json({ ok: true });
+  });
+  app.post("/api/drafts/:id/sent", async (c) => {
+    office.markSent(c.var.mailbox, c.req.param("id"), text((await body(c)).body, 6000, "The letter"));
+    return c.json({ ok: true });
+  });
+  app.post("/api/drafts/:id/dismiss", (c) => (office.dismissDraft(c.var.mailbox, c.req.param("id")), c.json({ ok: true })));
+
+  app.post("/api/samples/:id/open", (c) => c.json(office.openSample(c.var.mailbox, c.req.param("id"))));
+
+  app.post("/api/letters", async (c) => {
+    if (!(await claudeReady())) throw new NotConnected();
+    const file = (await c.req.parseBody()).letter;
+    if (!(file instanceof File)) throw new Refused("Choose a photo or a PDF.");
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const mime = sniff(bytes);
+    if (!mime) throw new Refused("Postie can read PDF, JPEG, PNG and WebP files.");
+    if (config.mode === "demo" && office.mailbox(c.var.mailbox)!.uploads >= config.uploadsPerMailbox) {
+      throw new Refused(`The demo reads up to ${config.uploadsPerMailbox} of your own letters.`);
+    }
+    uploads.take();
+    office.countUpload(c.var.mailbox);
+    return c.json(await takeIn(office, c.var.mailbox, bytes, mime, file.name));
+  });
+
+  app.get("/api/letters", (c) => c.json(office.allLetters(c.var.mailbox)));
+
+  app.get("/api/letters/:id/file", async (c) => {
+    const letter = office.letter(c.var.mailbox, c.req.param("id"));
+    if (!letter.mime) throw new NotFound();
+    const bytes = await fs.readFile(filePath(letter)).catch(() => { throw new NotFound(); });
+    return c.body(new Uint8Array(bytes), 200, { "content-type": letter.mime, "cache-control": "private, no-store" });
+  });
+
+  app.post("/api/letters/:id/belongs", async (c) =>
+    c.json({ caseId: office.answerSuggestion(c.var.mailbox, c.req.param("id"), (await body(c)).yes === true) }));
+
+  app.post("/api/ask", async (c) => {
+    const question = text((await body(c)).question, 500, "Your question");
+    if (await claudeReady()) thinking.take();
+    return c.json(await ask(office, c.var.mailbox, question));
+  });
+
+  app.post("/api/speak", async (c) => {
+    const words = text((await body(c)).text, 2500, "The text");
+    if (!(await isConnected("deepgram"))) return c.json({ error: "Deepgram is not connected." }, 503);
+    voice.take();
+    return c.body(new Uint8Array(await deepgram.speak(words)), 200, { "content-type": "audio/mpeg" });
+  });
+
+  app.post("/api/transcribe", async (c) => {
+    if (!(await isConnected("deepgram"))) return c.json({ error: "Deepgram is not connected." }, 503);
+    const mime = c.req.header("content-type") ?? "";
+    if (!mime.startsWith("audio/")) throw new Refused("That is not a recording.");
+    voice.take();
+    return c.json({ text: await deepgram.transcribe(await c.req.arrayBuffer(), mime) });
+  });
+
+  // Demo only: a clock you can move, and a clean start.
+  app.post("/api/skip", async (c) => {
+    if (config.mode !== "demo") throw new Refused("Dates are real in personal mode.");
+    const days = Number((await body(c)).days);
+    if (!Number.isInteger(days) || days < 1 || days > 60) throw new Refused("Skip between 1 and 60 days.");
+    office.skip(c.var.mailbox, days);
+    const drafts = office.db.all<DraftRow>("SELECT d.* FROM drafts d JOIN cases k ON k.id = d.case_id WHERE k.mailbox_id = ? AND d.status = 'pending' AND d.kind = 'follow_up'", c.var.mailbox);
+    if (drafts.length && (await claudeReady())) {
+      thinking.take();
+      await Promise.all(drafts.map((d) => improveDraft(office, d)));
+    }
+    return c.json(office.overview(c.var.mailbox));
+  });
+
+  app.post("/api/reset", async (c) => {
+    if (config.mode !== "demo") throw new Refused("Only the demo can be reset.");
+    office.deleteMailbox(c.var.mailbox);
+    await fs.rm(mailboxDir(c.var.mailbox), { recursive: true, force: true });
+    office.createMailbox(c.var.mailbox);
+    return c.json(office.overview(c.var.mailbox));
+  });
+
+  app.all("/api/*", (c) => c.json({ error: "Not found." }, 404));
+
+  const dist = path.relative(process.cwd(), path.join(ROOT, "web/dist")) || ".";
+  app.use("/*", serveStatic({ root: dist }));
+  return app;
+}

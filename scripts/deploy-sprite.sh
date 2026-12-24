@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Puts Postie on a Fly.io Sprite, or updates it.
+#
+#   scripts/deploy-sprite.sh demo      public URL, separate sample mailbox per visitor
+#   scripts/deploy-sprite.sh personal  private URL, your own mailbox, Box and Pinecone on
+#
+# Optional: SPRITE=name  ORG=fly-org  TIMEZONE=Africa/Kigali  BOX_UPLOAD_PATH=/path
+# Uses your `fly auth login`, or SPRITE_TOKEN when it is set (as in GitHub Actions).
+#
+# The new version is built beside the running one, then swapped in. If it does not
+# answer with its own version, the previous one is put back and this script fails.
+set -euo pipefail
+
+MODE="${1:-}"
+[[ "$MODE" == demo || "$MODE" == personal ]] || { sed -n '2,8p' "$0"; exit 1; }
+SPRITE="${SPRITE:-postie-$MODE}"
+TIMEZONE="${TIMEZONE:-UTC}"
+HOME_DIR="${SPRITE_HOME:-/home/sprite}"
+APP="$HOME_DIR/postie"
+DATA="$HOME_DIR/postie-data" # outside the code, so a deploy never touches the letters
+PORT="${APP_PORT:-8080}"
+org=(); [[ -n "${ORG:-}" ]] && org=(-o "$ORG")
+settings=("POSTIE_MODE=$MODE" "POSTIE_DATA_DIR=$DATA")
+[[ -n "${BOX_UPLOAD_PATH:-}" ]] && settings+=("BOX_UPLOAD_PATH=$BOX_UPLOAD_PATH")
+service_env=(-e "PORT=$PORT"); for s in "${settings[@]}"; do service_env+=(-e "$s"); done
+
+on_sprite() { fly sprites exec "${org[@]}" -s "$SPRITE" --no-stdin --no-port-forward --timeout "${LIMIT:-2m}" -- bash -lc "$1"; }
+die() { echo "$*" >&2; exit 1; }
+
+cd "$(dirname "$0")/.."
+[[ -n "${SPRITE_TOKEN:-}" ]] || fly auth whoami >/dev/null || die "Sign in first: fly auth login"
+
+if [[ -n "${CI:-}" ]]; then
+  fly sprites config "${org[@]}" "$SPRITE" >/dev/null || die "GitHub can't reach the Sprite $SPRITE. Deploy once from your computer first, then run scripts/setup-ci.sh."
+else
+  names="$(fly sprites list "${org[@]}" -q --prefix "$SPRITE")"
+  grep -qxF "$SPRITE" <<<"$names" || fly sprites create "${org[@]}" "$SPRITE" --skip-console
+fi
+
+VERSION="${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || echo local)}"
+VERSION="${VERSION:0:12}-$(date -u +%Y%m%d%H%M%S)"
+echo "Copying version $VERSION (never .env, data or node_modules)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+echo "$VERSION" > "$work/VERSION"
+tar czf "$work/postie.tar.gz" --exclude=./node_modules --exclude=./web/dist --exclude=./data --exclude='.env' --exclude=./.git --exclude=./VERSION . -C "$work" VERSION
+fly sprites file push "${org[@]}" -s "$SPRITE" "$work/postie.tar.gz" /tmp/postie.tar.gz
+
+echo "Building it beside the running version"
+LIMIT=10m on_sprite "set -e
+rm -rf $APP.next && mkdir -p $APP.next $DATA
+tar xzf /tmp/postie.tar.gz -C $APP.next && rm /tmp/postie.tar.gz
+cd $APP.next
+node -e 'const [a,b]=process.versions.node.split(\".\");if(+a<22||(+a===22&&+b<13)){console.error(\"Postie needs Node 22.13 or newer, found \"+process.version);process.exit(1)}'
+npm ci --no-audit --no-fund
+npm run build"
+
+# A private mailbox must be private before anything is served.
+[[ "$MODE" == demo ]] || fly sprites config update "${org[@]}" "$SPRITE" --url-auth sprite
+
+echo "Swapping it in"
+on_sprite "set -e
+rm -rf $APP.previous
+if [ -d $APP ]; then mv $APP $APP.previous; fi
+mv $APP.next $APP"
+
+start() {
+  fly sprites services register "${org[@]}" -s "$SPRITE" http --port "$PORT" --cwd "$APP" "${service_env[@]}" -- bash -lc "npm start" &&
+    fly sprites services restart "${org[@]}" -s "$SPRITE" http --yes
+}
+healthy() {
+  on_sprite "for i in \$(seq 30); do curl -fsS -m 3 http://localhost:$PORT/api/health 2>/dev/null | grep -qF '\"version\":\"$VERSION\"' && exit 0; sleep 1; done; exit 1"
+}
+
+if ! { start && healthy; }; then
+  echo "The new version did not start. Its last lines:" >&2
+  fly sprites services logs "${org[@]}" -s "$SPRITE" http --no-tail >&2 || true
+  on_sprite "[ -d $APP.previous ] && rm -rf $APP.failed && mv $APP $APP.failed && mv $APP.previous $APP" || die "There is no earlier version to go back to."
+  start || die "The earlier version was put back but could not be restarted."
+  die "The earlier version was put back. Nothing was deployed."
+fi
+
+echo "Scheduling the morning round (07:00 $TIMEZONE)"
+fly sprites automations create "${org[@]}" -s "$SPRITE" morning-round --cron '0 7 * * *' --timezone "$TIMEZONE" \
+  --exec --after sleep_if_woken --timeout 10m -- bash -lc "cd $APP && env ${settings[*]@Q} npm run review"
+
+[[ "$MODE" == personal ]] || fly sprites config update "${org[@]}" "$SPRITE" --url-auth public
+
+echo; echo "Version $VERSION is running. Connectors this Sprite can use:"
+on_sprite "cd $APP && npm run --silent connectors" || true
+echo; fly sprites url "${org[@]}" "$SPRITE"

@@ -1,0 +1,111 @@
+import { daysBetween, isDate, longDate } from "./dates.ts";
+import type { Amount, CaseRow, CaseState, Extraction, Facts } from "./types.ts";
+
+/**
+ * Pure rules. The model reads letters; this file decides what is late,
+ * what belongs together and what does not match.
+ */
+
+const squash = (text: string) =>
+  text.toLowerCase().normalize("NFKC").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, " ").trim();
+
+export const quoteIsInLetter = (quote: string, transcript: string) =>
+  squash(quote).length > 0 && squash(transcript).includes(squash(quote));
+
+/** Checks every quote against the letter and drops dates that are not real calendar dates. */
+export function verify(extraction: Extraction): Facts {
+  const quotes = [
+    ...extraction.amounts.map((a) => a.quote),
+    ...extraction.deadlines.map((d) => d.quote),
+    ...extraction.scam.reasons.map((r) => r.quote),
+    ...extraction.orders_to_ai,
+  ];
+  return {
+    ...extraction,
+    letter_date: isDate(extraction.letter_date) ? extraction.letter_date : null,
+    deadlines: extraction.deadlines.filter((d) => isDate(d.date)),
+    unverified: [...new Set(quotes.filter((q) => !quoteIsInLetter(q, extraction.transcript)))],
+  };
+}
+
+export const caseState = (row: CaseRow, today: string, hasPendingDraft: boolean): CaseState => {
+  if (row.is_scam) return "scam";
+  if (row.solved_at) return "solved";
+  if (row.reply_expected_by) return daysBetween(row.reply_expected_by, today) > 0 ? "overdue" : "waiting";
+  if (hasPendingDraft || row.respond_by || row.action) return "needs_you";
+  return "waiting";
+};
+
+const key = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+export type Match = { type: "same"; id: string } | { type: "ask"; id: string } | { type: "new" };
+
+/** Same sender and reference files itself. Same sender alone is only a suggestion. */
+export function matchCase(letter: Pick<Extraction, "sender" | "reference">, cases: CaseRow[]): Match {
+  const sameSender = cases.filter((c) => !c.is_scam && key(c.sender) === key(letter.sender));
+  const reference = letter.reference ? key(letter.reference) : "";
+  if (reference) {
+    const exact = sameSender.find((c) => c.reference && key(c.reference) === reference);
+    if (exact) return { type: "same", id: exact.id };
+  }
+  const open = sameSender.filter((c) => !c.solved_at);
+  return open.length === 1 && open[0] ? { type: "ask", id: open[0].id } : { type: "new" };
+}
+
+export const money = (amount: Pick<Amount, "value" | "currency">) => {
+  try {
+    return new Intl.NumberFormat("en-US", { style: "currency", currency: amount.currency }).format(amount.value);
+  } catch {
+    return `${amount.value} ${amount.currency}`;
+  }
+};
+
+export interface Mismatch {
+  label: string;
+  earlier: Amount;
+  later: Amount;
+}
+
+const onlyVerified = (facts: Facts, kind: Amount["kind"]) =>
+  facts.amounts.filter((a) => a.kind === kind && !facts.unverified.includes(a.quote));
+
+/**
+ * Compares the amount owed in two letters. It only speaks up when each letter
+ * states exactly one such amount in the same currency, so it stays quiet when unsure.
+ */
+export function findMismatch(earlier: Facts, later: Facts): Mismatch | null {
+  const [a, ...moreA] = onlyVerified(earlier, "amount_due");
+  const [b, ...moreB] = onlyVerified(later, "amount_due");
+  if (!a || !b || moreA.length || moreB.length) return null;
+  if (a.currency !== b.currency || a.value === b.value) return null;
+  return { label: "Amount you owe", earlier: a, later: b };
+}
+
+/** Plain drafts, used when no model is connected or it fails. */
+export function draftDispute(sender: string, reference: string | null, m: Mismatch, dates: [string, string]) {
+  return `To ${sender},
+
+${reference ? `Reference: ${reference}\n\n` : ""}Your two letters show different amounts, and I would like to understand why.
+
+Your letter of ${longDate(dates[0])} says: "${m.earlier.quote}"
+Your letter of ${longDate(dates[1])} says: "${m.later.quote}"
+
+Please tell me which amount is correct. If it is ${money(m.later)}, please send an itemised list showing what was added. Please also confirm that nothing further will be charged while you look into this.
+
+Please reply in writing within 14 days.
+
+Thank you,
+[Your name]`;
+}
+
+export function draftFollowUp(sender: string, reference: string | null, sentOn: string | null, dueOn: string, today: string) {
+  const late = daysBetween(dueOn, today);
+  return `To ${sender},
+
+${reference ? `Reference: ${reference}\n\n` : ""}${sentOn ? `I wrote to you on ${longDate(sentOn)}. ` : ""}I expected an answer by ${longDate(dueOn)}. That was ${late} ${late === 1 ? "day" : "days"} ago and I have not received one.
+
+Please reply in writing within 7 days, or tell me who is handling this and when I can expect an answer.
+
+Thank you,
+[Your name]`;
+}

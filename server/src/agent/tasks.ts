@@ -1,0 +1,138 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { config } from "../config.ts";
+import * as box from "../connectors/box.ts";
+import { isConnected } from "../connectors/gateway.ts";
+import * as pinecone from "../connectors/pinecone.ts";
+import { quoteIsInLetter } from "../logic.ts";
+import type { PostOffice } from "../postoffice.ts";
+import type { DraftRow, LetterRow } from "../types.ts";
+import { answer, claudeReady, readLetter, writeDraft } from "./claude.ts";
+
+const EXTENSIONS: Record<string, string> = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+
+/** Trusts the bytes, not the file name or the browser's label. */
+export function sniff(bytes: Buffer): string | null {
+  if (bytes.subarray(0, 5).toString("latin1") === "%PDF-") return "application/pdf";
+  if (bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
+  return null;
+}
+
+export const mailboxDir = (mailboxId: string) => path.join(config.dataDir, "files", mailboxId);
+export const filePath = (letter: Pick<LetterRow, "id" | "mailbox_id" | "mime">) =>
+  path.join(mailboxDir(letter.mailbox_id), `${letter.id}.${EXTENSIONS[letter.mime ?? ""] ?? "bin"}`);
+
+const attempt = async (what: string, work: () => Promise<unknown>) => {
+  try {
+    await work();
+  } catch (error) {
+    console.error(`${what} failed:`, error instanceof Error ? error.message : error);
+  }
+};
+
+/** Reads a real letter, files it, and tidies up around it. */
+export async function takeIn(office: PostOffice, mailboxId: string, bytes: Buffer, mime: string, fileName: string, externalId?: string) {
+  const extraction = await readLetter(bytes, mime);
+  const result = office.receive(mailboxId, extraction, { source: "claude", fileName, mime, externalId });
+  const letter = office.letter(mailboxId, result.letterId);
+  const target = filePath(letter);
+  await fs.mkdir(path.dirname(target), { recursive: true });
+  await fs.writeFile(target, bytes);
+
+  const draft = office.pendingDraft(result.caseId);
+  if (draft) await improveDraft(office, draft);
+
+  // Visitors' uploads in demo mode never leave this machine except to be read.
+  if (config.mode === "personal") {
+    const row = office.caseRow(result.caseId);
+    if (await isConnected("box")) {
+      await attempt("Box archive", () => box.archive(`${row.sender} - ${row.title}`, `${letter.letter_date} ${letter.id.slice(0, 8)} ${fileName}`, bytes, mime));
+    }
+    if (!row.is_scam && (await isConnected("pinecone"))) {
+      await attempt("Pinecone index", () => pinecone.remember(mailboxId, letter.id, `${letter.title}\n${letter.explanation}\n${letter.body}`));
+    }
+  }
+  return result;
+}
+
+/** Replaces the plain draft with a better one. Keeps the plain one if anything goes wrong. */
+export async function improveDraft(office: PostOffice, draft: DraftRow) {
+  const letters = office.lettersOf(draft.case_id);
+  if (letters.every((l) => l.source === "sample") || !(await claudeReady())) return;
+  await attempt("Draft", async () => {
+    const body = await writeDraft(letters, `${draft.reason} The current plain draft is:\n${draft.body}`);
+    const latest = office.pendingDraft(draft.case_id);
+    if (latest?.id === draft.id && latest.body === draft.body) {
+      office.db.run("UPDATE drafts SET body = ? WHERE id = ?", body, draft.id);
+    }
+  });
+}
+
+export async function ask(office: PostOffice, mailboxId: string, question: string) {
+  const all = office.searchable(mailboxId);
+  if (!(await claudeReady())) return { mode: "search" as const, ...search(question, all) };
+
+  let letters = all;
+  if (config.mode === "personal" && all.length > 8 && (await isConnected("pinecone"))) {
+    await attempt("Pinecone search", async () => {
+      const ids = await pinecone.recall(mailboxId, question);
+      const found = ids.flatMap((id) => all.find((l) => l.id === id) ?? []);
+      if (found.length) letters = found;
+    });
+  }
+  const result = await answer(question, letters, office.today(mailboxId));
+  const sources = result.sources.flatMap((s) => {
+    const letter = letters.find((l) => l.id === s.letter_id);
+    return letter && quoteIsInLetter(s.quote, letter.body) ? [source(letter, s.quote)] : [];
+  });
+  return { mode: "answer" as const, answer: result.answer, sources };
+}
+
+const source = (letter: LetterRow, quote: string) => ({ caseId: letter.case_id, title: letter.title, date: letter.letter_date, quote });
+
+const COMMON = new Set("a about an and are as at be by can did do does for from has have how i in is it me my of on or our say said tell that the their them they this to was we what when where which who why will with you your".split(" "));
+
+const hasWord = (text: string, start: string) => (text.match(/[\p{L}\p{N}]+/gu) ?? []).some((w) => w.startsWith(start));
+
+/** Word search, used when no model is connected. It finds sentences; it does not answer. */
+export function search(question: string, letters: LetterRow[]) {
+  const words = [...new Set(question.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])]
+    .filter((w) => w.length > 2 && !COMMON.has(w))
+    .map((w) => w.slice(0, Math.max(4, Math.ceil(w.length * 0.6)))); // "decide" also finds "decision"
+  const scored = letters.flatMap((letter) => {
+    const heading = `${letter.title} ${letter.body.split("\n")[0]}`.toLowerCase();
+    const context = words.filter((w) => hasWord(heading, w)).length;
+    return letter.body.split(/(?<=[.!?])\s+|\n+/).filter((s) => s.length > 20).map((sentence) => {
+      // A word the title already covers says less about this particular line.
+      const hits = words.filter((w) => hasWord(sentence.toLowerCase(), w)).reduce((sum, w) => sum + (hasWord(heading, w) ? 1 : 2), 0);
+      return { letter, sentence, score: hits + context };
+    });
+  });
+  const ranked = scored.sort((a, b) => b.score - a.score);
+  const top = ranked[0]?.score ?? 0;
+  const best = ranked.filter((s) => s.score > 0 && s.score >= top - 1).slice(0, 3);
+  return {
+    answer: best.length ? "These lines in your letters look closest." : "I could not find that in your letters.",
+    sources: best.map((b) => source(b.letter, b.sentence)),
+  };
+}
+
+/** Brings in anything new from the Box inbox folder. */
+export async function collectFromBox(office: PostOffice, mailboxId: string) {
+  if (!(await isConnected("box")) || !(await claudeReady())) return 0;
+  let count = 0;
+  for (const item of await box.listFolder(await box.inboxFolder())) {
+    const externalId = `box:${item.id}`;
+    if (item.type !== "file" || office.hasExternal(mailboxId, externalId)) continue;
+    await attempt(`Letter ${item.id} from Box`, async () => {
+      const bytes = await box.download(item.id);
+      const mime = sniff(bytes);
+      if (!mime || bytes.length > config.maxUploadBytes) return;
+      await takeIn(office, mailboxId, bytes, mime, item.name, externalId);
+      count++;
+    });
+  }
+  return count;
+}

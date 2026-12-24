@@ -1,0 +1,49 @@
+import { CalendarPlus } from "lucide-react";
+import { count, daysBetween, type CaseCard, type Overview } from "../api.ts";
+import { Scene, Stamp } from "../components/ui.tsx";
+
+interface Item { c: CaseCard; date: string; mine: boolean; left: number }
+
+const escape = (s: string) => s.replace(/[\\;,]/g, (x) => `\\${x}`).replace(/\r?\n/g, "\\n");
+
+function saveToCalendar({ c, date, mine }: Item) {
+  const day = date.replaceAll("-", "");
+  const next = new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10).replaceAll("-", "");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Postie//EN", "BEGIN:VEVENT", `UID:${c.id}-${day}@postie`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, "")}`,
+    `DTSTART;VALUE=DATE:${day}`, `DTEND;VALUE=DATE:${next}`, `SUMMARY:${escape(mine ? `${c.title}: ${c.action ?? "act today"}` : `${c.sender} should have answered`)}`, "END:VEVENT", "END:VCALENDAR"];
+  const url = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: `${c.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.ics` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function Dates({ data }: { data: Overview }) {
+  const items = data.cases.filter((c) => c.state !== "solved" && c.state !== "scam").flatMap((c): Item[] => {
+    const date = c.replyExpectedBy ?? c.respondBy;
+    return date ? [{ c, date, mine: !c.replyExpectedBy, left: daysBetween(data.today, date) }] : [];
+  }).sort((a, b) => a.date.localeCompare(b.date));
+  const groups = [["Late", items.filter((i) => i.left < 0)], ["In the next 7 days", items.filter((i) => i.left >= 0 && i.left <= 7)], ["Later", items.filter((i) => i.left > 7)]] as const;
+  const part = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
+  const next = items.find((i) => i.left >= 0);
+
+  return (
+    <>
+      <section className="scene"><Scene wide eager at="100% 100%" /><div className="frame !border-transparent"><div className="wrap pb-44 pt-12 sm:pb-52 sm:pt-16"><h1 className="max-w-[16ch] text-[clamp(3.1rem,8.4vw,6.25rem)]">{next ? (next.left === 0 ? "One date is today" : `Next date in ${count(next.left, "day")}`) : items.length ? `${count(items.length, "date")} ${items.length === 1 ? "has" : "have"} passed` : "No dates coming up"}</h1><p className="mt-4 max-w-[46ch] text-lg">Dates you have to meet, and dates other people promised you.</p></div></div></section>
+      {items.length === 0 && <div className="rule"><div className="frame"><p className="wrap min-h-60 py-14 text-lg text-soft">When a letter mentions a date, it shows up here.</p></div></div>}
+      {groups.filter(([, list]) => list.length).map(([name, list]) => (
+        <section key={name} className="rule"><div className="frame"><div className="wrap grid gap-x-10 gap-y-6 py-12 lg:grid-cols-[15rem_minmax(0,1fr)]">
+          <h2 className={`text-3xl ${name === "Late" ? "text-post" : ""}`}>{name}</h2>
+          <ul className="divide-y divide-line">
+            {list.map((i) => (
+              <li key={i.c.id} className="grid items-center gap-x-7 gap-y-3 py-6 first:pt-0 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]">
+                <p className="flex items-baseline gap-2 sm:block"><span className="font-title text-6xl leading-none tracking-[-0.04em] tabular-nums">{part(i.date, { day: "numeric" })}</span><span className="block text-soft">{part(i.date, { month: "long" })}</span></p>
+                <div><a href={`#/case/${i.c.id}`} className="text-xl font-semibold tracking-tight underline-offset-4 hover:underline">{i.mine ? (i.c.action ?? i.c.title) : `${i.c.sender} should answer`}</a><p className="mt-1 text-soft">{i.c.title}, {i.left < 0 ? `${count(-i.left, "day")} late` : i.left === 0 ? "today" : `${count(i.left, "day")} left`}</p></div>
+                <div className="flex flex-wrap items-center gap-4"><Stamp state={i.c.state} size="1rem" />{i.left >= 0 && <button type="button" className="btn btn-line" onClick={() => saveToCalendar(i)}><CalendarPlus size={18} />Add to calendar</button>}</div>
+              </li>
+            ))}
+          </ul>
+        </div></div></section>
+      ))}
+    </>
+  );
+}

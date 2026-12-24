@@ -1,0 +1,42 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+export const ROOT = path.resolve(here, "../..");
+
+try {
+  process.loadEnvFile(path.join(ROOT, ".env"));
+} catch {
+  // .env is optional
+}
+
+const env = process.env;
+
+/** The deploy script writes the commit into VERSION, so a deploy can prove that the new code is running. */
+function version() {
+  try {
+    return fs.readFileSync(path.join(ROOT, "VERSION"), "utf8").trim();
+  } catch {
+    return "dev";
+  }
+}
+
+export const config = {
+  version: version(),
+  port: Number(env.PORT ?? 8080),
+  mode: env.POSTIE_MODE === "personal" ? ("personal" as const) : ("demo" as const),
+  dataDir: path.resolve(ROOT, env.POSTIE_DATA_DIR ?? "data"),
+  model: env.POSTIE_MODEL ?? "claude-sonnet-5-6",
+  language: env.DEEPGRAM_LANGUAGE ?? "en",
+  boxFolderId: env.BOX_FOLDER_ID ?? "0",
+  demoUploadsPerDay: Number(env.DEMO_UPLOADS_PER_DAY ?? 40),
+  uploadsPerMailbox: 5,
+  maxUploadBytes: 10 * 1024 * 1024,
+  demoLifetimeHours: 24,
+};
+
+const KEY_NAMES = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "DEEPGRAM_API_KEY", "PINECONE_API_KEY", "BOX_ACCESS_TOKEN"];
+
+/** Names of any partner keys present on this machine. On a Sprite this should be empty. */
+export const keysOnThisMachine = () => KEY_NAMES.filter((name) => Boolean(process.env[name]));

@@ -1,0 +1,76 @@
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import fs from "node:fs";
+import path from "node:path";
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS mailboxes (
+  id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, day_offset INTEGER NOT NULL DEFAULT 0,
+  uploads INTEGER NOT NULL DEFAULT 0, last_review TEXT
+);
+CREATE TABLE IF NOT EXISTS cases (
+  id TEXT PRIMARY KEY, mailbox_id TEXT NOT NULL REFERENCES mailboxes(id) ON DELETE CASCADE,
+  title TEXT NOT NULL, sender TEXT NOT NULL, reference TEXT, solved_at TEXT, is_scam INTEGER NOT NULL DEFAULT 0,
+  respond_by TEXT, action TEXT, reply_expected_by TEXT, created_on TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS letters (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL,
+  mailbox_id TEXT NOT NULL REFERENCES mailboxes(id) ON DELETE CASCADE,
+  case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+  direction TEXT NOT NULL, letter_date TEXT NOT NULL, received_on TEXT NOT NULL,
+  title TEXT NOT NULL, explanation TEXT NOT NULL, body TEXT NOT NULL, facts TEXT, source TEXT NOT NULL,
+  file_name TEXT, mime TEXT, suggested_case_id TEXT, external_id TEXT
+);
+CREATE TABLE IF NOT EXISTS drafts (
+  id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL, body TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL, created_on TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS conflicts (
+  id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE, label TEXT NOT NULL,
+  earlier_letter TEXT NOT NULL REFERENCES letters(id) ON DELETE CASCADE, earlier_quote TEXT NOT NULL, earlier_value TEXT NOT NULL,
+  later_letter TEXT NOT NULL REFERENCES letters(id) ON DELETE CASCADE, later_quote TEXT NOT NULL, later_value TEXT NOT NULL,
+  settled_by TEXT
+);
+CREATE TABLE IF NOT EXISTS events (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, mailbox_id TEXT NOT NULL REFERENCES mailboxes(id) ON DELETE CASCADE,
+  case_id TEXT REFERENCES cases(id) ON DELETE CASCADE, on_date TEXT NOT NULL, text TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cases_mailbox ON cases(mailbox_id);
+CREATE INDEX IF NOT EXISTS letters_case ON letters(case_id);
+CREATE UNIQUE INDEX IF NOT EXISTS letters_external ON letters(mailbox_id, external_id) WHERE external_id IS NOT NULL;
+`;
+
+export class Db {
+  readonly raw: DatabaseSync;
+
+  constructor(file: string) {
+    if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
+    this.raw = new DatabaseSync(file);
+    this.raw.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
+    this.raw.exec(SCHEMA);
+  }
+
+  all<T>(sql: string, ...args: SQLInputValue[]) {
+    return this.raw.prepare(sql).all(...args) as T[];
+  }
+
+  get<T>(sql: string, ...args: SQLInputValue[]) {
+    return this.raw.prepare(sql).get(...args) as T | undefined;
+  }
+
+  run(sql: string, ...args: SQLInputValue[]) {
+    return this.raw.prepare(sql).run(...args);
+  }
+
+  /** Synchronous transaction. Do not await inside it. */
+  tx<T>(work: () => T): T {
+    this.raw.exec("BEGIN IMMEDIATE");
+    try {
+      const result = work();
+      this.raw.exec("COMMIT");
+      return result;
+    } catch (error) {
+      this.raw.exec("ROLLBACK");
+      throw error;
+    }
+  }
+}
