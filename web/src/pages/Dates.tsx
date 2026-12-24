@@ -28,7 +28,7 @@ export function Dates({ data }: { data: Overview }) {
 
   return (
     <>
-      <section className="scene"><Scene wide eager at="100% 100%" /><div className="frame !border-transparent"><div className="wrap pb-44 pt-12 sm:pb-52 sm:pt-16"><h1 className="max-w-[16ch] text-[clamp(3.1rem,8.4vw,6.25rem)]">{next ? (next.left === 0 ? "One date is today" : `Next date in ${count(next.left, "day")}`) : items.length ? `${count(items.length, "date")} ${items.length === 1 ? "has" : "have"} passed` : "No dates coming up"}</h1><p className="mt-4 max-w-[46ch] text-lg">Dates you have to meet, and dates other people promised you.</p></div></div></section>
+      <section className="scene"><Scene wide eager at="100% 100%" /><div className="frame !border-transparent"><div className="wrap pb-44 pt-12 sm:pb-52 sm:pt-16"><h1 className="max-w-[16ch] text-[clamp(2.5rem,5.2vw,4.1rem)]">{next ? (next.left === 0 ? "One date is today" : `Next date in ${count(next.left, "day")}`) : items.length ? `${count(items.length, "date")} ${items.length === 1 ? "has" : "have"} passed` : "No dates coming up"}</h1><p className="mt-4 max-w-[46ch] text-lg">Dates you have to meet, and dates other people promised you.</p></div></div></section>
       {items.length === 0 && <div className="rule"><div className="frame"><p className="wrap min-h-60 py-14 text-lg text-soft">When a letter mentions a date, it shows up here.</p></div></div>}
       {groups.filter(([, list]) => list.length).map(([name, list]) => (
         <section key={name} className="rule"><div className="frame"><div className="wrap grid gap-x-10 gap-y-6 py-12 lg:grid-cols-[15rem_minmax(0,1fr)]">

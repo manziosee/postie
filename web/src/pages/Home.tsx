@@ -38,7 +38,7 @@ export function Home({ data, status, onSample, onFile }: { data: Overview; statu
         <Scene wide eager at="100% 100%" />
         <div className="frame !border-transparent"><div className="wrap relative pb-44 pt-12 sm:pb-52 sm:pt-16">
           <div>
-            <h1 className="max-w-[15ch] text-[clamp(3.1rem,8.4vw,6.25rem)]">{headline(data.cases)}</h1>
+            <h1 className="max-w-[15ch] text-[clamp(2.5rem,5.2vw,4.1rem)]">{headline(data.cases)}</h1>
             <p className="mt-4 max-w-[48ch] text-lg">Give Postie a confusing letter. It explains it, watches for the reply, and writes to them again if none comes.</p>
           </div>
           <Bird className="absolute bottom-2 left-[7%] w-28 sm:left-[38%] sm:w-36" />
@@ -77,7 +77,7 @@ export function Home({ data, status, onSample, onFile }: { data: Overview; statu
 
       <section className="rule" aria-labelledby="wall">
         <div className="frame"><div className="wrap py-14">
-          <h2 id="wall" className="text-[2.9rem]">Your pigeonholes</h2>
+          <h2 id="wall" className="text-[2.2rem]">Your pigeonholes</h2>
           <p className="mt-2 text-soft">One for each problem. It stays here until you say it's solved.</p>
           {cases.length === 0 ? (
             <p className="mt-6 rounded-2xl bg-ice px-6 py-10 text-lg">Empty for now. Add a letter and Postie will open a case for it.</p>
@@ -102,7 +102,7 @@ export function Home({ data, status, onSample, onFile }: { data: Overview; statu
       {data.events.length > 0 && (
         <section className="rule" aria-labelledby="round">
           <div className="frame"><div className="wrap grid gap-6 py-14 md:grid-cols-[13rem_minmax(0,1fr)]">
-            <h2 id="round" className="text-[2.9rem]">What Postie noticed</h2>
+            <h2 id="round" className="text-[2.2rem]">What Postie noticed</h2>
             <ul className="divide-y divide-line">
               {data.events.map((e, i) => (
                 <li key={i} className="grid gap-x-6 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)]">

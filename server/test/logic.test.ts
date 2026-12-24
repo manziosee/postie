@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { search, sniff } from "../src/agent/tasks.ts";
 import { chunk } from "../src/connectors/deepgram.ts";
-import { addDays, daysBetween, isDate } from "../src/dates.ts";
+import { addDays, daysBetween, isDate, realToday } from "../src/dates.ts";
 import { findMismatch, matchCase, verify } from "../src/logic.ts";
 import { samples } from "../src/samples.ts";
 import type { CaseRow } from "../src/types.ts";
@@ -18,6 +18,16 @@ describe("dates", () => {
     expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
     expect(daysBetween("2026-12-28", "2027-01-02")).toBe(5);
   });
+  it("starts a new day at midnight where the reader lives", () => {
+    const before = process.env.TZ;
+    const halfPastMidnightInKigali = new Date("2026-12-24T22:30:00Z");
+    process.env.TZ = "Africa/Kigali";
+    expect(realToday(halfPastMidnightInKigali)).toBe("2026-12-25");
+    process.env.TZ = "UTC";
+    expect(realToday(halfPastMidnightInKigali)).toBe("2026-12-24");
+    if (before === undefined) delete process.env.TZ; else process.env.TZ = before;
+  });
+
   it("rejects dates that do not exist", () => {
     expect(isDate("2026-02-30")).toBe(false);
     expect(isDate("soon")).toBe(false);

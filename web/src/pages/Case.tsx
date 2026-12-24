@@ -40,7 +40,7 @@ export function CasePage({ id, status, version, refresh }: { id: string; status:
           <a href="#/office" className="inline-flex min-h-11 items-center gap-2 text-soft hover:text-ink hover:underline"><ArrowLeft size={20} />All pigeonholes</a>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-6">
             <div className="min-w-0">
-              <h1 className="text-[clamp(3.1rem,8vw,6rem)]">{c.title}</h1>
+              <h1 className="text-[clamp(2.4rem,5vw,4rem)]">{c.title}</h1>
               <p className="mt-3 text-lg text-soft">{c.sender}{c.reference && `, reference ${c.reference}`}</p>
             </div>
             <Stamp state={c.state} size="clamp(1.6rem, 4vw, 2.3rem)" />
@@ -93,7 +93,7 @@ export function CasePage({ id, status, version, refresh }: { id: string; status:
         </div>
 
         <section aria-labelledby="story" className="lg:order-1">
-          <h2 id="story" className="text-[2.6rem]">The story so far</h2>
+          <h2 id="story" className="text-[2.1rem]">The story so far</h2>
           <Timeline detail={detail} />
         </section>
       </div></div></div>

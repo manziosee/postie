@@ -56,7 +56,7 @@ export function Helpers({ status }: { status: Status | null }) {
   return (
     <section className="rule overflow-hidden" aria-labelledby="helpers"><div className="frame"><div className="wrap py-20 sm:py-28">
       <div className="mb-14 grid items-end gap-6 md:grid-cols-2">
-        <h2 id="helpers" className="text-[clamp(2.7rem,6vw,4.75rem)]">Who helps <em>Postie</em></h2>
+        <h2 id="helpers" className="text-[clamp(2.1rem,4vw,3.25rem)]">Who helps <em>Postie</em></h2>
         <div className="md:justify-self-end"><p className="max-w-[42ch] text-lg text-soft">A small bird can't do this alone. Four services lend a hand, and Fly.io keeps their keys out of reach.</p>
           {status && <a href="#/connections" className="mt-4 inline-flex min-h-11 items-center gap-2.5 font-semibold underline decoration-line decoration-2 underline-offset-8 hover:decoration-ink"><i className={`size-2.5 rounded-full ${on ? "bg-leaf" : "bg-sun"}`} />{on === services.length ? "All four are connected" : `${on} of ${services.length} connected`}</a>}
         </div>

@@ -17,7 +17,7 @@ export function Letters({ version }: { version: number }) {
 
   return (
     <div className="frame"><div className="wrap min-h-[70vh] pb-24 pt-14 sm:pt-20">
-      <h1 className="text-[clamp(3rem,8vw,6rem)]">Every letter, <em>in one place</em></h1>
+      <h1 className="text-[clamp(2.4rem,5vw,4rem)]">Every letter, <em>in one place</em></h1>
       <div className="mt-10 flex flex-wrap items-center gap-3">
         <div className="relative min-w-0 flex-[1_1_18rem]"><Search size={20} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-soft" /><label htmlFor="find" className="sr-only">Search your letters</label><input id="find" type="search" value={words} onChange={(e) => setWords(e.target.value)} placeholder="Search a sender, a word or an amount" className="field !rounded-full !pl-13" /></div>
         <div className="flex rounded-full bg-ice p-1" role="group" aria-label="Show">{FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)} className={`min-h-11 rounded-full px-4 font-medium ${filter === id ? "bg-white shadow-sm" : "text-soft hover:text-ink"}`}>{label}</button>)}</div>

@@ -1,41 +1,56 @@
-import { ArrowUpRight, RefreshCw } from "lucide-react";
+import { ArrowUpRight, KeyRound, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import type { Status } from "../api.ts";
-import { isOn, partners, Stamps } from "../components/Partners.tsx";
+import { Movement, Section } from "../components/Boxes.tsx";
+import { isOn, partners } from "../components/Partners.tsx";
+import { Bird } from "../components/ui.tsx";
 
+const READS = { on: "Reads the letters you add and answers questions.", off: "Only sample letters can be opened, and Ask finds matching lines." };
 const DETAILS: Record<string, { on: string; off: string }> = {
-  anthropic: { on: "You can add your own letters and ask questions.", off: "Only the sample letters can be opened. Ask Postie finds matching lines but doesn't answer." },
-  box: { on: "New letters in the Postie inbox folder are collected each morning.", off: "Letters stay on the Sprite and aren't archived in Box." },
-  deepgram: { on: "Letters are read in Deepgram's voice, and you can ask by speaking.", off: "Your browser's own voice reads aloud. Asking by voice is hidden." },
-  pinecone: { on: "Old letters are found by meaning.", off: "Postie looks through your recent letters directly." },
+  anthropic: READS, gemini: READS,
+  box: { on: "Collects new letters each morning and files a copy.", off: "Letters stay on the Sprite, with no copy in Box." },
+  deepgram: { on: "Reads letters aloud and understands spoken questions.", off: "Your browser's own voice reads aloud instead." },
+  pinecone: { on: "Finds old letters by meaning.", off: "Postie looks through your recent letters directly." },
 };
-DETAILS.gemini = DETAILS.anthropic!;
 const WORDS: Record<string, string> = { connected: "Connected", restricted: "Needs access", available: "Ready to set up", none: "Not set up", not_on_sprite: "Needs a Sprite" };
+const STEPS = [["Put Postie on a Sprite", "Connectors only answer programs running there."], ["Add the connector", "In the Fly.io dashboard, open Sprites, then Connectors. Enter the key there, never here."], ["Give this Sprite access", "A new connector refuses every Sprite until you name the ones it may serve."], ["Check again", "Come back to this page. The cable lights up."]];
+
+/** Four rows of 8rem with 1rem between them, so each cable meets the middle of its card. */
+const ROW = 144, HEIGHT = 560;
 
 export function Connections({ status, demo, recheck }: { status: Status | null; demo: boolean; recheck: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
+  const services = partners(status).slice(1).map((p) => {
+    const on = isOn(status, p.id), state = status?.connectors.find((c) => c.provider === p.id)?.status;
+    const resting = on && ((p.id === "gemini" && !status?.canRead) || (demo && (p.id === "box" || p.id === "pinecone")));
+    return { ...p, on, resting, word: !state ? "Checking…" : resting ? "Connected, resting" : WORDS[state] ?? "Not set up", text: resting ? "Kept off in this public demo, so visitors' letters aren't sent to it." : DETAILS[p.id]![on ? "on" : "off"] };
+  });
   return (
     <>
-      <div className="frame"><div className="wrap pb-16 pt-14 sm:pt-20">
-        <h1 className="max-w-[13ch] text-[clamp(3rem,8vw,6rem)]">Connected, <em>without the keys</em></h1>
-        <p className="mt-6 max-w-[54ch] text-lg text-soft">Each service is reached through a Fly.io connector, which holds the key so Postie never has to. A stamp gets its postmark once the service is in use.</p>
-        <div className="mt-14"><Stamps status={status} /></div>
-      </div></div>
-      <section className="rule"><div className="frame"><div className="wrap py-16 sm:py-20">
-        <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-[clamp(2.4rem,5vw,3.75rem)]">What works now</h2>
-          <button type="button" className="btn btn-line" disabled={busy} onClick={async () => { setBusy(true); await recheck(); setBusy(false); }}><RefreshCw size={18} className={busy ? "animate-spin" : ""} />{busy ? "Checking…" : "Check again"}</button></div>
-        <ul className="mt-8 divide-y divide-line border-y border-line">
-          {partners(status).slice(1).map((p) => {
-            const on = isOn(status, p.id), state = status?.connectors.find((c) => c.provider === p.id)?.status;
-            return <li key={p.id} className="grid items-center gap-x-6 gap-y-2 py-6 sm:grid-cols-[3rem_9rem_minmax(0,1fr)_auto]"><img src={`/logos/${p.logo}`} alt="" className="size-9 mix-blend-multiply" /><h3 className="text-xl">{p.name}</h3><p className="text-soft">{DETAILS[p.id]![on && (p.id !== "gemini" || status?.canRead) ? "on" : "off"]}{on && p.id === "gemini" && !status?.canRead && " In this public demo it stays off, so visitors' letters never reach an AI service."}{on && demo && (p.id === "box" || p.id === "pinecone") && " Switched off in this demo, so visitors' letters aren't copied."}</p><span className="inline-flex items-center gap-2 font-medium"><i className={`size-2.5 rounded-full ${on ? "bg-leaf" : "bg-sun"}`} />{state ? WORDS[state] ?? "Not set up" : "Checking…"}</span></li>;
-          })}
-        </ul>
-      </div></div></section>
-      <section className="rule"><div className="frame"><div className="wrap grid gap-10 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <h2 className="text-[clamp(2.4rem,5vw,3.75rem)]">Setting one up</h2>
-        <div><ol className="grid gap-7">{[["Put Postie on a Sprite", "Connectors only answer programs running on a Sprite, so they stay off on your own computer."], ["Add the connector", "In the Fly.io dashboard, open Sprites, then Connectors, and choose the service. Enter its key there, never here."], ["Give this Sprite access", "A new connector refuses every Sprite until you name the ones it may serve."], ["Check again", "Come back to this page. The stamp gets its postmark."]].map(([t, d], i) => <li key={t} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-4"><span className="font-title text-4xl leading-none text-post">{i + 1}</span><div><h3 className="text-xl">{t}</h3><p className="mt-1 text-soft">{d}</p></div></li>)}</ol>
-          <a className="btn btn-dark mt-9" href="https://docs.fly.io/sprites/concepts/connectors" target="_blank" rel="noreferrer">Read Fly.io's guide<ArrowUpRight size={18} /></a></div>
-      </div></div></section>
+      <section className="relative overflow-hidden bg-night text-white"><div className="wrap pb-24 pt-10 sm:pt-14">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div><h1 className="text-[clamp(2.5rem,5.4vw,4.25rem)]">Connected, <em>without the keys</em></h1><p className="mt-4 max-w-[52ch] text-lg text-[#c3cfcd]">Every cable runs through Fly.io's gateway. It holds the keys, so Postie never has to.</p></div>
+          <button type="button" className="btn btn-night" disabled={busy} onClick={async () => { setBusy(true); await recheck(); setBusy(false); }}><RefreshCw size={18} className={busy ? "animate-spin" : ""} />{busy ? "Checking…" : "Check again"}</button>
+        </div>
+        <div className="mt-12 grid items-center gap-6 lg:grid-cols-[13rem_minmax(0,1fr)_minmax(0,30rem)] lg:gap-0">
+          <div className="rounded-3xl bg-white/[0.08] p-6 text-center max-lg:flex max-lg:items-center max-lg:gap-5 max-lg:text-left"><Bird className="bob w-28 lg:mx-auto lg:w-36" /><div><p className="text-xl font-semibold lg:mt-3">Postie</p><p className="text-[#c3cfcd]">{status ? (status.keysHere ? `${status.keysHere} keys here, for local use` : "No partner keys here") : "Checking for keys…"}</p></div></div>
+          <div className="relative max-lg:hidden" style={{ height: HEIGHT }} aria-hidden="true">
+            <svg viewBox={`0 0 300 ${HEIGHT}`} preserveAspectRatio="none" className="absolute inset-0 size-full" fill="none" strokeLinecap="round">
+              {services.map((s, i) => { const y = 64 + i * ROW, d = `M0 280H110C220 280 170 ${y} 300 ${y}`; return <g key={s.id}><path d={d} stroke={s.on ? s.paper : "#fff"} strokeOpacity={s.on ? 0.5 : 0.18} strokeWidth="4" strokeDasharray={s.on ? undefined : "3 11"} />{s.on && !s.resting && <path d={d} className="pulse" stroke="#fff" strokeWidth="6" style={{ animationDelay: `${-i * 0.6}s` }} />}</g>; })}
+            </svg>
+            <div className="absolute left-[14%] top-1/2 grid size-20 -translate-y-1/2 place-items-center rounded-2xl bg-post shadow-xl"><KeyRound size={34} className="swing" /></div>
+          </div>
+          <ul className="grid gap-4">{services.map((s) => (
+            <li key={s.id} className={`flex items-center gap-5 rounded-2xl px-5 py-4 text-ink transition-transform duration-300 hover:translate-x-1.5 lg:h-32 ${s.on ? "" : "opacity-80"}`} style={{ background: s.paper }}>
+              <img src={`/logos/${s.logo}`} alt="" className="size-12 shrink-0 mix-blend-multiply" />
+              <div className="min-w-0"><p className="flex flex-wrap items-center gap-x-3"><strong className="text-xl font-semibold tracking-tight">{s.name}</strong><span className="inline-flex items-center gap-1.5 font-medium"><i className={`size-2.5 rounded-full ${s.on ? "bg-leaf" : "bg-post"}`} />{s.word}</span></p><p className="mt-1 leading-snug">{s.text}</p></div>
+            </li>))}</ul>
+        </div>
+      </div><Movement /></section>
+      <Section title={<>Setting <em>one up</em></>}>
+        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{STEPS.map(([t, d], i) => <li key={t} className="box flex flex-col bg-ice"><span className="grid size-12 place-items-center rounded-full bg-ink font-title text-2xl text-white">{i + 1}</span><h3 className="mt-8 text-lg">{t}</h3><p className="mt-1.5 leading-snug text-soft">{d}</p></li>)}</ol>
+        <a className="btn btn-dark mt-8" href="https://docs.fly.io/sprites/concepts/connectors" target="_blank" rel="noreferrer">Read Fly.io's guide<ArrowUpRight size={18} /></a>
+      </Section>
     </>
   );
 }

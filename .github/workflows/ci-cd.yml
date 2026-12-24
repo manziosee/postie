@@ -48,7 +48,7 @@ jobs:
       SPRITE_TOKEN: ${{ secrets.SPRITE_TOKEN }}
       ORG: ${{ vars.FLY_ORG }}
       SPRITE: ${{ vars.SPRITE_NAME || 'postie-demo' }}
-      TIMEZONE: ${{ vars.TIMEZONE || 'UTC' }}
+      TIMEZONE: ${{ vars.TIMEZONE || 'Africa/Kigali' }}
     steps:
       - name: Is Fly.io connected?
         id: fly

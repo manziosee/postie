@@ -11,7 +11,7 @@ export function Footer() {
     <footer className="overflow-hidden bg-deep text-white">
       <div className="frame !border-transparent"><div className="wrap pt-20 sm:pt-24">
         <div className="grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)]">
-          <div><p className="max-w-[15ch] font-title text-[2.6rem] leading-[1.05] tracking-[-0.03em]">Stop avoiding <em>the envelope.</em></p><a href="#/office" className="btn btn-main mt-7">Open the post office</a></div>
+          <div><p className="max-w-[15ch] font-title text-[2.1rem] leading-[1.05] tracking-[-0.03em]">Stop avoiding <em>the envelope.</em></p><a href="#/office" className="btn btn-main mt-7">Open the post office</a></div>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3">
             {COLUMNS.map(([title, links]) => (
               <div key={title}><h2 className="!font-sans text-base !font-medium !tracking-normal text-[#93a3a1]">{title}</h2>

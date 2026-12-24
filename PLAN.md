@@ -87,7 +87,7 @@ TypeScript for both frontend and backend.
 - [x] Marks likely scams and orders aimed at an AI
 - [x] Morning round, the same code the Sprite will run every day at 07:00
 - [x] Demo clock ("Skip 15 days"), always labelled as simulated
-- [ ] Reads 10 varied real-format letters correctly with Gemini (needs a key)
+- [ ] Reads 10 varied real-format letters correctly with Gemini (5 done)
 - [ ] One real automatic morning round, recorded as proof
 
 **Pages**
@@ -96,6 +96,7 @@ TypeScript for both frontend and backend.
 - [ ] Add a letter by photo, PDF or drag and drop, checked with real files (needs Gemini)
 - [ ] Ask by voice, checked on a real phone
 - [x] API docs (Swagger) and health address
+- [x] Moving boxes on How it works, Safety, Connections and Ask, with a "Pause movement" button
 
 **Connectors**
 
@@ -116,7 +117,8 @@ TypeScript for both frontend and backend.
 - [x] `scripts/setup-ci.sh`, so each push to `main` deploys
 
 - [x] Private version deployed: https://postie-personal-bq36i.sprites.app (sign-in needed)
-- [ ] Give the private version access to the four connectors (name prefix `postie-`)
+- [x] Private version can use the four connectors; a letter went from Box to an answer read aloud
+- [x] "Today" follows Kigali time (`TIMEZONE` in the deploy script), not the Sprite's UTC clock
 
 **Submission**
 - [ ] Answer from Fly.io about code written before Dec 26

@@ -17,9 +17,16 @@ import { Letters } from "./pages/Letters.tsx";
 const useHash = () => {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
-    const change = () => { setHash(location.hash); window.scrollTo(0, 0); };
+    const top = () => window.scrollTo({ top: 0, behavior: "instant" });
+    const change = () => { setHash(location.hash); top(); };
+    // A link to the page you are already on changes nothing in the address, so take the reader to its top.
+    const again = (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.("a[href^='#/']");
+      if (link && link.getAttribute("href") === (location.hash || "#/")) top();
+    };
     addEventListener("hashchange", change);
-    return () => removeEventListener("hashchange", change);
+    addEventListener("click", again);
+    return () => { removeEventListener("hashchange", change); removeEventListener("click", again); };
   }, []);
   return hash.replace(/^#\/?/, "");
 };
@@ -54,8 +61,9 @@ export function App() {
   };
 
   const caseId = route.startsWith("case/") ? route.slice(5) : null;
-  // Your own Postie opens straight into the post office.
-  const page = caseId ? "case" : route === "" ? (data?.mode === "personal" ? "office" : "landing") : route;
+  const page = caseId ? "case" : route || "landing";
+  // Your own Postie opens in the post office. The logo ("#/") still leads to the landing page.
+  useEffect(() => { if (data?.mode === "personal" && !location.hash) location.replace("#/office"); }, [data?.mode]);
   const inApp = ["office", "case", "letters", "ask", "dates"].includes(page);
   useEffect(() => setMenu(false), [route]);
   const links = inApp ? [["office", "Post office"], ["letters", "Letters"], ["dates", "Dates"], ["ask", "Ask"], ["how", "How it works"]] : [["how", "How it works"], ["safety", "Safety"], ["connections", "Connections"], ["ask", "Ask Postie"]];
@@ -71,7 +79,7 @@ export function App() {
           <nav id="menu" aria-label="Main" className={`${menu ? "flex" : "hidden"} absolute inset-x-0 top-[calc(100%+0.5rem)] flex-col rounded-2xl bg-[#fffef9] p-3 shadow-[0_0_0_1px_rgb(23_32_31/0.1),0_30px_50px_-20px_rgb(23_32_31/0.5)] lg:static lg:ml-7 lg:flex lg:flex-row lg:gap-0.5 lg:bg-transparent lg:p-0 lg:shadow-none`}>
             {links.map(([id, label]) => { const on = page === id || (id === "office" && page === "case"); return <a key={id} href={`#/${id}`} aria-current={on ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-xl px-3.5 font-medium lg:min-h-10 ${on ? "bg-ink/[0.08]" : "text-soft hover:text-ink"}`}>{label}</a>; })}
           </nav>
-          <a href="#/office" className="btn btn-main ml-auto !min-h-12 !rounded-xl !px-4 sm:!px-5">{inApp ? (waiting ? `${waiting} need${waiting === 1 ? "s" : ""} you` : "All calm") : "Try the demo"}</a>
+          <a href="#/office" className="btn btn-main ml-auto !min-h-12 !rounded-xl !px-4 sm:!px-5">{inApp ? (waiting ? `${waiting} need${waiting === 1 ? "s" : ""} you` : "All calm") : data?.mode === "personal" ? "Open my mail" : "Try the demo"}</a>
           <button type="button" className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-ink/5 lg:hidden" aria-expanded={menu} aria-controls="menu" aria-label={menu ? "Close menu" : "Open menu"} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
         </div>
       </header>
@@ -79,14 +87,14 @@ export function App() {
         {error && inApp && <div className="wrap py-6 pt-24"><Problem>{error}</Problem></div>}
         {page === "landing" ? <Landing status={status} /> : page === "how" ? <How status={status} /> : page === "safety" ? <Safety status={status} /> : page === "connections" ? <Connections status={status} demo={data?.mode === "demo"} recheck={recheck} />
           : caseId ? <CasePage key={caseId} id={caseId} status={status} version={version} refresh={refresh} />
-          : page === "ask" ? <Ask status={status} />
+          : page === "ask" ? <Ask status={status} version={version + (data?.skipped ?? 0)} />
           : page === "letters" ? <Letters version={version + (data?.skipped ?? 0)} />
-          : !known ? <div><div className="wrap min-h-[60vh] py-20"><h1 className="text-[clamp(3.2rem,9vw,7rem)]">Return <em>to sender</em></h1><p className="mt-4 text-lg text-soft">There's no page at this address.</p><a href="#/" className="btn btn-dark mt-8">Go to the start</a></div></div>
+          : !known ? <div><div className="wrap min-h-[60vh] py-20"><h1 className="text-[clamp(2.5rem,5.4vw,4.25rem)]">Return <em>to sender</em></h1><p className="mt-4 text-lg text-soft">There's no page at this address.</p><a href="#/" className="btn btn-dark mt-8">Go to the start</a></div></div>
           : !data ? !error && <p role="status" className="wrap min-h-[60vh] py-16">Opening the post office…</p>
           : page === "dates" ? <Dates data={data} />
           : <Home data={data} status={status} onSample={(t) => open(t.sender, () => send(`/api/samples/${t.id}/open`))} onFile={(f) => open("Your letter", () => upload(f))} />}
       </main>
-      {(page === "office" || page === "how") && <Helpers status={status} />}
+      {page === "office" && <Helpers status={status} />}
       <Footer />
       {inApp && data?.mode === "demo" && (
         <div className="sticky bottom-0 z-30 h-0"><div className="absolute inset-x-0 bottom-4 flex justify-center px-3">

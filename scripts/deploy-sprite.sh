@@ -17,13 +17,13 @@ command -v fly >/dev/null || fly() { flyctl "$@"; } # GitHub Actions installs on
 MODE="${1:-}"
 [[ "$MODE" == demo || "$MODE" == personal ]] || { sed -n '2,9p' "$0"; exit 1; }
 SPRITE="${SPRITE:-postie-$MODE}"
-TIMEZONE="${TIMEZONE:-UTC}"
+TIMEZONE="${TIMEZONE:-Africa/Kigali}"
 HOME_DIR="${SPRITE_HOME:-/home/sprite}"
 APP="$HOME_DIR/postie"
 DATA="$HOME_DIR/postie-data" # outside the code, so a deploy never touches the letters
 PORT="${APP_PORT:-8080}"
 org=(); [[ -n "${ORG:-}" && -z "${SPRITE_TOKEN:-}" ]] && org=(-o "$ORG") # a token already names its organization
-settings=("POSTIE_MODE=$MODE" "POSTIE_DATA_DIR=$DATA")
+settings=("POSTIE_MODE=$MODE" "POSTIE_DATA_DIR=$DATA" "TZ=$TIMEZONE") # TZ decides when "today" begins
 [[ -n "${POSTIE_VISITOR_AI:-}" ]] && settings+=("POSTIE_VISITOR_AI=$POSTIE_VISITOR_AI")
 service_env=(-e "PORT=$PORT"); for s in "${settings[@]}"; do service_env+=(-e "$s"); done
 
