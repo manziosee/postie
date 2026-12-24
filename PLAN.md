@@ -104,7 +104,7 @@ TypeScript for both frontend and backend.
 | Deepgram | Yes | Yes | Yes, live test passed Dec 25 |
 | Pinecone | Yes | Yes | Yes, live test passed Dec 25 |
 | Box | Yes | Not possible | Yes, live test passed Dec 25 |
-| Gemini | Yes | Yes | Connected, live test pending |
+| Gemini | Yes | Yes | Yes, live test passed Dec 25 |
 
 `npm run connectors:test` on the Sprite proves each one. The public demo keeps Box and Pinecone off so visitors' letters aren't copied, so film those two in personal mode.
 
@@ -114,6 +114,9 @@ TypeScript for both frontend and backend.
 - [x] First push to GitHub
 - [x] First real deploy to a Sprite: https://postie-demo-bq36i.sprites.app
 - [x] `scripts/setup-ci.sh`, so each push to `main` deploys
+
+- [x] Private version deployed: https://postie-personal-bq36i.sprites.app (sign-in needed)
+- [ ] Give the private version access to the four connectors (name prefix `postie-`)
 
 **Submission**
 - [ ] Answer from Fly.io about code written before Dec 26
