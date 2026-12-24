@@ -108,9 +108,9 @@ TypeScript for both frontend and backend.
 **Checks and deploys**
 - [x] GitHub Actions workflow: types, tests, build, start the app, check the scripts
 - [x] Deploy script: builds beside the running version, keeps the letters, puts the old version back if the new one fails (rehearsed on a computer with a stand-in for Fly.io)
-- [ ] First push to GitHub
-- [ ] First real deploy to a Sprite
-- [ ] `scripts/setup-ci.sh`, so each push to `main` deploys
+- [x] First push to GitHub
+- [x] First real deploy to a Sprite: https://postie-demo-bq36i.sprites.app
+- [x] `scripts/setup-ci.sh`, so each push to `main` deploys
 
 **Submission**
 - [ ] Answer from Fly.io about code written before Dec 26
@@ -178,7 +178,7 @@ The fast-forward uses a demo clock that runs the same review code as the real mo
 
 ## Accounts and setup
 
-- [ ] Fly.io account, then `fly auth login`
+- [x] Fly.io account, then `fly auth login`
 - [ ] Claude Console, Box, Deepgram and Pinecone accounts, with a low spending limit on Claude
 - [x] GitHub repository (private for now)
 - [ ] Email customer-success@email.fly.io:

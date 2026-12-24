@@ -96,7 +96,7 @@ Open <http://localhost:5173> and choose **Try the demo**. If port 8080 is taken,
 4. Mark it as sent, go back to the post office and open the clinic's answer.
 5. Open the **National Parcel Authority** envelope to see the scam.
 
-To read your own letters locally, copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. This is for local development only: on a Sprite, use the connector.
+To read your own letters locally, copy `.env.example` to `.env`, set `ANTHROPIC_API_KEY` (and `DEEPGRAM_API_KEY` for the voice), and restart. This is for local development only: on a Sprite, use the connector.
 
 ## Put it on a Sprite
 

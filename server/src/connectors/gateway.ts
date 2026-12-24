@@ -44,6 +44,7 @@ async function lookUp(provider: Provider): Promise<Connection> {
     ({ stdout } = await run("sprite-env", ["connectors", "find", provider], { timeout: 10_000 }));
   } catch (error) {
     const missing = (error as NodeJS.ErrnoException).code === "ENOENT";
+    if (missing && provider === "deepgram" && process.env.DEEPGRAM_API_KEY) return { ...base, status: "connected", baseUrl: DEEPGRAM_DIRECT };
     return { ...base, status: missing ? "not_on_sprite" : "none", baseUrl: null };
   }
   try {
@@ -74,11 +75,16 @@ export class ConnectorError extends Error {
   }
 }
 
-/** Calls a provider through its connector. Deliberately sends no Authorization header. */
+/** Local development only: without a Sprite there is no gateway, so a key from .env is used directly. */
+const DEEPGRAM_DIRECT = "https://api.deepgram.com";
+
+/** Calls a provider through its connector. Deliberately sends no Authorization header to the gateway. */
 export async function call(provider: Provider, path: string, init: RequestInit = {}, timeoutMs = 60_000): Promise<Response> {
   const { baseUrl, status } = await connection(provider);
   if (!baseUrl) throw new ConnectorError(provider, 0, status);
-  const response = await fetch(`${baseUrl}${path}`, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  const headers = new Headers(init.headers);
+  if (baseUrl === DEEPGRAM_DIRECT) headers.set("authorization", `Token ${process.env.DEEPGRAM_API_KEY}`);
+  const response = await fetch(`${baseUrl}${path}`, { ...init, headers, signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok) throw new ConnectorError(provider, response.status, await response.text());
   return response;
 }

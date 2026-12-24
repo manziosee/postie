@@ -1,6 +1,6 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { readLetter } from "../src/agent/claude.ts";
 import { transcribe } from "../src/connectors/deepgram.ts";
 import { readFindResult } from "../src/connectors/gateway.ts";
@@ -61,4 +61,23 @@ it("reads the answers sprite-env gives", () => {
   expect(readFindResult("box", { match: "connected", connector: { gateway_base_url: "http://sprite.internal/v1/gateway/box/c1/" } }))
     .toMatchObject({ status: "connected", baseUrl: "http://sprite.internal/v1/gateway/box/c1" });
   expect(readFindResult("box", { match: "restricted", next_step: "Ask an admin" })).toMatchObject({ status: "restricted", baseUrl: null });
+});
+
+it("uses a local Deepgram key only when there is no Sprite, and never sends it elsewhere", async () => {
+  vi.resetModules();
+  vi.stubEnv("PATH", "/nonexistent");
+  vi.stubEnv("DEEPGRAM_API_KEY", "local-key");
+  vi.stubEnv("DEEPGRAM_GATEWAY_URL", "");
+  vi.stubEnv("PINECONE_GATEWAY_URL", "http://gateway.test/pinecone");
+  const sent: [string, string | null][] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    sent.push([url, new Headers(init.headers).get("authorization")]);
+    return new Response("{}");
+  });
+  const { call } = await import("../src/connectors/gateway.ts");
+  await call("deepgram", "/v1/speak");
+  await call("pinecone", "/indexes");
+  expect(sent).toEqual([["https://api.deepgram.com/v1/speak", "Token local-key"], ["http://gateway.test/pinecone/indexes", null]]);
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
