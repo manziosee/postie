@@ -103,7 +103,7 @@ TypeScript for both frontend and backend.
 |---|---|---|---|
 | Deepgram | Yes | Yes | Not yet |
 | Pinecone | Yes | Yes | Not yet |
-| Box | Yes | Not possible | Yes, connected, upload test pending |
+| Box | Yes | Not possible | Yes, live test passed Dec 25 |
 | Gemini | Yes | Not yet | Not yet |
 
 `npm run connectors:test` on the Sprite proves each one. The public demo keeps Box and Pinecone off so visitors' letters aren't copied, so film those two in personal mode.
