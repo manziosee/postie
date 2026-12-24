@@ -38,8 +38,8 @@ export async function download(fileId: string): Promise<Buffer> {
 }
 
 /**
- * Files a letter under "Postie archive / <case>". Box normally serves uploads from another host, so the
- * gateway path is configurable: compare it with the usage example printed by `npm run connectors`.
+ * Files a letter under "Postie archive / <case>". The gateway sends /upload to Box's upload host.
+ * Box needs the attributes before the file.
  */
 export async function archive(caseFolder: string, fileName: string, bytes: Buffer, mime: string): Promise<void> {
   const root = await ensureFolder("Postie archive", config.boxFolderId);
@@ -48,7 +48,7 @@ export async function archive(caseFolder: string, fileName: string, bytes: Buffe
   form.append("attributes", JSON.stringify({ name: safeName(fileName), parent: { id: parent } }));
   form.append("file", new Blob([new Uint8Array(bytes)], { type: mime }), safeName(fileName));
   try {
-    await call("box", process.env.BOX_UPLOAD_PATH ?? "/api/2.0/files/content", { method: "POST", body: form });
+    await call("box", "/upload/files/content", { method: "POST", body: form });
   } catch (error) {
     // 409 means this letter is already in the archive.
     if (!(error instanceof ConnectorError && error.status === 409)) throw error;

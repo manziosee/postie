@@ -1,4 +1,5 @@
 import { keysOnThisMachine } from "./config.ts";
+import { config } from "./config.ts";
 import { testConnections } from "./connectors/live-test.ts";
 import { connection, PROVIDERS } from "./connectors/gateway.ts";
 
@@ -11,6 +12,7 @@ for (const provider of PROVIDERS) {
 }
 if (process.argv.includes("--test")) {
   console.log("\nLive test: one small billed request or more to each connected service");
+  config.visitorAi = true; // the test letter is invented
   if (!(await testConnections())) process.exitCode = 1;
 }
 const keys = keysOnThisMachine();

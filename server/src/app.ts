@@ -1,16 +1,19 @@
 import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { getCookie, setCookie } from "hono/cookie";
 import { secureHeaders } from "hono/secure-headers";
-import { NotConnected, claudeReady, writeDraft } from "./agent/claude.ts";
+import { writeDraft } from "./agent/letters.ts";
+import { brain, modelReady, NotConnected } from "./agent/model.ts";
 import { ask, filePath, improveDraft, mailboxDir, sniff, takeIn } from "./agent/tasks.ts";
 import { config, keysOnThisMachine, ROOT } from "./config.ts";
 import * as deepgram from "./connectors/deepgram.ts";
 import { connection, isConnected, PROVIDERS } from "./connectors/gateway.ts";
 import { realToday } from "./dates.ts";
+import { docsPage, docsScript, openapi } from "./openapi.ts";
 import { NotFound, PostOffice, Refused } from "./postoffice.ts";
 import type { DraftRow } from "./types.ts";
 
@@ -53,12 +56,20 @@ export function createApp(office: PostOffice) {
   app.onError((error, c) => {
     if (error instanceof NotFound) return c.json({ error: "Not found." }, 404);
     if (error instanceof Refused) return c.json({ error: error.message }, 400);
-    if (error instanceof NotConnected) return c.json({ error: "Claude is not connected yet, so Postie can only read the sample letters." }, 503);
+    if (error instanceof NotConnected) return c.json({ error: "Postie can only read the sample letters here." }, 503);
     console.error(error);
     return c.json({ error: "Something went wrong. Please try again." }, 500);
   });
 
   app.get("/api/health", (c) => c.json({ ok: true, version: config.version }));
+
+  app.get("/api/openapi.json", (c) => c.json(openapi));
+  app.get("/api/docs", (c) => c.html(docsPage));
+  app.get("/api/docs/start.js", (c) => c.body(docsScript, 200, { "content-type": "text/javascript" }));
+  const swagger = path.dirname(createRequire(import.meta.url).resolve("swagger-ui-dist/package.json"));
+  for (const [file, type] of [["swagger-ui.css", "text/css"], ["swagger-ui-bundle.js", "text/javascript"]] as const) {
+    app.get(`/api/docs/${file}`, async (c) => c.body(await fs.readFile(path.join(swagger, file), "utf8"), 200, { "content-type": type, "cache-control": "public, max-age=86400" }));
+  }
 
   app.use("/api/*", bodyLimit({ maxSize: config.maxUploadBytes + 100_000, onError: (c) => c.json({ error: "That file is larger than 10 MB." }, 413) }));
 
@@ -90,7 +101,8 @@ export function createApp(office: PostOffice) {
     const connectors = await Promise.all(PROVIDERS.map(connection));
     return c.json({
       connectors: connectors.map(({ provider, status }) => ({ provider, status })),
-      canRead: await claudeReady(),
+      brain: await brain(),
+      canRead: await modelReady(),
       canSpeak: connectors.some((x) => x.provider === "deepgram" && x.status === "connected"),
       keysHere: keysOnThisMachine().length,
     });
@@ -124,7 +136,7 @@ export function createApp(office: PostOffice) {
   app.post("/api/samples/:id/open", (c) => c.json(office.openSample(c.var.mailbox, c.req.param("id"))));
 
   app.post("/api/letters", async (c) => {
-    if (!(await claudeReady())) throw new NotConnected();
+    if (!(await modelReady())) throw new NotConnected();
     const file = (await c.req.parseBody()).letter;
     if (!(file instanceof File)) throw new Refused("Choose a photo or a PDF.");
     const bytes = Buffer.from(await file.arrayBuffer());
@@ -152,7 +164,7 @@ export function createApp(office: PostOffice) {
 
   app.post("/api/ask", async (c) => {
     const question = text((await body(c)).question, 500, "Your question");
-    if (await claudeReady()) thinking.take();
+    if (await modelReady()) thinking.take();
     return c.json(await ask(office, c.var.mailbox, question));
   });
 
@@ -178,7 +190,7 @@ export function createApp(office: PostOffice) {
     if (!Number.isInteger(days) || days < 1 || days > 60) throw new Refused("Skip between 1 and 60 days.");
     office.skip(c.var.mailbox, days);
     const drafts = office.db.all<DraftRow>("SELECT d.* FROM drafts d JOIN cases k ON k.id = d.case_id WHERE k.mailbox_id = ? AND d.status = 'pending' AND d.kind = 'follow_up'", c.var.mailbox);
-    if (drafts.length && (await claudeReady())) {
+    if (drafts.length && (await modelReady())) {
       thinking.take();
       await Promise.all(drafts.map((d) => improveDraft(office, d)));
     }

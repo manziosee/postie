@@ -26,7 +26,7 @@ export interface Conflict {
 }
 export interface Detail { today: string; case: CaseCard; letters: Letter[]; draft: Draft | null; conflicts: Conflict[] }
 export interface Status {
-  connectors: { provider: string; status: string }[]; canRead: boolean; canSpeak: boolean; keysHere: number;
+  connectors: { provider: string; status: string }[]; brain: "claude" | "gemini" | null; canRead: boolean; canSpeak: boolean; keysHere: number;
 }
 export interface Answer { mode: "answer" | "search"; answer: string; sources: { caseId: string; title: string; date: string; quote: string }[] }
 

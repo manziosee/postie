@@ -105,7 +105,7 @@ describe("the web app", () => {
     expect((await send()).status).toBe(400);
   });
 
-  it("says so when Claude is not connected", async () => {
+  it("says so when no model is connected", async () => {
     const form = new FormData();
     form.append("letter", new File(["%PDF-1.7"], "a.pdf"));
     const response = await createApp(office).request("/api/letters", { method: "POST", body: form });

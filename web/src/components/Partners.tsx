@@ -1,12 +1,19 @@
 import type { Status } from "../api.ts";
 
-export const PARTNERS = [
-  { id: "sprite", name: "Fly.io Sprites", logo: "flydotio.svg", role: "Home", job: "Where Postie lives. It sleeps when nothing's happening and wakes itself each morning.", paper: "#ddd5f6", ink: "#24175b" },
-  { id: "anthropic", name: "Claude", logo: "claude.svg", role: "Eyes and pen", job: "Reads each letter, explains it, and drafts your replies.", paper: "#f6d3c1", ink: "#6b2a13" },
+const SPRITE_AND_SERVICES = [
+  { id: "sprite", name: "Fly.io Sprites", logo: "flydotio.svg", role: "Home", job: "Where Postie lives. It sleeps when nothing's happening and wakes itself each morning.", paper: "#f7dfa8", ink: "#4a3205" },
   { id: "box", name: "Box", logo: "box.svg", role: "Filing cabinet", job: "Collects new letters and keeps one folder for each case.", paper: "#cbdff8", ink: "#06366f" },
   { id: "deepgram", name: "Deepgram", logo: "deepgram.svg", role: "Voice and ears", job: "Reads letters aloud and understands spoken questions.", paper: "#c4f0da", ink: "#0a4a31" },
   { id: "pinecone", name: "Pinecone", logo: "pinecone.png", role: "Memory", job: "Finds the right old letter, even when you use different words.", paper: "#e9e4d2", ink: "#3b3522" },
 ] as const;
+
+const READING = { role: "Eyes and pen", job: "Reads each letter, explains it, and drafts your replies." };
+const GEMINI = { id: "gemini", name: "Gemini", logo: "gemini.svg", ...READING, paper: "#e2d8f7", ink: "#3f2a78" };
+const CLAUDE = { id: "anthropic", name: "Claude", logo: "claude.svg", ...READING, paper: "#f6d3c1", ink: "#6b2a13" };
+
+/** The model that reads letters: Claude when it is connected, otherwise Gemini. */
+export const reader = (status: Status | null) => (status?.brain === "claude" ? CLAUDE : GEMINI);
+export const partners = (status: Status | null) => [SPRITE_AND_SERVICES[0], reader(status), ...SPRITE_AND_SERVICES.slice(1)];
 
 export const isOn = (status: Status | null, id: string) => status?.connectors.find((c) => c.provider === id)?.status === "connected";
 
@@ -24,7 +31,7 @@ function Postmark({ color }: { color: string }) {
 export function Stamps({ status }: { status: Status | null }) {
   return (
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6 xl:grid-cols-5">
-      {PARTNERS.map((p, i) => {
+      {partners(status).map((p, i) => {
         const on = p.id !== "sprite" && isOn(status, p.id);
         return (
           <li key={p.id} className={`postage-shadow ${i === 0 ? "sm:max-lg:col-span-2" : ""} ${i < 2 ? "lg:max-xl:col-span-3" : "lg:max-xl:col-span-2"}`}>
@@ -45,7 +52,7 @@ export function Stamps({ status }: { status: Status | null }) {
 }
 
 export function Helpers({ status }: { status: Status | null }) {
-  const services = PARTNERS.slice(1), on = services.filter((p) => isOn(status, p.id)).length;
+  const services = partners(status).slice(1), on = services.filter((p) => isOn(status, p.id)).length;
   return (
     <section className="rule overflow-hidden" aria-labelledby="helpers"><div className="frame"><div className="wrap py-20 sm:py-28">
       <div className="mb-14 grid items-end gap-6 md:grid-cols-2">

@@ -1,7 +1,7 @@
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import type { Status } from "../api.ts";
-import { PARTNERS, isOn, Stamps } from "../components/Partners.tsx";
+import { isOn, partners, Stamps } from "../components/Partners.tsx";
 
 const DETAILS: Record<string, { on: string; off: string }> = {
   anthropic: { on: "You can add your own letters and ask questions.", off: "Only the sample letters can be opened. Ask Postie finds matching lines but doesn't answer." },
@@ -9,6 +9,7 @@ const DETAILS: Record<string, { on: string; off: string }> = {
   deepgram: { on: "Letters are read in Deepgram's voice, and you can ask by speaking.", off: "Your browser's own voice reads aloud. Asking by voice is hidden." },
   pinecone: { on: "Old letters are found by meaning.", off: "Postie looks through your recent letters directly." },
 };
+DETAILS.gemini = DETAILS.anthropic!;
 const WORDS: Record<string, string> = { connected: "Connected", restricted: "Needs access", available: "Ready to set up", none: "Not set up", not_on_sprite: "Needs a Sprite" };
 
 export function Connections({ status, demo, recheck }: { status: Status | null; demo: boolean; recheck: () => Promise<void> }) {
@@ -24,9 +25,9 @@ export function Connections({ status, demo, recheck }: { status: Status | null; 
         <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-[clamp(2.4rem,5vw,3.75rem)]">What works now</h2>
           <button type="button" className="btn btn-line" disabled={busy} onClick={async () => { setBusy(true); await recheck(); setBusy(false); }}><RefreshCw size={18} className={busy ? "animate-spin" : ""} />{busy ? "Checking…" : "Check again"}</button></div>
         <ul className="mt-8 divide-y divide-line border-y border-line">
-          {PARTNERS.slice(1).map((p) => {
+          {partners(status).slice(1).map((p) => {
             const on = isOn(status, p.id), state = status?.connectors.find((c) => c.provider === p.id)?.status;
-            return <li key={p.id} className="grid items-center gap-x-6 gap-y-2 py-6 sm:grid-cols-[3rem_9rem_minmax(0,1fr)_auto]"><img src={`/logos/${p.logo}`} alt="" className="size-9 mix-blend-multiply" /><h3 className="text-xl">{p.name}</h3><p className="text-soft">{DETAILS[p.id]![on ? "on" : "off"]}{on && demo && (p.id === "box" || p.id === "pinecone") && " Switched off in this demo, so visitors' letters aren't copied."}</p><span className="inline-flex items-center gap-2 font-medium"><i className={`size-2.5 rounded-full ${on ? "bg-leaf" : "bg-sun"}`} />{state ? WORDS[state] ?? "Not set up" : "Checking…"}</span></li>;
+            return <li key={p.id} className="grid items-center gap-x-6 gap-y-2 py-6 sm:grid-cols-[3rem_9rem_minmax(0,1fr)_auto]"><img src={`/logos/${p.logo}`} alt="" className="size-9 mix-blend-multiply" /><h3 className="text-xl">{p.name}</h3><p className="text-soft">{DETAILS[p.id]![on && (p.id !== "gemini" || status?.canRead) ? "on" : "off"]}{on && p.id === "gemini" && !status?.canRead && " In this public demo it stays off, so visitors' letters never reach an AI service."}{on && demo && (p.id === "box" || p.id === "pinecone") && " Switched off in this demo, so visitors' letters aren't copied."}</p><span className="inline-flex items-center gap-2 font-medium"><i className={`size-2.5 rounded-full ${on ? "bg-leaf" : "bg-sun"}`} />{state ? WORDS[state] ?? "Not set up" : "Checking…"}</span></li>;
           })}
         </ul>
       </div></div></section>

@@ -28,15 +28,18 @@ export const config = {
   mode: env.POSTIE_MODE === "personal" ? ("personal" as const) : ("demo" as const),
   dataDir: path.resolve(ROOT, env.POSTIE_DATA_DIR ?? "data"),
   model: env.POSTIE_MODEL ?? "claude-sonnet-5-6",
+  geminiModel: env.GEMINI_MODEL ?? "gemini-3.8-flash",
   language: env.DEEPGRAM_LANGUAGE ?? "en",
   boxFolderId: env.BOX_FOLDER_ID ?? "0",
   demoUploadsPerDay: Number(env.DEMO_UPLOADS_PER_DAY ?? 40),
   uploadsPerMailbox: 5,
   maxUploadBytes: 10 * 1024 * 1024,
   demoLifetimeHours: 24,
+  /** Gemini's free plan lets Google staff read what is sent, and may not be offered to visitors in Europe. */
+  visitorAi: env.POSTIE_VISITOR_AI === "on",
 };
 
-const KEY_NAMES = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "DEEPGRAM_API_KEY", "PINECONE_API_KEY", "BOX_ACCESS_TOKEN"];
+const KEY_NAMES = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "GEMINI_API_KEY", "DEEPGRAM_API_KEY", "PINECONE_API_KEY", "BOX_ACCESS_TOKEN"];
 
 /** Names of any partner keys present on this machine. On a Sprite this should be empty. */
 export const keysOnThisMachine = () => KEY_NAMES.filter((name) => Boolean(process.env[name]));

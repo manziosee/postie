@@ -77,7 +77,7 @@ export function App() {
       </header>
       <main id="content" tabIndex={-1} className="under-nav -mt-[4.75rem] flex-1 outline-none">
         {error && inApp && <div className="wrap py-6 pt-24"><Problem>{error}</Problem></div>}
-        {page === "landing" ? <Landing status={status} /> : page === "how" ? <How /> : page === "safety" ? <Safety status={status} /> : page === "connections" ? <Connections status={status} demo={data?.mode === "demo"} recheck={recheck} />
+        {page === "landing" ? <Landing status={status} /> : page === "how" ? <How status={status} /> : page === "safety" ? <Safety status={status} /> : page === "connections" ? <Connections status={status} demo={data?.mode === "demo"} recheck={recheck} />
           : caseId ? <CasePage key={caseId} id={caseId} status={status} version={version} refresh={refresh} />
           : page === "ask" ? <Ask status={status} />
           : page === "letters" ? <Letters version={version + (data?.skipped ?? 0)} />

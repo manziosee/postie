@@ -1,9 +1,9 @@
-import { call, ConnectorError } from "./gateway.ts";
+import { call, ConnectorError, isDirect } from "./gateway.ts";
 
 const INDEX = "postie-letters";
 const MODEL = "multilingual-e5-large";
 const DIMENSION = 1024;
-const headers = { "content-type": "application/json" };
+const headers = { "content-type": "application/json", "x-pinecone-api-version": "2025-10" };
 
 const post = async <T>(path: string, body: unknown) =>
   (await (await call("pinecone", path, { method: "POST", headers, body: JSON.stringify(body) })).json()) as T;
@@ -36,6 +36,19 @@ const ensureIndex = () =>
     },
   ));
 
+let host: string | null = null;
+
+/** Vector calls. The gateway takes them under the index name; Pinecone itself wants the index's own host. */
+async function vectors<T>(path: string, body: unknown): Promise<T> {
+  if (!(await isDirect("pinecone"))) return post<T>(`/indexes/${INDEX}${path}`, body);
+  if (!host) {
+    const index = (await (await call("pinecone", `/indexes/${INDEX}`)).json()) as { host: string };
+    if (!/^[\w.-]+\.pinecone\.io$/.test(index.host)) throw new Error("Unexpected Pinecone host.");
+    host = `https://${index.host}`;
+  }
+  return (await (await call("pinecone", path, { method: "POST", headers, body: JSON.stringify(body) }, 60_000, host)).json()) as T;
+}
+
 async function embed(texts: string[], inputType: "passage" | "query") {
   const result = await post<{ data: { values: number[] }[] }>("/embed", {
     model: MODEL,
@@ -48,13 +61,13 @@ async function embed(texts: string[], inputType: "passage" | "query") {
 export async function remember(mailbox: string, letterId: string, text: string) {
   await ensureIndex();
   const [values] = await embed([text], "passage");
-  await post(`/indexes/${INDEX}/vectors/upsert`, { namespace: mailbox, vectors: [{ id: letterId, values }] });
+  await vectors("/vectors/upsert", { namespace: mailbox, vectors: [{ id: letterId, values }] });
 }
 
 /** Returns letter ids, closest first. The letters themselves stay in SQLite. */
 export async function recall(mailbox: string, question: string, topK = 8): Promise<string[]> {
   await ensureIndex();
   const [vector] = await embed([question], "query");
-  const result = await post<{ matches?: { id: string }[] }>(`/indexes/${INDEX}/query`, { namespace: mailbox, vector, topK });
+  const result = await vectors<{ matches?: { id: string }[] }>("/query", { namespace: mailbox, vector, topK });
   return (result.matches ?? []).map((m) => m.id);
 }

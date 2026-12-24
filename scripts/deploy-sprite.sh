@@ -4,7 +4,8 @@
 #   scripts/deploy-sprite.sh demo      public URL, separate sample mailbox per visitor
 #   scripts/deploy-sprite.sh personal  private URL, your own mailbox, Box and Pinecone on
 #
-# Optional: SPRITE=name  ORG=fly-org  TIMEZONE=Africa/Kigali  BOX_UPLOAD_PATH=/path
+# Optional: SPRITE=name  ORG=fly-org  TIMEZONE=Africa/Kigali
+#           POSTIE_VISITOR_AI=on  visitors may add letters; only with a paid Gemini plan
 # Uses your `fly auth login`, or SPRITE_TOKEN when it is set (as in GitHub Actions).
 #
 # The new version is built beside the running one, then swapped in. If it does not
@@ -14,7 +15,7 @@ set -euo pipefail
 command -v fly >/dev/null || fly() { flyctl "$@"; } # GitHub Actions installs only flyctl
 
 MODE="${1:-}"
-[[ "$MODE" == demo || "$MODE" == personal ]] || { sed -n '2,8p' "$0"; exit 1; }
+[[ "$MODE" == demo || "$MODE" == personal ]] || { sed -n '2,9p' "$0"; exit 1; }
 SPRITE="${SPRITE:-postie-$MODE}"
 TIMEZONE="${TIMEZONE:-UTC}"
 HOME_DIR="${SPRITE_HOME:-/home/sprite}"
@@ -23,7 +24,7 @@ DATA="$HOME_DIR/postie-data" # outside the code, so a deploy never touches the l
 PORT="${APP_PORT:-8080}"
 org=(); [[ -n "${ORG:-}" && -z "${SPRITE_TOKEN:-}" ]] && org=(-o "$ORG") # a token already names its organization
 settings=("POSTIE_MODE=$MODE" "POSTIE_DATA_DIR=$DATA")
-[[ -n "${BOX_UPLOAD_PATH:-}" ]] && settings+=("BOX_UPLOAD_PATH=$BOX_UPLOAD_PATH")
+[[ -n "${POSTIE_VISITOR_AI:-}" ]] && settings+=("POSTIE_VISITOR_AI=$POSTIE_VISITOR_AI")
 service_env=(-e "PORT=$PORT"); for s in "${settings[@]}"; do service_env+=(-e "$s"); done
 
 on_sprite() { fly sprites exec "${org[@]}" -s "$SPRITE" --no-stdin --no-port-forward --timeout "${LIMIT:-2m}" -- bash -lc "$1"; }

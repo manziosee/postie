@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-export const PROVIDERS = ["anthropic", "box", "deepgram", "pinecone"] as const;
+export const PROVIDERS = ["anthropic", "gemini", "box", "deepgram", "pinecone"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export interface Connection {
@@ -44,7 +44,8 @@ async function lookUp(provider: Provider): Promise<Connection> {
     ({ stdout } = await run("sprite-env", ["connectors", "find", provider], { timeout: 10_000 }));
   } catch (error) {
     const missing = (error as NodeJS.ErrnoException).code === "ENOENT";
-    if (missing && provider === "deepgram" && process.env.DEEPGRAM_API_KEY) return { ...base, status: "connected", baseUrl: DEEPGRAM_DIRECT };
+    const direct = DIRECT[provider];
+    if (missing && direct && process.env[direct.key]) return { ...base, status: "connected", baseUrl: direct.url };
     return { ...base, status: missing ? "not_on_sprite" : "none", baseUrl: null };
   }
   try {
@@ -76,15 +77,27 @@ export class ConnectorError extends Error {
 }
 
 /** Local development only: without a Sprite there is no gateway, so a key from .env is used directly. */
-const DEEPGRAM_DIRECT = "https://api.deepgram.com";
+const DIRECT: Partial<Record<Provider, { url: string; key: string; header: string; prefix?: string }>> = {
+  gemini: { url: "https://generativelanguage.googleapis.com", key: "GEMINI_API_KEY", header: "x-goog-api-key" },
+  deepgram: { url: "https://api.deepgram.com", key: "DEEPGRAM_API_KEY", header: "authorization", prefix: "Token " },
+  pinecone: { url: "https://api.pinecone.io", key: "PINECONE_API_KEY", header: "api-key" },
+};
+
+/** True when calls go straight to the provider with a key from .env. */
+export const isDirect = async (provider: Provider) => {
+  const { baseUrl } = await connection(provider);
+  return baseUrl !== null && baseUrl === DIRECT[provider]?.url;
+};
 
 /** Calls a provider through its connector. Deliberately sends no Authorization header to the gateway. */
-export async function call(provider: Provider, path: string, init: RequestInit = {}, timeoutMs = 60_000): Promise<Response> {
+export async function call(provider: Provider, path: string, init: RequestInit = {}, timeoutMs = 60_000, directHost?: string): Promise<Response> {
   const { baseUrl, status } = await connection(provider);
   if (!baseUrl) throw new ConnectorError(provider, 0, status);
   const headers = new Headers(init.headers);
-  if (baseUrl === DEEPGRAM_DIRECT) headers.set("authorization", `Token ${process.env.DEEPGRAM_API_KEY}`);
-  const response = await fetch(`${baseUrl}${path}`, { ...init, headers, signal: AbortSignal.timeout(timeoutMs) });
+  const direct = DIRECT[provider];
+  const local = direct && baseUrl === direct.url;
+  if (local) headers.set(direct.header, `${direct.prefix ?? ""}${process.env[direct.key]}`);
+  const response = await fetch(`${local && directHost ? directHost : baseUrl}${path}`, { ...init, headers, signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok) throw new ConnectorError(provider, response.status, await response.text());
   return response;
 }

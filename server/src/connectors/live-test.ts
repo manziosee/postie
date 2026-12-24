@@ -1,4 +1,5 @@
-import { readLetter } from "../agent/claude.ts";
+import { readLetter } from "../agent/letters.ts";
+import { brain } from "../agent/model.ts";
 import * as box from "./box.ts";
 import * as deepgram from "./deepgram.ts";
 import { isConnected, type Provider } from "./gateway.ts";
@@ -28,13 +29,17 @@ export function smallPdf(lines: string[]): Buffer {
 
 const LETTER = smallPdf(["Riverbend Clinic, Patient Accounts", "2 November 2026", "Your remaining balance is $80.00.", "Please pay by 30 November 2026."]);
 
+async function readTestLetter(expected: "claude" | "gemini") {
+  if ((await brain()) !== expected) return "connected, but Postie uses Claude while both are connected";
+  const read = await readLetter(LETTER, "application/pdf");
+  if (!read.amounts.some((a) => a.value === 80)) throw new Error("The letter was read, but the $80.00 was not found.");
+  return `read a test letter from ${read.sender} and found $80.00`;
+}
+
 /** Each check uses the function the app itself uses, and returns what it saw. */
 const CHECKS: Record<Provider, () => Promise<string>> = {
-  async anthropic() {
-    const read = await readLetter(LETTER, "application/pdf");
-    if (!read.amounts.some((a) => a.value === 80)) throw new Error("The letter was read, but the $80.00 was not found.");
-    return `read a test letter from ${read.sender} and found $80.00`;
-  },
+  anthropic: () => readTestLetter("claude"),
+  gemini: () => readTestLetter("gemini"),
   async deepgram() {
     const audio = await deepgram.speak("Postie is ready for your letters.");
     const heard = await deepgram.transcribe(new Uint8Array(audio).buffer, "audio/mpeg");

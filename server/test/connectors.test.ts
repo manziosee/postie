@@ -1,7 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { readLetter } from "../src/agent/claude.ts";
+import { readLetter } from "../src/agent/letters.ts";
 import { transcribe } from "../src/connectors/deepgram.ts";
 import { readFindResult } from "../src/connectors/gateway.ts";
 import { recall } from "../src/connectors/pinecone.ts";

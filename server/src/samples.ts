@@ -3,7 +3,7 @@ import type { Extraction } from "./types.ts";
 
 /**
  * Invented letters for the demo mailbox. Senders, people and numbers are fictional.
- * Their explanations are written by hand, so the demo works before Claude is connected.
+ * Their explanations are written by hand, so the demo works without a model.
  */
 
 const empty = { amounts: [], deadlines: [], scam: { likely: false, reasons: [] }, orders_to_ai: [], unreadable: [] };

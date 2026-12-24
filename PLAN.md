@@ -34,7 +34,7 @@ Explaining a photo of a letter is already common (PlainSpeak, EasyLetter, Orisio
 |---|---|---|
 | Sprite | Runs the web app, agent and SQLite case database | Must |
 | Sprites automation | Morning review of open cases | Must |
-| Claude connector | Reads letters, drafts replies, answers questions | Must |
+| Gemini connector (or Claude) | Reads letters, drafts replies, answers questions | Must |
 | Box connector | Letter inbox, with one archive folder per case | Must |
 | Deepgram connector | Reads aloud; transcribes recorded questions | Must |
 | Pinecone connector | Finds related letters by meaning | Should |
@@ -64,17 +64,16 @@ TypeScript for both frontend and backend.
 |---|---|
 | Node.js + Hono | Web server and API |
 | SQLite | Cases, letters, dates and drafts, saved on the Sprite's disk |
-| Claude API, Sonnet 5.6 | Reading letter photos and PDFs, comparing letters, drafting replies |
+| Google Gemini 3.8 Flash, free plan (Claude if connected) | Reading letter photos and PDFs, comparing letters, drafting replies |
 | Zod | Checking the structure of the AI's answers before saving them |
 | Plain TypeScript code | Deadlines and overdue checks |
+| OpenAPI + Swagger UI | API docs at `/api/docs` |
 
 **Fly.io and partners:** Sprite, Sprites automation, and the Box, Deepgram, Pinecone and WorkOS tools listed with their priorities under "How it works".
 
 **For building:** GitHub and GitHub Actions (code, checks, deploys), Claude Code (writing it), Vitest (tests), a phone or screen recorder (demo).
 
-**Test first on Dec 26:** Fly.io has an official Anthropic connector, so the Claude key can stay off the Sprite too. Confirm it works with our account.
-
-**Claude API cost:** paid by usage, normally separate from a Claude subscription. Set a low spending limit, because the demo is public.
+**Why Gemini:** Claude's API needs a paid account. Gemini's free plan reads photos and PDFs, works in Rwanda, and has a Sprites connector. Its free terms matter: Google may use what is sent, staff may read it, and it may not be offered to users in Europe. So the public demo keeps visitors' letters away from it, and we use invented letters only.
 
 ## Everything we are building
 
@@ -88,20 +87,24 @@ TypeScript for both frontend and backend.
 - [x] Marks likely scams and orders aimed at an AI
 - [x] Morning round, the same code the Sprite will run every day at 07:00
 - [x] Demo clock ("Skip 15 days"), always labelled as simulated
-- [ ] Reads 10 varied real-format letters correctly with Claude (needs the connector)
+- [ ] Reads 10 varied real-format letters correctly with Gemini (needs a key)
 - [ ] One real automatic morning round, recorded as proof
 
 **Pages**
 - [x] Landing, Post office, Case, Letters, Dates, Ask, How it works, Safety, Connections
 - [x] Nav that stays in place, footer, phone layouts, calendar files, read aloud
-- [ ] Add a letter by photo, PDF or drag and drop, checked with real files (needs Claude)
-- [ ] Ask by voice, checked on a real phone (needs Deepgram)
+- [ ] Add a letter by photo, PDF or drag and drop, checked with real files (needs Gemini)
+- [ ] Ask by voice, checked on a real phone
+- [x] API docs (Swagger) and health address
 
-**Connectors** (code is written; none has run against a live account)
-- [ ] Claude
-- [ ] Deepgram
-- [ ] Box: inbox, archive, and the upload path, which is a guess until tested
-- [ ] Pinecone
+**Connectors**
+
+| Service | Code | Key works on a computer | Connector on the Sprite |
+|---|---|---|---|
+| Deepgram | Yes | Yes | Not yet |
+| Pinecone | Yes | Yes | Not yet |
+| Box | Yes | Not possible | Yes, connected, upload test pending |
+| Gemini | Yes | Not yet | Not yet |
 
 `npm run connectors:test` on the Sprite proves each one. The public demo keeps Box and Pinecone off so visitors' letters aren't copied, so film those two in personal mode.
 
@@ -116,6 +119,28 @@ TypeScript for both frontend and backend.
 - [ ] Answer from Fly.io about code written before Dec 26
 - [ ] Repository made public
 - [ ] Demo video, post and entry
+
+## What still needs improving
+
+- **Proof with real reading.** Every sample explanation is written by hand. The model has not read a letter yet, so accuracy is unknown.
+- **Visitors can't try the AI.** On the free plan the public demo shows samples only. A small paid Gemini budget would let judges add a letter, which would make the demo much stronger.
+- **Connectors in the public demo.** Only Deepgram works for visitors. Box and Pinecone need the private Sprite and must be filmed.
+- **Uploads after a failure.** If reading fails, the user must add the letter again. Keep the file and offer "Try again".
+- **Free plan limits.** Show a clear message when Gemini's daily limit is reached.
+- **Accessibility.** Test with a screen reader and at 200% zoom.
+- **Sleeping Sprite.** Measure how long the first visit takes after a sleep.
+
+## Features to add, in this order
+
+1. **Simple language choice**: explanations in Kinyarwanda, French or Swahili, checked by a native speaker.
+2. **Several photos for one letter**, for letters with more than one page.
+3. **A weekly summary**: "Two waiting, one needs you."
+4. **Reminders by email**, only when something is due. Needs a sender such as the Resend connector.
+5. **Print-ready letter** with address and date in the right place.
+6. **A trusted helper**: share one case, read only, with a relative.
+7. **Family sign-in** with WorkOS.
+
+Before submitting, do 1 and 2 only if the connectors are proven. The rest is for after Hack-mas.
 
 ## Look and feel
 
@@ -136,8 +161,8 @@ A golden coast with a giant stone letterbox, and a small bird in a red postal ca
 | Day | Finish by the end of the day |
 |---|---|
 | Before 26 | Accounts created, email sent to Fly.io |
-| Sat 26 | First deploy, automatic deploys on, Claude and Deepgram passing the live test |
-| Sun 27 | Box and Pinecone passing in personal mode; 10 varied test letters |
+| Sat 26 | Gemini, Deepgram, Box and Pinecone passing the live test on the Sprite |
+| Sun 27 | Private Sprite working; 10 varied test letters |
 | Mon 28 | Fix what real letters get wrong; voice on a real phone |
 | Tue 29 | Design polish; try it with two or three people |
 | Wed 30 | Scam letter against the live agent; capture a real morning round |
@@ -179,7 +204,8 @@ The fast-forward uses a demo clock that runs the same review code as the real mo
 ## Accounts and setup
 
 - [x] Fly.io account, then `fly auth login`
-- [ ] Claude Console, Box, Deepgram and Pinecone accounts, with a low spending limit on Claude
+- [x] Box, Deepgram and Pinecone accounts
+- [ ] Free Gemini key from Google AI Studio
 - [x] GitHub repository (private for now)
 - [ ] Email customer-success@email.fly.io:
       "May we use designs or code prepared before December 26, or must all work start that day? Can one entry win more than one partner prize?"

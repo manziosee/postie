@@ -2,8 +2,8 @@ import { Bird } from "./ui.tsx";
 
 const COLUMNS = [
   ["Your mail", [["#/office", "Post office"], ["#/letters", "All letters"], ["#/dates", "Dates"], ["#/ask", "Ask Postie"]]],
-  ["About", [["#/", "Meet Postie"], ["#/how", "How it works"], ["#/safety", "Safety"], ["#/connections", "Connections"]]],
-  ["Built with", [["https://fly.io/sprites", "Fly.io Sprites"], ["https://claude.com", "Claude"], ["https://box.com", "Box"], ["https://deepgram.com", "Deepgram"], ["https://pinecone.io", "Pinecone"]]],
+  ["About", [["#/", "Meet Postie"], ["#/how", "How it works"], ["#/safety", "Safety"], ["#/connections", "Connections"], ["/api/docs", "API docs"]]],
+  ["Built with", [["https://fly.io/sprites", "Fly.io Sprites"], ["https://ai.google.dev", "Gemini"], ["https://box.com", "Box"], ["https://deepgram.com", "Deepgram"], ["https://pinecone.io", "Pinecone"]]],
 ] as const;
 
 export function Footer() {

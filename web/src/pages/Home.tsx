@@ -56,7 +56,7 @@ export function Home({ data, status, onSample, onFile }: { data: Overview; statu
               <input ref={picker} type="file" className="sr-only" tabIndex={-1} aria-label="Choose a letter" accept="application/pdf,image/jpeg,image/png,image/webp"
                 onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onFile(file); }} />
               <p className="max-w-[34ch] text-soft">
-                {!canRead ? "Your own letters work once Claude is connected. Try the sample ones." : data.mode === "demo" ? "Choose or drop a photo or PDF, up to 10 MB. Please don't use real private letters in this demo." : "Choose or drop a photo or PDF, up to 10 MB."}
+                {!canRead ? "This demo opens sample letters only, so nobody's private mail is sent to an AI service." : data.mode === "demo" ? "Choose or drop a photo or PDF, up to 10 MB. Please don't use real private letters in this demo." : "Choose or drop a photo or PDF, up to 10 MB."}
               </p>
             </div>
             </div>

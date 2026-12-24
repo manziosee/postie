@@ -51,7 +51,7 @@ export function Ask({ status }: { status: Status | null }) {
         <Scene eager at="50% 66%" />
         <div className="wrap flex flex-col items-center pb-36 pt-14 text-center sm:pb-44 sm:pt-20">
           <h1 className="text-[clamp(3.1rem,8vw,6rem)]">Ask about <em>your letters</em></h1>
-          <p className="mt-4 max-w-[46ch] text-lg">{status?.canRead ? "Postie answers only from your letters, and shows you the line it used." : "Claude isn't connected, so for now this finds matching lines in your letters."}</p>
+          <p className="mt-4 max-w-[46ch] text-lg">{status?.canRead ? "Postie answers only from your letters, and shows you the line it used." : "In this demo, Postie finds the lines in your letters that match."}</p>
           <form className="glass mt-8 flex w-full max-w-3xl flex-wrap gap-2.5 rounded-[1.9rem] p-2.5" onSubmit={(e) => { e.preventDefault(); void ask(question); }}>
             <label htmlFor="question" className="sr-only">Your question</label>
             <input id="question" value={question} maxLength={500} onChange={(e) => setQuestion(e.target.value)} placeholder="What did the clinic say?" className="field min-w-0 flex-[1_1_16rem] !rounded-full !px-5 text-lg text-ink" />

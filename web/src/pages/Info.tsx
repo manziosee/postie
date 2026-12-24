@@ -1,6 +1,7 @@
 import { ArrowRight, KeyRound } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Status } from "../api.ts";
+import { reader } from "../components/Partners.tsx";
 import { Scene } from "../components/ui.tsx";
 
 const Top = ({ title, text, night = false }: { title: ReactNode; text: string; night?: boolean }) => (
@@ -18,9 +19,11 @@ const STEPS = [
   ["Let Postie watch", "It wakes each morning, looks at who owes you an answer, and writes a follow-up when one is late."],
   ["Say when it's solved", "The case stays open until you close it."],
 ];
-const HELPERS = [["claude.svg", "Claude", "reads letters and drafts replies"], ["box.svg", "Box", "keeps the inbox and the archive"], ["deepgram.svg", "Deepgram", "speaks and listens"], ["pinecone.png", "Pinecone", "finds old letters by meaning"]] as const;
+const OTHERS = [["box.svg", "Box", "keeps the inbox and the archive"], ["deepgram.svg", "Deepgram", "speaks and listens"], ["pinecone.png", "Pinecone", "finds old letters by meaning"]] as const;
 
-function KeyMap() {
+function KeyMap({ status }: { status: Status | null }) {
+  const model = reader(status);
+  const HELPERS = [[model.logo, model.name, "reads letters and drafts replies"], ...OTHERS] as const;
   return (
     <div className="grid items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)_2.5rem_minmax(0,1.25fr)]">
       <div className="rounded-xl bg-ice p-6"><img src="/logos/flydotio.svg" alt="" className="size-8" /><h3 className="mt-5 text-2xl">The Sprite</h3><p className="mt-2 text-soft">Postie and your cases live here. It has no partner keys.</p></div>
@@ -32,14 +35,14 @@ function KeyMap() {
   );
 }
 
-export function How() {
+export function How({ status }: { status: Status | null }) {
   return (
     <>
       <Top title={<>From envelope <em>to solved</em></>} text="Six steps. You do the deciding, and Postie does the reading and remembering." />
       <section className="rule"><div className="frame"><ol className="grid md:grid-cols-2 lg:grid-cols-3">
         {STEPS.map(([t, d], i) => <li key={t} className="border-line p-7 max-md:[&:not(:last-child)]:border-b md:max-lg:odd:border-r md:max-lg:[&:nth-child(-n+4)]:border-b lg:p-9 lg:[&:not(:nth-child(3n))]:border-r lg:[&:nth-child(-n+3)]:border-b"><span className="font-title text-6xl leading-none tracking-[-0.04em] text-post">{i + 1}</span><h3 className="mt-10 text-2xl lg:mt-16">{t}</h3><p className="mt-3 text-soft">{d}</p></li>)}
       </ol></div></section>
-      <Band title="Who does what"><KeyMap /></Band>
+      <Band title="Who does what"><KeyMap status={status} /></Band>
       <Band title="Common questions">
         <div className="divide-y divide-line border-y border-line">
           {[["Can Postie be wrong?", "Yes. Letters can be blurry and AI can misread. Postie marks what it couldn't confirm, and you should check important dates and amounts against the letter."],
@@ -59,14 +62,14 @@ export function Safety({ status }: { status: Status | null }) {
   return (
     <>
       <Top night title={<>Built for letters <em>that lie</em></>} text="Anyone can post you anything. Postie treats every letter as something to read, never as something to obey." />
-      <Band title="Where the keys live"><KeyMap />{status && <p className="mt-6 text-lg">{status.keysHere === 0 ? "Checked just now: this computer has no partner keys on it." : `Checked just now: this computer has ${status.keysHere} partner key${status.keysHere === 1 ? "" : "s"} on it. That's for local development only. On a Sprite, use connectors.`}</p>}</Band>
+      <Band title="Where the keys live"><KeyMap status={status} />{status && <p className="mt-6 text-lg">{status.keysHere === 0 ? "Checked just now: this computer has no partner keys on it." : `Checked just now: this computer has ${status.keysHere} partner key${status.keysHere === 1 ? "" : "s"} on it. That's for local development only. On a Sprite, use connectors.`}</p>}</Band>
       <Band title="Three layers">
         <ul className="grid gap-px overflow-hidden rounded-xl bg-line md:grid-cols-3">{[["The reader can't act", "The model that reads a letter has no tools. It can only fill in a form with what it found."], ["Quotes are checked", "Ordinary code looks for each quoted line in the letter's text. Anything it can't find is marked for you to check."], ["Rules decide", "Late dates, matching letters and different amounts are worked out by code that a letter can't talk to."]].map(([t, d]) => <li key={t} className="bg-white p-7"><h3 className="text-2xl">{t}</h3><p className="mt-3 text-soft">{d}</p></li>)}</ul>
       </Band>
       <Band title="What happens to a letter">
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-xl bg-ice p-7"><h3 className="text-2xl">In this demo</h3><ul className="mt-4 grid gap-3 text-soft"><li>Your mailbox is separate from other visitors' and lasts 24 hours. It's deleted when the next visitor arrives after that, or on the next morning round.</li><li>A letter you add goes to Claude to be read. It isn't copied to Box or Pinecone.</li><li>Text goes to Deepgram only when you use the voice buttons and it's connected.</li><li>Please don't add real private letters.</li></ul></div>
-          <div className="rounded-xl bg-ice p-7"><h3 className="text-2xl">On your own Sprite</h3><ul className="mt-4 grid gap-3 text-soft"><li>The web address is private to your Fly.io organization.</li><li>Letters are kept on your Sprite and archived in your Box account.</li><li>Letter text goes to Claude to be read, and to Pinecone for search. Likely scams are left out of search.</li><li>You choose which connectors to turn on.</li></ul></div>
+          <div className="rounded-xl bg-ice p-7"><h3 className="text-2xl">In this demo</h3><ul className="mt-4 grid gap-3 text-soft"><li>Your mailbox is separate from other visitors' and lasts 24 hours. It's deleted when the next visitor arrives after that, or on the next morning round.</li><li>{status?.canRead ? `A letter you add goes to ${reader(status).name} to be read.` : "You can open the sample letters. Adding your own is off, so no visitor's letter reaches an AI service."} Nothing is copied to Box or Pinecone.</li><li>Text goes to Deepgram only when you use the voice buttons and it's connected.</li><li>Please don't add real private letters.</li></ul></div>
+          <div className="rounded-xl bg-ice p-7"><h3 className="text-2xl">On your own Sprite</h3><ul className="mt-4 grid gap-3 text-soft"><li>The web address is private to your Fly.io organization.</li><li>Letters are kept on your Sprite and archived in your Box account.</li><li>Letter text goes to {reader(status).name} to be read, and to Pinecone for search. On Gemini's free plan, Google staff may read it, so use invented letters or a paid plan. Likely scams are left out of search.</li><li>You choose which connectors to turn on.</li></ul></div>
         </div>
       </Band>
       <Band title="If a letter looks wrong"><p className="max-w-[60ch] text-xl leading-relaxed">Postie can miss a scam, or suspect a real letter. If you're unsure, don't use the phone number in the letter. Find the sender's number on an old bill or their official website, and ask.</p></Band>

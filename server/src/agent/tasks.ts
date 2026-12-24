@@ -7,7 +7,8 @@ import * as pinecone from "../connectors/pinecone.ts";
 import { quoteIsInLetter } from "../logic.ts";
 import type { PostOffice } from "../postoffice.ts";
 import type { DraftRow, LetterRow } from "../types.ts";
-import { answer, claudeReady, readLetter, writeDraft } from "./claude.ts";
+import { answer, readLetter, writeDraft } from "./letters.ts";
+import { modelReady } from "./model.ts";
 
 const EXTENSIONS: Record<string, string> = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 
@@ -60,7 +61,7 @@ export async function takeIn(office: PostOffice, mailboxId: string, bytes: Buffe
 /** Replaces the plain draft with a better one. Keeps the plain one if anything goes wrong. */
 export async function improveDraft(office: PostOffice, draft: DraftRow) {
   const letters = office.lettersOf(draft.case_id);
-  if (letters.every((l) => l.source === "sample") || !(await claudeReady())) return;
+  if (letters.every((l) => l.source === "sample") || !(await modelReady())) return;
   await attempt("Draft", async () => {
     const body = await writeDraft(letters, `${draft.reason} The current plain draft is:\n${draft.body}`);
     const latest = office.pendingDraft(draft.case_id);
@@ -72,7 +73,7 @@ export async function improveDraft(office: PostOffice, draft: DraftRow) {
 
 export async function ask(office: PostOffice, mailboxId: string, question: string) {
   const all = office.searchable(mailboxId);
-  if (!(await claudeReady())) return { mode: "search" as const, ...search(question, all) };
+  if (!(await modelReady())) return { mode: "search" as const, ...search(question, all) };
 
   let letters = all;
   if (config.mode === "personal" && all.length > 8 && (await isConnected("pinecone"))) {
@@ -121,7 +122,7 @@ export function search(question: string, letters: LetterRow[]) {
 
 /** Brings in anything new from the Box inbox folder. */
 export async function collectFromBox(office: PostOffice, mailboxId: string) {
-  if (!(await isConnected("box")) || !(await claudeReady())) return 0;
+  if (!(await isConnected("box")) || !(await modelReady())) return 0;
   let count = 0;
   for (const item of await box.listFolder(await box.inboxFolder())) {
     const externalId = `box:${item.id}`;
