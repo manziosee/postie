@@ -21,7 +21,7 @@ HOME_DIR="${SPRITE_HOME:-/home/sprite}"
 APP="$HOME_DIR/postie"
 DATA="$HOME_DIR/postie-data" # outside the code, so a deploy never touches the letters
 PORT="${APP_PORT:-8080}"
-org=(); [[ -n "${ORG:-}" ]] && org=(-o "$ORG")
+org=(); [[ -n "${ORG:-}" && -z "${SPRITE_TOKEN:-}" ]] && org=(-o "$ORG") # a token already names its organization
 settings=("POSTIE_MODE=$MODE" "POSTIE_DATA_DIR=$DATA")
 [[ -n "${BOX_UPLOAD_PATH:-}" ]] && settings+=("BOX_UPLOAD_PATH=$BOX_UPLOAD_PATH")
 service_env=(-e "PORT=$PORT"); for s in "${settings[@]}"; do service_env+=(-e "$s"); done
@@ -46,7 +46,10 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 echo "$VERSION" > "$work/VERSION"
 tar czf "$work/postie.tar.gz" --exclude=./node_modules --exclude=./web/dist --exclude=./data --exclude='.env' --exclude=./.git --exclude=./VERSION . -C "$work" VERSION
-fly sprites file push "${org[@]}" -s "$SPRITE" "$work/postie.tar.gz" "$HOME_DIR/postie.tar.gz"
+# Through exec, because `file push` does not work with a Sprites token.
+fly sprites exec "${org[@]}" -s "$SPRITE" --stdin --no-port-forward --timeout 5m -- bash -c "cat > $HOME_DIR/postie.tar.gz" < "$work/postie.tar.gz"
+sum="$(sha256sum < "$work/postie.tar.gz" | cut -d' ' -f1)"
+on_sprite "echo '$sum  $HOME_DIR/postie.tar.gz' | sha256sum -c --quiet" || die "The upload did not arrive whole."
 
 echo "Building it beside the running version"
 LIMIT=10m on_sprite "set -e
