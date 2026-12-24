@@ -44,12 +44,12 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 echo "$VERSION" > "$work/VERSION"
 tar czf "$work/postie.tar.gz" --exclude=./node_modules --exclude=./web/dist --exclude=./data --exclude='.env' --exclude=./.git --exclude=./VERSION . -C "$work" VERSION
-fly sprites file push "${org[@]}" -s "$SPRITE" "$work/postie.tar.gz" /tmp/postie.tar.gz
+fly sprites file push "${org[@]}" -s "$SPRITE" "$work/postie.tar.gz" "$HOME_DIR/postie.tar.gz"
 
 echo "Building it beside the running version"
 LIMIT=10m on_sprite "set -e
 rm -rf $APP.next && mkdir -p $APP.next $DATA
-tar xzf /tmp/postie.tar.gz -C $APP.next && rm /tmp/postie.tar.gz
+tar xzf $HOME_DIR/postie.tar.gz -C $APP.next --no-same-owner && rm -f $HOME_DIR/postie.tar.gz
 cd $APP.next
 node -e 'const [a,b]=process.versions.node.split(\".\");if(+a<22||(+a===22&&+b<13)){console.error(\"Postie needs Node 22.13 or newer, found \"+process.version);process.exit(1)}'
 npm ci --no-audit --no-fund
