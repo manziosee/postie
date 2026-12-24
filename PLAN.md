@@ -96,6 +96,7 @@ TypeScript for both frontend and backend.
 - [ ] Add a letter by photo, PDF or drag and drop, checked with real files (needs Gemini)
 - [ ] Ask by voice, checked on a real phone
 - [x] API docs (Swagger) and health address
+- [x] First page with a clickable story panel, a navbar with a phone menu, and a postcard footer
 - [x] Moving boxes on How it works, Safety, Connections and Ask, with a "Pause movement" button
 
 **Connectors**

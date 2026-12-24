@@ -1,6 +1,6 @@
 import { Pause, Play } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { Scene } from "./ui.tsx";
 
 /** Paper colours shared with the postage stamps. */
@@ -19,11 +19,13 @@ export function Box({ paper, className = "", title, children, art }: { paper: ke
   );
 }
 
-/** Stops every looping picture on the page. The choice lasts until the page is reloaded. */
-export function Movement() {
-  const [paused, setPaused] = useState(() => document.documentElement.classList.contains("still"));
-  useEffect(() => { document.documentElement.classList.toggle("still", paused); }, [paused]);
-  return <button type="button" onClick={() => setPaused(!paused)} className="glass absolute bottom-4 right-4 inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-medium text-ink motion-reduce:hidden">{paused ? <Play size={16} /> : <Pause size={16} />}{paused ? "Play movement" : "Pause movement"}</button>;
+const isPaused = () => document.documentElement.classList.contains("still");
+const onPause = (tell: () => void) => { addEventListener("movement", tell); return () => removeEventListener("movement", tell); };
+
+/** Stops every looping picture. All these buttons share one choice, which lasts until the page is reloaded. */
+export function Movement({ className = "glass absolute bottom-4 right-4 inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-medium text-ink" }: { className?: string }) {
+  const paused = useSyncExternalStore(onPause, isPaused);
+  return <button type="button" onClick={() => { document.documentElement.classList.toggle("still", !paused); dispatchEvent(new Event("movement")); }} className={`${className} motion-reduce:hidden`}>{paused ? <Play size={16} /> : <Pause size={16} />}{paused ? "Play movement" : "Pause movement"}</button>;
 }
 
 export const Top = ({ title, text, night = false, children }: { title: ReactNode; text: string; night?: boolean; children?: ReactNode }) => (
