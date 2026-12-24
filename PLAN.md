@@ -64,7 +64,7 @@ TypeScript for both frontend and backend.
 |---|---|
 | Node.js + Hono | Web server and API |
 | SQLite | Cases, letters, dates and drafts, saved on the Sprite's disk |
-| Google Gemini 3.8 Flash, free plan (Claude if connected) | Reading letter photos and PDFs, comparing letters, drafting replies |
+| Google Gemini 3.5 Flash-Lite, free plan (Claude if connected) | Reading letter photos and PDFs, comparing letters, drafting replies |
 | Zod | Checking the structure of the AI's answers before saving them |
 | Plain TypeScript code | Deadlines and overdue checks |
 | OpenAPI + Swagger UI | API docs at `/api/docs` |
@@ -101,10 +101,10 @@ TypeScript for both frontend and backend.
 
 | Service | Code | Key works on a computer | Connector on the Sprite |
 |---|---|---|---|
-| Deepgram | Yes | Yes | Not yet |
-| Pinecone | Yes | Yes | Not yet |
+| Deepgram | Yes | Yes | Yes, live test passed Dec 25 |
+| Pinecone | Yes | Yes | Yes, live test passed Dec 25 |
 | Box | Yes | Not possible | Yes, live test passed Dec 25 |
-| Gemini | Yes | Not yet | Not yet |
+| Gemini | Yes | Yes | Connected, live test pending |
 
 `npm run connectors:test` on the Sprite proves each one. The public demo keeps Box and Pinecone off so visitors' letters aren't copied, so film those two in personal mode.
 
@@ -122,11 +122,11 @@ TypeScript for both frontend and backend.
 
 ## What still needs improving
 
-- **Proof with real reading.** Every sample explanation is written by hand. The model has not read a letter yet, so accuracy is unknown.
+- **More proof of real reading.** Four invented letters (a PDF, a tilted photo, one in French, a scam with orders for the AI) were read correctly on Dec 25. Try at least ten, including handwriting, several pages and poor light. The sample letters' explanations are written by hand.
+- **Model choice.** Gemini 3.5 Flash-Lite took 3 to 6 seconds. 3.8 Flash took 16 seconds to over 2 minutes on the free plan, so we don't use it.
 - **Visitors can't try the AI.** On the free plan the public demo shows samples only. A small paid Gemini budget would let judges add a letter, which would make the demo much stronger.
 - **Connectors in the public demo.** Only Deepgram works for visitors. Box and Pinecone need the private Sprite and must be filmed.
 - **Uploads after a failure.** If reading fails, the user must add the letter again. Keep the file and offer "Try again".
-- **Free plan limits.** Show a clear message when Gemini's daily limit is reached.
 - **Accessibility.** Test with a screen reader and at 200% zoom.
 - **Sleeping Sprite.** Measure how long the first visit takes after a sleep.
 
@@ -205,7 +205,7 @@ The fast-forward uses a demo clock that runs the same review code as the real mo
 
 - [x] Fly.io account, then `fly auth login`
 - [x] Box, Deepgram and Pinecone accounts
-- [ ] Free Gemini key from Google AI Studio
+- [x] Free Gemini key from Google AI Studio
 - [x] GitHub repository (private for now)
 - [ ] Email customer-success@email.fly.io:
       "May we use designs or code prepared before December 26, or must all work start that day? Can one entry win more than one partner prize?"

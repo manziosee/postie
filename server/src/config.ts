@@ -28,7 +28,7 @@ export const config = {
   mode: env.POSTIE_MODE === "personal" ? ("personal" as const) : ("demo" as const),
   dataDir: path.resolve(ROOT, env.POSTIE_DATA_DIR ?? "data"),
   model: env.POSTIE_MODEL ?? "claude-sonnet-5-6",
-  geminiModel: env.GEMINI_MODEL ?? "gemini-3.8-flash",
+  geminiModel: env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
   language: env.DEEPGRAM_LANGUAGE ?? "en",
   boxFolderId: env.BOX_FOLDER_ID ?? "0",
   demoUploadsPerDay: Number(env.DEMO_UPLOADS_PER_DAY ?? 40),

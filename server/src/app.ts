@@ -11,7 +11,7 @@ import { brain, modelReady, NotConnected } from "./agent/model.ts";
 import { ask, filePath, improveDraft, mailboxDir, sniff, takeIn } from "./agent/tasks.ts";
 import { config, keysOnThisMachine, ROOT } from "./config.ts";
 import * as deepgram from "./connectors/deepgram.ts";
-import { connection, isConnected, PROVIDERS } from "./connectors/gateway.ts";
+import { connection, ConnectorError, isConnected, PROVIDERS } from "./connectors/gateway.ts";
 import { realToday } from "./dates.ts";
 import { docsPage, docsScript, openapi } from "./openapi.ts";
 import { NotFound, PostOffice, Refused } from "./postoffice.ts";
@@ -57,6 +57,11 @@ export function createApp(office: PostOffice) {
     if (error instanceof NotFound) return c.json({ error: "Not found." }, 404);
     if (error instanceof Refused) return c.json({ error: error.message }, 400);
     if (error instanceof NotConnected) return c.json({ error: "Postie can only read the sample letters here." }, 503);
+    const busy = error.name === "TimeoutError" || (error instanceof ConnectorError && [429, 502, 503, 504].includes(error.status));
+    if (busy) {
+      console.error(error.message);
+      return c.json({ error: "Postie's helper is busy right now. Please try again in a minute." }, 503);
+    }
     console.error(error);
     return c.json({ error: "Something went wrong. Please try again." }, 500);
   });

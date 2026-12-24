@@ -55,7 +55,7 @@ export const openapi = {
     },
     "/api/letters/{id}/file": { get: route("Letters", "The original photo or PDF", "application/octet-stream", { id: LETTER, errors: [404] }) },
     "/api/letters/{id}/belongs": { post: route("Letters", "Answer: does this letter belong to the suggested case?", object({ caseId: string }), { id: LETTER, body: object({ yes: boolean }), errors: [400, 404] }) },
-    "/api/ask": { post: route("Ask and listen", "Ask about your letters", ref("Answer"), { body: object({ question: { type: "string", maxLength: 500 } }), errors: [400] }) },
+    "/api/ask": { post: route("Ask and listen", "Ask about your letters", ref("Answer"), { body: object({ question: { type: "string", maxLength: 500 } }), errors: [400, 503] }) },
     "/api/speak": { post: route("Ask and listen", "Read text aloud", "audio/mpeg", { body: object({ text: { type: "string", maxLength: 2500 } }), errors: [400, 503] }) },
     "/api/transcribe": { post: route("Ask and listen", "Turn a recorded question into text", object({ text: string }), { bodyType: "audio/webm", body: { type: "string", format: "binary" }, errors: [400, 503] }) },
     "/api/skip": { post: route("Demo", "Move the demo clock forward", ref("State"), { body: object({ days: { type: "integer", minimum: 1, maximum: 60, default: 15 } }), errors: [400] }) },

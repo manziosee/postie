@@ -75,29 +75,31 @@ async function withClaude({ system, prompt, file, schema, effort, maxTokens }: R
   return filled(response.content.map((b) => (b.type === "text" ? b.text : "")).join(""));
 }
 
-interface Interaction {
-  status?: string;
-  steps?: { type: string; content?: { type: string; text?: string }[] }[];
+interface Generated {
+  promptFeedback?: { blockReason?: string };
+  candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
 }
 
+/** Uses generateContent, because the Sprites connector does not forward Google's newer Interactions API. */
 async function withGemini({ system, prompt, file, schema, effort, maxTokens }: Request & { schema?: z.ZodType }) {
-  const part = !file ? [] : [{ type: file.mime === "application/pdf" ? "document" : "image", data: file.data, mime_type: file.mime }];
-  const response = await call("gemini", "/v1beta/interactions", {
+  const part = file ? [{ inlineData: { mimeType: file.mime, data: file.data } }] : [];
+  const response = await call("gemini", `/v1beta/models/${config.geminiModel}:generateContent`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      model: config.geminiModel,
-      store: false, // Google would otherwise keep the conversation for later retrieval
-      system_instruction: system,
-      input: [...part, { type: "text", text: prompt }],
-      generation_config: { thinking_level: effort, max_output_tokens: maxTokens },
-      ...(schema && { response_format: { type: "text", mime_type: "application/json", schema: plainSchema(z.toJSONSchema(schema)) } }),
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts: [...part, { text: prompt }] }],
+      generationConfig: {
+        maxOutputTokens: maxTokens,
+        thinkingConfig: { thinkingLevel: effort },
+        ...(schema && { responseMimeType: "application/json", responseJsonSchema: plainSchema(z.toJSONSchema(schema)) }),
+      },
     }),
-  }, 120_000);
-  const result = (await response.json()) as Interaction;
-  if (result.status !== "completed") throw new Error(`Gemini stopped early (${result.status})`);
-  const text = filled((result.steps ?? []).filter((s) => s.type === "model_output")
-    .flatMap((s) => s.content ?? []).map((c) => (c.type === "text" ? c.text ?? "" : "")).join(""));
+  }, 45_000);
+  const result = (await response.json()) as Generated;
+  const candidate = result.candidates?.[0];
+  if (candidate?.finishReason !== "STOP") throw new Error(`Gemini stopped early (${candidate?.finishReason ?? result.promptFeedback?.blockReason ?? "no answer"})`);
+  const text = filled((candidate.content?.parts ?? []).map((p) => (p.thought ? "" : p.text ?? "")).join(""));
   return schema ? schema.parse(JSON.parse(text)) : text;
 }
 

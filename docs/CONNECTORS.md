@@ -45,12 +45,13 @@ The live test costs a little on each account. It leaves a test file in Box under
 
 The first command also prints Fly.io's usage example for each connector.
 
-## Confirm on the first real run
+## Good to know
 
-These parts follow the documentation but have not been run against live accounts yet:
+- **Gemini.** The connector forwards `generateContent`, not the newer Interactions API.
+- **Pinecone.** Just after its index is created, the gateway may answer 502 for a minute. Run the test again.
 
-- **Pinecone.** It passes with a local key. The gateway uses other paths: `/indexes/postie-letters/query` and `/vectors/upsert`.
-- **Gemini.** Postie calls `/v1beta/interactions`. Fly.io says generation is forwarded, but its page doesn't name the path.
+Not yet run against a live account:
+
 - **Claude.** Postie asks for a fallback model through a beta header, which the gateway needs to pass on.
 
 ## Which mode uses what

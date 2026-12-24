@@ -89,6 +89,8 @@ export const isDirect = async (provider: Provider) => {
   return baseUrl !== null && baseUrl === DIRECT[provider]?.url;
 };
 
+const RETRY_AFTER_MS = [1_000, 3_000];
+
 /** Calls a provider through its connector. Deliberately sends no Authorization header to the gateway. */
 export async function call(provider: Provider, path: string, init: RequestInit = {}, timeoutMs = 60_000, directHost?: string): Promise<Response> {
   const { baseUrl, status } = await connection(provider);
@@ -97,9 +99,15 @@ export async function call(provider: Provider, path: string, init: RequestInit =
   const direct = DIRECT[provider];
   const local = direct && baseUrl === direct.url;
   if (local) headers.set(direct.header, `${direct.prefix ?? ""}${process.env[direct.key]}`);
-  const response = await fetch(`${local && directHost ? directHost : baseUrl}${path}`, { ...init, headers, signal: AbortSignal.timeout(timeoutMs) });
-  if (!response.ok) throw new ConnectorError(provider, response.status, await response.text());
-  return response;
+  const url = `${local && directHost ? directHost : baseUrl}${path}`;
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url, { ...init, headers, signal: AbortSignal.timeout(timeoutMs) });
+    if (response.ok) return response;
+    const detail = await response.text();
+    // Short outages at a provider or the gateway usually pass within seconds.
+    if (![502, 503, 504].includes(response.status) || attempt === RETRY_AFTER_MS.length) throw new ConnectorError(provider, response.status, detail);
+    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS[attempt]));
+  }
 }
 
 export const isConnected = async (provider: Provider) => (await connection(provider)).status === "connected";

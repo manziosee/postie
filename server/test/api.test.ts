@@ -47,22 +47,46 @@ it("never sends a public visitor's letter to Gemini", async () => {
   expect(sent).toEqual([]);
 });
 
-it("asks Gemini for facts, without a credential and without storing the letter", async () => {
+it("asks Gemini for facts, without a credential", async () => {
   config.visitorAi = true;
-  reply = { status: "completed", steps: [{ type: "thought" }, { type: "model_output", content: [{ type: "text", text: '{"sender":"Clinic","reference":null}' }] }] };
+  reply = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: "Thinking", thought: true }, { text: '{"sender":"Clinic","reference":null}' }] } }] };
   expect(await generate({ ...request, schema })).toEqual({ sender: "Clinic", reference: null });
   const [{ url, headers, body }] = sent as [(typeof sent)[number]];
-  expect(url).toBe("http://gateway.test/gemini/c1/v1beta/interactions");
+  expect(url).toBe("http://gateway.test/gemini/c1/v1beta/models/gemini-3.5-flash-lite:generateContent");
   expect(headers.get("x-goog-api-key")).toBeNull();
   expect(headers.get("authorization")).toBeNull();
-  expect(body.store).toBe(false);
-  expect(body.input).toEqual([{ type: "document", data: "QQ==", mime_type: "application/pdf" }, { type: "text", text: "Go" }]);
+  expect(body.contents).toEqual([{ role: "user", parts: [{ inlineData: { mimeType: "application/pdf", data: "QQ==" } }, { text: "Go" }] }]);
+});
+
+it("tries again after a short outage, but not after a refusal", async () => {
+  config.visitorAi = true;
+  const codes = [502, 200, 400];
+  let calls = 0;
+  vi.stubGlobal("fetch", async () => {
+    const status = codes[calls++]!;
+    return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: "Dear clinic" }] } }] }, { status });
+  });
+  expect(await generate(request)).toBe("Dear clinic");
+  expect(calls).toBe(2);
+  await expect(generate(request)).rejects.toThrow("400");
+  expect(calls).toBe(3);
+});
+
+it("says it is busy when the model is over its limit or too slow", async () => {
+  config.visitorAi = true;
+  const ask = () => app.request("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: "What do I owe?" }) });
+  vi.stubGlobal("fetch", async () => Response.json({}, { status: 429 }));
+  expect((await ask()).status).toBe(503);
+  vi.stubGlobal("fetch", async () => { throw new DOMException("Too slow", "TimeoutError"); });
+  const response = await ask();
+  expect(response.status).toBe(503);
+  expect(((await response.json()) as { error: string }).error).toMatch(/busy/);
 });
 
 it("refuses a cut-off Gemini answer", async () => {
   config.visitorAi = true;
-  reply = { status: "incomplete", steps: [{ type: "model_output", content: [{ type: "text", text: '{"sender":' }] }] };
-  await expect(generate({ ...request, schema })).rejects.toThrow("incomplete");
+  reply = { candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ text: '{"sender":' }] } }] };
+  await expect(generate({ ...request, schema })).rejects.toThrow("MAX_TOKENS");
 });
 
 it("writes nullable fields the way Gemini reads them", () => {
