@@ -11,6 +11,8 @@
 # answer with its own version, the previous one is put back and this script fails.
 set -euo pipefail
 
+command -v fly >/dev/null || fly() { flyctl "$@"; } # GitHub Actions installs only flyctl
+
 MODE="${1:-}"
 [[ "$MODE" == demo || "$MODE" == personal ]] || { sed -n '2,8p' "$0"; exit 1; }
 SPRITE="${SPRITE:-postie-$MODE}"
