@@ -119,7 +119,7 @@ gh auth login
 ORG=your-fly-org scripts/setup-ci.sh
 ```
 
-It creates a Fly.io token that works on that one Sprite for 60 days and stores it as a GitHub secret. From then on, [GitHub Actions](.github/workflows/ci-cd.yml) checks every push and pull request, and deploys `main` when the checks pass. Until it is run, the checks still work and the deploy is skipped with a warning.
+It creates a Fly.io token that works on that one Sprite for 60 days and stores it as a GitHub secret. From then on, [GitHub Actions](.github/workflows/ci-cd.yml) checks every push and pull request, and deploys `main` when the checks pass. It updates the code only: to change the Sprite's settings, run the deploy script from your computer. Until it is run, the checks still work and the deploy is skipped with a warning.
 
 | | Demo | Personal |
 |---|---|---|

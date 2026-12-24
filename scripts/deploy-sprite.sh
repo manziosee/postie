@@ -61,7 +61,7 @@ npm ci --no-audit --no-fund
 npm run build"
 
 # A private mailbox must be private before anything is served.
-[[ "$MODE" == demo ]] || fly sprites config update "${org[@]}" "$SPRITE" --url-auth sprite
+[[ "$MODE" == demo || -n "${CI:-}" ]] || fly sprites config update "${org[@]}" "$SPRITE" --url-auth sprite
 
 echo "Swapping it in"
 on_sprite "set -e
@@ -69,9 +69,13 @@ rm -rf $APP.previous
 if [ -d $APP ]; then mv $APP $APP.previous; fi
 mv $APP.next $APP"
 
+# From GitHub only the code changes: Fly.io's service command does not work with a Sprites
+# token, so the Sprite restarts its own service. To change settings, deploy from a computer.
 start() {
-  fly sprites services register "${org[@]}" -s "$SPRITE" http --port "$PORT" --cwd "$APP" "${service_env[@]}" -- bash -lc "npm start" &&
-    fly sprites services restart "${org[@]}" -s "$SPRITE" http --yes
+  if [[ -z "${CI:-}" ]]; then
+    fly sprites services register "${org[@]}" -s "$SPRITE" http --port "$PORT" --cwd "$APP" "${service_env[@]}" -- bash -lc "npm start" || return 1
+  fi
+  on_sprite "sprite-env services restart http >/dev/null"
 }
 healthy() {
   on_sprite "for i in \$(seq 30); do curl -fsS -m 3 http://localhost:$PORT/api/health 2>/dev/null | grep -qF '\"version\":\"$VERSION\"' && exit 0; sleep 1; done; exit 1"
@@ -79,18 +83,20 @@ healthy() {
 
 if ! { start && healthy; }; then
   echo "The new version did not start. Its last lines:" >&2
-  fly sprites services logs "${org[@]}" -s "$SPRITE" http --no-tail >&2 || true
+  on_sprite "sprite-env services logs http --lines 20" >&2 || true
   on_sprite "[ -d $APP.previous ] && rm -rf $APP.failed && mv $APP $APP.failed && mv $APP.previous $APP" || die "There is no earlier version to go back to."
   start || die "The earlier version was put back but could not be restarted."
   die "The earlier version was put back. Nothing was deployed."
 fi
 
-echo "Scheduling the morning round (07:00 $TIMEZONE)"
-fly sprites automations create "${org[@]}" -s "$SPRITE" morning-round --cron '0 7 * * *' --timezone "$TIMEZONE" \
-  --exec --after sleep_if_woken --timeout 10m -- bash -lc "cd $APP && env ${settings[*]@Q} npm run review"
+if [[ -z "${CI:-}" ]]; then
+  echo "Scheduling the morning round (07:00 $TIMEZONE)"
+  fly sprites automations create "${org[@]}" -s "$SPRITE" morning-round --cron '0 7 * * *' --timezone "$TIMEZONE" \
+    --exec --after sleep_if_woken --timeout 10m -- bash -lc "cd $APP && env ${settings[*]@Q} npm run review"
 
-[[ "$MODE" == personal ]] || fly sprites config update "${org[@]}" "$SPRITE" --url-auth public
+  [[ "$MODE" == personal ]] || fly sprites config update "${org[@]}" "$SPRITE" --url-auth public
+fi
 
 echo; echo "Version $VERSION is running. Connectors this Sprite can use:"
 on_sprite "cd $APP && npm run --silent connectors" || true
-echo; fly sprites url "${org[@]}" "$SPRITE"
+[[ -n "${CI:-}" ]] || { echo; fly sprites url "${org[@]}" "$SPRITE"; }
