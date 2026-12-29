@@ -20,7 +20,7 @@ export function chunk(text: string, max = 1800, aim = max): string[] {
 }
 
 /** Deepgram has no voice for Kinyarwanda or Swahili. */
-export const VOICES = { en: "aura-2-thalia-en", fr: "aura-2-agathe-fr" } as const;
+export const VOICES = { en: "aura-2-thalia-en", fr: "aura-2-agathe-fr", clerk: "aura-2-orion-en" } as const;
 
 export async function speak(text: string, language: keyof typeof VOICES = "en"): Promise<Buffer> {
   // The wait grows with the length, so a few short pieces are spoken at the same time and joined in order.

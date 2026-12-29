@@ -2,8 +2,8 @@
 let stopCurrent: (() => void) | null = null;
 
 const ready = new Map<string, Promise<Blob>>();
-const fetchVoice = async (text: string, language: string) => {
-  const response = await fetch("/api/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 2500), language }) });
+const fetchVoice = async (text: string, language: string, voice?: "clerk") => {
+  const response = await fetch("/api/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 2500), language, voice }) });
   if (!response.ok) throw new Error();
   return response.blob();
 };
@@ -11,7 +11,7 @@ const fetchVoice = async (text: string, language: string) => {
 export const prepare = (text: string) => { if (ready.has(text)) return; const voice = fetchVoice(text, "en"); ready.clear(); ready.set(text, voice); voice.catch(() => ready.delete(text)); };
 
 /** Reads text aloud with Deepgram, or with the browser's own voice. Returns a way to stop. `done(false)` means nothing could be said. */
-export function say(text: string, { viaDeepgram, lang = "en", started, done }: { viaDeepgram: boolean; lang?: string; started: () => void; done: (worked: boolean) => void }) {
+export function say(text: string, { viaDeepgram, lang = "en", who, started, done }: { viaDeepgram: boolean; lang?: string; who?: "clerk"; started: () => void; done: (worked: boolean) => void }) {
   stopCurrent?.();
   let ended = false, cancel = () => {};
   const finish = (worked = true) => {
@@ -37,7 +37,7 @@ export function say(text: string, { viaDeepgram, lang = "en", started, done }: {
   void (async () => {
     if (!viaDeepgram) return browserVoice();
     try {
-      const url = URL.createObjectURL(await ((lang === "en" && ready.get(text)) || fetchVoice(text, lang)));
+      const url = URL.createObjectURL(await ((lang === "en" && !who && ready.get(text)) || fetchVoice(text, lang, who)));
       if (ended) return URL.revokeObjectURL(url);
       const audio = new Audio(url);
       cancel = () => { audio.pause(); URL.revokeObjectURL(url); };

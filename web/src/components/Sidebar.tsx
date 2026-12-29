@@ -1,16 +1,16 @@
-import { ArrowUpRight, Bird, Briefcase, CalendarDays, CircleHelp, Gift, Inbox, LayoutDashboard, LogOut, Mail, MessageCircleQuestion, NotebookPen, Server, Settings, ShieldCheck, Store, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Bird, Briefcase, CalendarDays, CircleHelp, Gift, Inbox, LayoutDashboard, LogOut, Mail, MessageCircleQuestion, NotebookPen, Server, Settings, ShieldCheck, ShieldQuestion, Store, Wallet, type LucideIcon } from "lucide-react";
 import type { Overview } from "../api.ts";
 import { useWords } from "../words.ts";
 
 type Item = [id: string, label: string, icon: LucideIcon];
-const MAIN: Item[] = [["dashboard", "Dashboard", LayoutDashboard], ["office", "Post office", Store], ["letters", "Letters", Mail], ["dates", "Dates", CalendarDays], ["diary", "Diary", NotebookPen], ["ask", "Ask Postie", MessageCircleQuestion]];
+const MAIN: Item[] = [["dashboard", "Dashboard", LayoutDashboard], ["office", "Post office", Store], ["letters", "Letters", Mail], ["dates", "Dates", CalendarDays], ["diary", "Diary", NotebookPen], ["ask", "Ask Postie", MessageCircleQuestion], ["check", "Scam check", ShieldQuestion]];
 const BOARDS: Item[] = [["jobs", "Jobs", Briefcase], ["services", "Services", Server], ["money", "Money", Wallet], ["weekly", "Sunday letter", Bird], ["sweater", "Ugly sweater", Gift]];
 const MANAGE: Item[] = [["connect", "Connect email", Inbox], ["settings", "Settings", Settings]];
 const SITE: Item[] = [["how", "How it works", CircleHelp], ["safety", "Safety", ShieldCheck]];
 
 /** The menu of a logged-in post office: always there on a computer, in a drawer on a phone. */
 export function Sidebar({ page, data, onLogout }: { page: string; data: Overview; onLogout: () => void }) {
-  const t = useWords(), current = page === "case" ? "office" : page, waiting = data.cases.filter((c) => c.state === "needs_you" || c.state === "overdue").length;
+  const t = useWords(), current = page === "case" || page === "call" ? "office" : page, waiting = data.cases.filter((c) => c.state === "needs_you" || c.state === "overdue").length;
   const group = (title: string, items: Item[], away = false) => (
     <div><p className="px-3 pb-1 text-[0.8125rem] text-soft">{t(title)}</p><ul className="grid gap-0.5">{items.map(([id, label, Icon]) => (
       <li key={id}><a href={`#/${id}`} className="side-link" aria-current={current === id ? "page" : undefined}><Icon size={18} aria-hidden="true" />{t(label)}

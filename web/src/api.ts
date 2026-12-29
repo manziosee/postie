@@ -58,6 +58,11 @@ export interface Insights {
   clashes: { date: string; text: string; cases: string[] }[]; notices: Notice[]; sweater: Yarn;
 }
 export interface Show { date: string; parts: { kind: string; text: string }[]; seconds: number }
+export interface Checked { verdict: "scam" | "careful" | "unknown"; clues: { reason: string; quote: string }[]; by: "rules" | "ai" }
+export interface Call { with: string; lines: { who: "clerk" | "you"; text: string }[]; over: boolean; goals: { id: string; label: string; done: boolean }[]; tips: string[]; say: string }
+export interface Morning { date: string; time: string; checked: number; followUps: number }
+export interface Awake { today: string; time: string; zone: string; last: Morning | null; mornings: Morning[]; next: { date: string; time: string } }
+export interface Carol { title: string; verses: string[][] }
 export interface Weekly { from: string; to: string; greeting: string; text: string[]; closing: string; sunday: boolean }
 export interface Replies { to: string | null; subject: string; why: string | null; options: { id: string; label: string; body: string; answerWanted: boolean; ends: boolean }[] }
 export interface TelegramState { available: boolean; linked: boolean; link: string | null; chat: string | null }

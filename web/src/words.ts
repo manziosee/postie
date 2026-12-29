@@ -11,6 +11,7 @@ const WORDS: Record<string, [fr: string, sw: string, rw: string]> = {
   "Dates": ["Dates", "Tarehe", "Amatariki"],
   "Diary": ["Journal", "Shajara", "Ikayi y'ibyakozwe"],
   "Ask Postie": ["Demander à Postie", "Muulize Postie", "Baza Postie"],
+  "Scam check": ["Vérifier une arnaque", "Kagua ulaghai", "Suzuma uburiganya"],
   "Jobs": ["Emplois", "Kazi", "Akazi"],
   "Services": ["Services", "Huduma", "Serivisi"],
   "Money": ["Argent", "Pesa", "Amafaranga"],

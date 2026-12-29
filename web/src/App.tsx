@@ -17,6 +17,7 @@ import { Enter, Forgot, Reset, SettingsPage } from "./pages/Account.tsx";
 import { ApiPage } from "./pages/Api.tsx";
 import { Ask } from "./pages/Ask.tsx";
 import { Boards, Jobs, Money, Services, SundayLetter, UglySweater } from "./pages/Boards.tsx";
+import { AwakePage } from "./pages/Awake.tsx";
 import { CasePage } from "./pages/Case.tsx";
 import { Connections } from "./pages/Connections.tsx";
 import { Connect, Helper } from "./pages/Connect.tsx";
@@ -28,11 +29,13 @@ import { How, Safety } from "./pages/Info.tsx";
 import { Landing } from "./pages/Landing.tsx";
 import { Letters } from "./pages/Letters.tsx";
 import { Office } from "./pages/Office.tsx";
+import { Practice } from "./pages/Practice.tsx";
+import { Game, ScamCheck } from "./pages/Scams.tsx";
 import { Shared } from "./pages/Shared.tsx";
 import { takeShared } from "./share.ts";
 import { Shell } from "./shell.ts";
 
-const PRIVATE = ["dashboard", "settings", "connect"], BOARDS = ["boards", "jobs", "services", "money", "sweater", "weekly"], MAIL = ["office", "demo", "case", "letters", "ask", "dates", "diary", ...BOARDS];
+const PRIVATE = ["dashboard", "settings", "connect"], BOARDS = ["boards", "jobs", "services", "money", "sweater", "weekly"], MAIL = ["office", "demo", "case", "call", "check", "letters", "ask", "dates", "diary", ...BOARDS];
 
 const useHash = () => {
   const [hash, setHash] = useState(location.hash);
@@ -105,7 +108,7 @@ export function App() {
   // The phone's share menu opens "#/received" after the service worker has kept what was shared.
   useEffect(() => { if (page === "received") void takeShared().then(({ files, text }) => { if (files.length) { setIncoming(files); location.replace("#/office"); } else { setPasted(text); location.replace("#/connect"); } }); }, [page]);
   const inApp = [...PRIVATE, ...MAIL, "received"].includes(page);
-  const known = inApp || ["landing", "how", "safety", "connections", "api", "login", "register", "shared", "forgot", "reset", "helper"].includes(page);
+  const known = inApp || ["landing", "game", "awake", "how", "safety", "connections", "api", "login", "register", "shared", "forgot", "reset", "helper"].includes(page);
   const changed = useCallback(() => { void refresh(); setVersion((v) => v + 1); }, [refresh]);
   const logout = () => void send("/api/session", {}, "DELETE").then(async () => { try { for (const k of ["postie-sender", "postie-seen", "postie-way"]) localStorage.removeItem(k); setSweater(null); sessionStorage.clear(); } catch { /* private window */ } location.hash = "#/"; await refresh(); setVersion((v) => v + 1); }, (e: Error) => setError(e.message));
   // Three separate places: the website, the open demo, and a post office you have to log in to.
@@ -131,18 +134,20 @@ export function App() {
       <main id="content" tabIndex={-1} className={`flex-1 outline-none ${shell ? "pb-8 pt-2" : "under-nav -mt-[4.75rem]"}`}>
         {error && inApp && <div className="wrap py-6 pt-24"><Problem>{error}</Problem></div>}
         {page === "landing" ? <Landing status={status} /> : page === "how" ? <How status={status} /> : page === "safety" ? <Safety status={status} /> : page === "connections" ? <Connections status={status} demo={data?.mode === "demo"} recheck={recheck} />
-          : page === "api" ? <ApiPage /> : page === "shared" ? <Shared token={rest} />
+          : page === "game" ? <Game /> : page === "awake" ? <AwakePage /> : page === "api" ? <ApiPage /> : page === "shared" ? <Shared token={rest} />
           : page === "helper" ? <Helper role={rest} /> : page === "forgot" ? <Forgot /> : page === "reset" ? <Reset key={rest} token={rest} onIn={inside} />
           : page === "login" || page === "register" ? <Enter key={page} making={page === "register"} onIn={inside} />
           : locked ? <Enter key="locked" making={false} why={pasted ? "Log in, and Postie reads the message you shared." : page === "connect" ? "Log in to connect your email." : page === "settings" ? "Log in to change your settings." : "Log in to open your dashboard."} onIn={inside} />
           : caseId ? <CasePage key={caseId} id={caseId} mode={data?.mode ?? "demo"} status={status} version={version} refresh={refresh} />
+          : page === "call" ? <Practice key={rest} id={rest} status={status} />
+          : page === "check" ? <ScamCheck mode={data?.mode ?? "demo"} status={status} />
           : page === "ask" ? <Ask status={status} version={version + (data?.skipped ?? 0)} first={decodeURIComponent(rest)} />
           : page === "diary" ? <Diary version={version + (data?.skipped ?? 0)} />
           : page === "letters" ? <Letters version={version + (data?.skipped ?? 0)} />
           : !known ? <div><div className="wrap min-h-[60vh] py-20"><h1 className="text-[clamp(1.9rem,4vw,3.06rem)]">Return <em>to sender</em></h1><p className="mt-4 text-lg text-soft">There's no page at this address.</p><a href="#/" className="btn btn-dark mt-8">Go to the start</a></div></div>
           : !data || page === "received" ? !error && <p role="status" className="wrap min-h-[60vh] py-16">Opening the post office…</p>
           : BOARDS.includes(page) ? !news ? <p role="status" className="wrap min-h-[60vh] py-16">Sorting the mail…</p>
-            : page === "jobs" ? <Jobs news={news} fill={fill} /> : page === "services" ? <Services news={news} fill={fill} /> : page === "money" ? <Money news={news} fill={fill} /> : page === "weekly" ? <SundayLetter version={version + data.skipped} status={status} /> : page === "sweater" ? <UglySweater news={news} fill={fill} /> : <Boards news={news} fill={fill} onRadio={radio} />
+            : page === "jobs" ? <Jobs news={news} fill={fill} /> : page === "services" ? <Services news={news} fill={fill} /> : page === "money" ? <Money news={news} fill={fill} /> : page === "weekly" ? <SundayLetter version={version + data.skipped} status={status} /> : page === "sweater" ? <UglySweater news={news} fill={fill} status={status} version={version + data.skipped} /> : <Boards news={news} fill={fill} onRadio={radio} />
           : page === "dates" ? <Dates data={data} />
           : page === "dashboard" ? <Dashboard onFiles={files} data={data} status={status} version={version} news={news} onRadio={radio} onTalk={() => setPanel("talk")} onWatch={() => setPanel("watch")} />
           : page === "settings" ? <SettingsPage data={data} refresh={refresh} />

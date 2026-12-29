@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Copy, ExternalLink, FolderDown, History, Printer, Share2, TriangleAlert } from "lucide-react";
+import { Phone, ArrowLeft, Check, Copy, ExternalLink, FolderDown, History, Printer, Share2, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { count, daysBetween, fullDate, get, gmail, niceDate, send, type Conflict, type Detail, type Draft, type Letter, type Mode, type Remembered, type Status } from "../api.ts";
@@ -94,6 +94,7 @@ export function CasePage({ id, mode, status, version, refresh }: { mode: Mode; i
           {!draft && c.state !== "solved" && c.state !== "scam" && <QuickReply id={id} version={letters.length} busy={busy} act={act} />}
           {conflict && c.state !== "scam" && <Mismatch conflict={conflict} letters={letters} />}
           <div className="flex flex-wrap gap-3">
+            {c.state !== "scam" && c.state !== "solved" && <a href={`#/call/${id}`} className="btn btn-line"><Phone size={18} />Practise the call</a>}
             {c.state !== "scam" && latest && <Listen letter={latest} canSpeak={status?.canSpeak ?? false} />}
             {c.state === "solved" ? <button type="button" className="btn btn-line" disabled={busy} onClick={() => act(() => send(`/api/cases/${id}/reopen`))}>Open this again</button>
               : c.state !== "scam" && <button type="button" className="btn btn-line" disabled={busy} onClick={async () => { if (await act(() => send(`/api/cases/${id}/solve`))) setParty(true); }}><Check size={20} />This is solved</button>}

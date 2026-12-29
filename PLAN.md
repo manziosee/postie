@@ -171,6 +171,15 @@ TypeScript for both frontend and backend.
 - [x] Demo video with voice, every feature ([docs/video/postie-demo.mp4](docs/video/postie-demo.mp4))
 - [ ] Post and entry
 
+### Added on December 29
+
+- [x] "Real or scam?": a one-minute game, no AI requests (`web/src/game.ts`)
+- [x] Scam check: rules first, an AI only on request (`server/src/scam.ts`)
+- [x] Practise the call: Postie plays the receptionist, decided by code (`server/src/practice.ts`)
+- [x] Awake or asleep: real automatic mornings, open to everyone (`/api/awake`)
+- [x] Postie's terrible carol, on the Ugly sweater page
+- [ ] The five features added to the long and the short video
+
 ## What still needs improving
 
 - **Real paper.** The test letters were made on a computer. Try real handwriting and creased paper. The sample letters' explanations are written by hand.

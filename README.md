@@ -77,9 +77,17 @@ Postie is a personal agent for people who find official mail hard: older people,
 |---|---|
 | **Notices silence** | When a promised reply doesn't come, the follow-up is already written. |
 | **Wakes by itself** | The Sprite sleeps, wakes for a morning round, and writes down what it did in a diary. **Watch Postie work** plays one round, step by step. |
+| **Awake or asleep** | A public page with the last mornings on which Fly.io's schedule woke the Sprite. It lists only what really happened. |
+| **Practise the call** | Postie plays the clinic's receptionist. Say your part aloud, resist "Would you like to pay it now?", and get two tips for the real call. |
 | **Remembers** | Tells you when the same sender has overcharged you or answered late before. |
 | **Keeps the dates** | Meetings, bookings and deadlines on one page, with a calendar file for each. |
 | **Gets you help** | Share one case by a read-only link for 14 days, or save a proof folder with every letter and date. |
+
+### Helps you against scams
+| Feature | What it does |
+|---|---|
+| **Real or scam?** | A one-minute game with five invented messages. After each answer you see the clues, and at the end a score to share. Runs in the browser. |
+| **Scam check** | Paste one message and see the tricks in it, each with the words that gave it away. Rules in code look first; an AI looks closer only if you ask. It never says a message is safe. |
 
 ### Handles your email
 | Feature | What it does |
@@ -97,6 +105,7 @@ Postie is a personal agent for people who find official mail hard: older people,
 | **Postie Radio** | About a minute of news about your own mail, spoken by Deepgram. |
 | **Sunday letter** | Your week on one page, and by email if you want it. |
 | **Ugly sweater** | Knitted from your mail: bills make stripes, meetings make reindeer, solved cases flash. |
+| **The terrible carol** | A rhyme about your own bills and meetings, read aloud. No AI is to blame for it. |
 | **Find anything** | Ctrl+K searches pages, cases, dates and letters. The bell shows what changed. |
 
 **You stay in charge.** Postie never sends a letter, pays a bill or closes a case by itself.
@@ -131,7 +140,7 @@ Partner services are called through **Sprites connectors**, so their keys never 
 | <img src="web/public/logos/groq.svg" width="26" alt="" /> | [Groq](https://groq.com) | Reads letters, writes drafts, answers questions, translates. One model copies the words from the photo, a second one works out what they mean |
 | <img src="web/public/logos/gemini.svg" width="26" alt="" /> | [Google Gemini](https://ai.google.dev) | Optional reader instead of Groq (`POSTIE_READER=gemini`). On its free plan, Google staff may read what is sent. Claude can be used in the same way |
 | <img src="web/public/logos/box.svg" width="26" alt="" /> | [Box](https://box.com) | Letter inbox, and an archive with one folder per case |
-| <img src="web/public/logos/deepgram.svg" width="26" alt="" /> | [Deepgram](https://deepgram.com) | Reads letters aloud and transcribes spoken questions |
+| <img src="web/public/logos/deepgram.svg" width="26" alt="" /> | [Deepgram](https://deepgram.com) | Reads letters aloud, plays the receptionist, and transcribes what you say |
 | <img src="web/public/logos/pinecone.png" width="26" alt="" /> | [Pinecone](https://pinecone.io) | Finds the right old letter by meaning |
 | | [AgentMail](https://agentmail.to) | Gives Postie its own email address, and wakes the Sprite when an email lands |
 | <img src="web/public/logos/react.svg" width="26" alt="" /> | [React](https://react.dev) | The interface |

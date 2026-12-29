@@ -171,6 +171,24 @@ export function radio(office: PostOffice, mailboxId: string, name: string | null
   return { date: today, parts, seconds: Math.round(words / 2.5) };
 }
 
+/** Postie's terrible carol: rhymes about the reader's own mail. Written by hand, filled in by code. */
+export function carol(office: PostOffice, mailboxId: string) {
+  const now = insights(office, mailboxId), y = now.sweater, verses: string[][] = [["Oh, ring all the doorbells and polish my hat!", "I've walked through the snow, and I'm soggy at that."]];
+  const add = (when: unknown, ...lines: string[]) => { if (when && verses.length < 7) verses.push(lines); };
+  const late = office.overview(mailboxId).cases.find((c) => c.state === "overdue"), offer = now.jobs.find((j) => j.stage === "offer"), down = now.services.find((s) => !s.ok), owe = now.money.totals.owe[0];
+  add(y.bills, `${y.bills === 1 ? "One bill" : `${y.bills} bills`} in my bag, and ${y.bills === 1 ? "it" : "they"} weighed like a stone.`, `I carried ${y.bills === 1 ? "it" : "them all"} here, uphill, on my own.`);
+  add(late, `${late?.sender} is late with the answer they owe.`, "I've sharpened my pencil. I'm ready to go!");
+  add(offer, `${offer?.company} sent word that they want you. Hooray!`, "I told every pigeon I met on the way.");
+  add(down, `${spoken(down?.name ?? "")} fell over and lay in the snow.`, "I looked at it sternly. It still wouldn't go.");
+  add(y.meetings, `${y.meetings === 1 ? "One meeting is" : `${y.meetings} meetings are`} waiting, all shiny and new,`, `and ${y.meetings === 1 ? "it never" : "nobody"} asked what the reindeer should do.`);
+  add(y.scams, "A scammer came sneaking, all slippery and swift.", "I stamped it with NOPE, and I gave it short shrift.");
+  add(owe, `They'd like ${owe ? money(owe) : ""}, so I hummed you a tune.`, "I'm paid in old breadcrumbs, and not very soon.");
+  add(y.solved, `${y.solved === 1 ? "One case is" : `${y.solved} cases are`} settled, so tear up the sheet!`, "I danced on the counter with snow on my feet.");
+  if (verses.length === 1) verses.push(["Your mailbag is empty, your counter is bare.", "I knitted a sweater with nobody there."]);
+  verses.push(["So sleep well tonight. Let the envelopes snore.", "I'll never send one, but I'll watch at the door."]);
+  return { title: "Oh, soggy night", verses };
+}
+
 /** The Sunday letter: what the last seven days brought, and what the next seven hold. */
 export function weekly(office: PostOffice, mailboxId: string, name: string | null) {
   const now = insights(office, mailboxId), { today } = now, from = addDays(today, -6), letters = readLetters(office, mailboxId).filter((l) => l.letter.received_on >= from);

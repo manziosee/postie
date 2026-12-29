@@ -6,7 +6,7 @@ import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { secureHeaders } from "hono/secure-headers";
-import { writeDraft } from "./agent/letters.ts";
+import { lookForScam, writeDraft } from "./agent/letters.ts";
 import { brain, limits, modelReady, NotConnected } from "./agent/model.ts";
 import { Accounts, digest, newToken, type User } from "./accounts.ts";
 import { ask, explainIn, filePath, improveDraft, mailboxDir, seenBefore, sniff, takeIn, takeInText } from "./agent/tasks.ts";
@@ -17,7 +17,10 @@ import { dashboard } from "./dashboard.ts";
 import { realToday } from "./dates.ts";
 import { Mail } from "./mail.ts";
 import { openapi } from "./openapi.ts";
-import { insights, quickReplies, radio, weekly } from "./insights.ts";
+import { carol, insights, quickReplies, radio, weekly } from "./insights.ts";
+import { quoteIsInLetter } from "./logic.ts";
+import { practiseCall } from "./practice.ts";
+import { checkMessage } from "./scam.ts";
 import * as telegramApi from "./connectors/telegram.ts";
 import { Telegram } from "./telegram.ts";
 import { SAMPLE_TRANSLATIONS } from "./translations.ts";
@@ -111,6 +114,9 @@ export function createApp(office: PostOffice) {
 
   app.get("/api/openapi.json", (c) => c.json(openapi));
   app.get("/api/docs", (c) => c.redirect("/#/api"));
+
+  // Open to everyone, without a mailbox: when did this machine last wake by itself?
+  app.get("/api/awake", (c) => c.json(office.awake()));
 
   // A shared case is opened without a mailbox: the link itself is the key.
   app.get("/api/shared/:token", (c) => c.json(office.shared(digest(c.req.param("token")))));
@@ -245,6 +251,8 @@ export function createApp(office: PostOffice) {
   });
   app.get("/api/weekly", (c) => c.json(weekly(office, c.var.mailbox, firstName(c))));
 
+  app.get("/api/carol", (c) => c.json(carol(office, c.var.mailbox)));
+
   app.get("/api/telegram", async (c) => c.json(await telegram.status(c.var.mailbox)));
   app.post("/api/telegram", async (c) => {
     needsAccount(c);
@@ -311,6 +319,12 @@ export function createApp(office: PostOffice) {
     return c.json({ ok: true });
   });
 
+  app.post("/api/cases/:id/call", async (c) => {
+    const { said = [] } = await body(c);
+    if (!Array.isArray(said) || said.length > 8) throw new Refused("That call is too long. Please start again.");
+    return c.json(practiseCall(office, c.var.mailbox, c.req.param("id"), said.map((s) => text(s, 500, "What you said"))));
+  });
+
   app.post("/api/cases/:id/reply", async (c) => {
     const row = office.ownCase(c.var.mailbox, c.req.param("id"));
     if (row.is_scam) throw new Refused("Postie does not write to likely scams.");
@@ -339,6 +353,20 @@ export function createApp(office: PostOffice) {
     if (c.var.user) perPerson.take(c.var.user.id);
     else if (config.mode === "demo") addresses.take(addressOf(c));
   };
+
+  // The first look is done by rules on this machine. Only a closer look, which the reader asks for, goes to the model. Neither is kept.
+  app.post("/api/check", async (c) => {
+    const given = await body(c), message = text(given.text, 5_000, "The message");
+    if (given.closer !== true) return c.json(checkMessage(message));
+    if (!(await modelReady())) throw new NotConnected();
+    if (config.mode === "demo" && given.consent !== "yes") throw new Refused("Please accept how your message is handled first.");
+    allow(c);
+    thinking.take();
+    const seen = checkMessage(message), found = await lookForScam(message), clues = found.clues.filter((x) => quoteIsInLetter(x.quote, message)).slice(0, 5);
+    // The rules can't be talked out of what they found.
+    const verdict = seen.verdict === "scam" || (found.verdict === "scam" && clues.length) ? "scam" : clues.length || seen.clues.length ? "careful" : "unknown";
+    return c.json({ verdict, by: "ai", clues: clues.length ? clues : seen.clues });
+  });
 
   app.post("/api/letters/text", async (c) => {
     if (!(await modelReady())) throw new NotConnected();
@@ -407,11 +435,11 @@ export function createApp(office: PostOffice) {
   });
 
   app.post("/api/speak", async (c) => {
-    const { text: given, language = "en" } = await body(c), words = text(given, 2500, "The text");
+    const { text: given, language = "en", voice: who } = await body(c), words = text(given, 2500, "The text");
     if (language !== "en" && language !== "fr") throw new Refused("Postie has a voice for English and French only.");
     if (!(await isConnected("deepgram"))) return c.json({ error: "Deepgram is not connected." }, 503);
     voice.take();
-    return c.body(new Uint8Array(await deepgram.speak(words, language)), 200, { "content-type": "audio/mpeg" });
+    return c.body(new Uint8Array(await deepgram.speak(words, who === "clerk" ? "clerk" : language)), 200, { "content-type": "audio/mpeg" });
   });
 
   app.post("/api/transcribe", async (c) => {

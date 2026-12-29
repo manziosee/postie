@@ -100,7 +100,7 @@ export function Safety({ status }: { status: Status | null }) {
       <Section title={<>If a letter <em>looks wrong</em></>}>
         <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
           <div className="box bg-post text-white"><Phone size={34} className="swing" aria-hidden="true" /><p className="mt-6 max-w-[34ch] font-title text-[1.224rem] leading-tight tracking-tight">Don't call the number in the letter. Find the sender's number on an old bill or their official website, and ask.</p></div>
-          <div className="box bg-ice"><TriangleAlert size={34} aria-hidden="true" /><p className="mt-6 text-lg">Postie can miss a scam, or suspect a real letter. If you're unsure, check before you pay or reply.</p></div>
+          <div className="box bg-ice"><TriangleAlert size={34} aria-hidden="true" /><p className="mt-6 text-lg">Postie can miss a scam, or suspect a real letter. If you're unsure, check before you pay or reply.</p><div className="mt-5 flex flex-wrap gap-2.5"><a href="#/check" className="btn btn-dark">Check a message</a><a href="#/game" className="btn btn-line">Play “Real or scam?”</a></div></div>
         </div>
       </Section>
     </>

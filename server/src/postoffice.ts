@@ -32,6 +32,9 @@ const sameName = (a: string, b: string) => matchCase({ sender: a, reference: nul
 /** Everything that happens to a mailbox. One instance, one database. */
 const SAID_NO = "You said no";
 
+/** The schedule set by scripts/deploy-sprite.sh. */
+const WAKES_AT = "07:00";
+
 export class PostOffice {
   constructor(readonly db: Db, private readonly now: () => Date = () => new Date()) {}
 
@@ -323,6 +326,14 @@ export class PostOffice {
   }
 
   /** What Postie did, day by day, and the last mornings on which the Sprite really woke by itself. */
+  /** Mornings on which Fly.io's schedule woke this machine. Only times and counts, so anyone may see them. */
+  awake() {
+    const real = this.db.all<RoundRow>("SELECT * FROM rounds WHERE kind = 'automation' AND mailbox_id IS ? ORDER BY seq DESC LIMIT 7", config.mode === "demo" ? null : "me");
+    const mornings = real.map((r) => ({ date: r.on_date, time: r.at_time, checked: r.checked, followUps: r.follow_ups }));
+    const next = clockTime(this.now()) < WAKES_AT ? realToday(this.now()) : addDays(realToday(this.now()), 1);
+    return { today: realToday(this.now()), time: clockTime(this.now()), zone: Intl.DateTimeFormat().resolvedOptions().timeZone, last: mornings[0] ?? null, mornings, next: { date: next, time: WAKES_AT } };
+  }
+
   diary(mailboxId: string) {
     const rounds = this.db.all<RoundRow>("SELECT * FROM rounds WHERE mailbox_id = ? ORDER BY seq DESC LIMIT 400", mailboxId);
     const events = this.db.all<{ case_id: string | null; on_date: string; text: string }>(

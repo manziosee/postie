@@ -1,6 +1,6 @@
 import { ArrowRight, Briefcase, CalendarDays, CalendarX2, Check, CircleAlert, CircleCheck, Download, Gift, Mail, MailPlus, Radio, Repeat2, Server, Share2, Wallet, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { cash, count, daysBetween, get, niceDate, sums, type Insights, type JobStage, type MoneyLine, type Status, type Weekly, type Yarn } from "../api.ts";
+import { cash, count, daysBetween, get, niceDate, sums, type Carol, type Insights, type JobStage, type MoneyLine, type Status, type Weekly, type Yarn } from "../api.ts";
 import { Bird, Problem, ReadAloud } from "../components/ui.tsx";
 import { setSweater, useSweater } from "../festive.ts";
 import { useShell } from "../shell.ts";
@@ -87,7 +87,18 @@ async function picture(svg: SVGSVGElement): Promise<Blob> {
   pen.drawImage(image, 100, 60, 880, 800); pen.fillStyle = "#fff6df"; pen.textAlign = "center"; pen.font = "italic 62px Georgia, serif"; pen.fillText("My mail knitted this.", 540, 950); pen.font = "32px Arial, sans-serif"; pen.fillText("Postie, the ugly sweater edition", 540, 1010);
   return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error())), "image/png"));
 }
-export function UglySweater({ news, fill }: { news: Insights; fill: Fill }) {
+/** A silly song about the reader's own mail, read aloud in the voice it deserves. */
+function Song({ version, status }: { version: number; status: Status | null }) {
+  const [song, setSong] = useState<Carol | null>(null);
+  useEffect(() => { get<Carol>("/api/carol").then(setSong, () => {}); }, [version]);
+  if (!song) return null;
+  return (
+    <section className="knit mt-3 rounded-3xl p-6 text-[#fff6df] sm:p-10"><div className="flex flex-wrap items-center justify-between gap-4"><div><p>Postie's terrible carol</p><h2 className="text-[1.728rem]">{song.title}</h2></div><ReadAloud text={song.verses.map((v) => v.join(" ")).join("\n\n")} viaDeepgram={status?.canSpeak ?? false} label="Perform it" className="btn bg-[#fff6df] text-ink hover:bg-white" /></div>
+      <div className="mt-6 grid gap-x-10 gap-y-5 font-title text-[1.2rem] italic leading-snug sm:grid-cols-2">{song.verses.map((v) => <p key={v[0]}>{v[0]}<br />{v[1]}</p>)}</div></section>
+  );
+}
+
+export function UglySweater({ news, fill, status, version }: { news: Insights; fill: Fill; status: Status | null; version: number }) {
   const y = news.sweater, worn = useSweater(), box = useRef<HTMLDivElement>(null), [error, setError] = useState<string | null>(null);
   const plain = !KNIT.some(([k]) => y[k] > 0), can = typeof navigator.canShare === "function";
   const give = async (share: boolean) => {
@@ -108,6 +119,7 @@ export function UglySweater({ news, fill }: { news: Insights; fill: Fill }) {
           {plain && fill.show && <div className="mt-3"><FillButton fill={fill} /></div>}
           <p className="mt-3 text-[0.875rem] text-soft">The picture holds only the pattern. No names, amounts or words from your letters.</p></section>
       </div>
+      <Song version={version} status={status} />
     </Page>
   );
 }

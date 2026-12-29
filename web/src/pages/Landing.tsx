@@ -80,6 +80,11 @@ export function Landing({ status }: { status: Status | null }) {
         </div>
       </Section>
 
+      <Section title={<>Try it <em>in one minute</em></>} text="No account, and nothing to set up.">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">{([["lilac", "Real or scam?", "Five messages. Can you tell which ones lie?", "#/game", "Play"], ["sand", "Scam check", "Paste a message that worries you, and see its tricks.", "#/check", "Check one"], ["mint", "Practise a call", "Open a letter in the demo, then rehearse the phone call aloud.", "#/demo", "Open the demo"], ["sky", "Awake or asleep?", "See when Postie last got up by itself.", "#/awake", "Look"]] as const).map(([paper, title, text, href, go]) => (
+          <Box key={title} paper={paper} title={title}>{text}<a href={href} aria-label={`${go}: ${title}`} className="btn btn-dark mt-5 !flex w-fit">{go}<ArrowRight size={17} /></a></Box>))}</div>
+      </Section>
+
       <Section title={<>Then get <em>your own desk</em></>} text="Sign up, and your letters, emails and dates come together in one private dashboard.">
         <figure className="overflow-hidden rounded-xl bg-white shadow-[0_0_0_1px_rgb(23_32_31/0.12),0_40px_60px_-40px_rgb(23_32_31/0.6)]"><img src="/dashboard.webp" width={1440} height={900} loading="lazy" className="h-auto w-full" alt="Postie's dashboard with invented letters: two cases need you, a weekly chart of letters, and Postie's note." /></figure>
         <div className="mt-6 flex flex-wrap items-center gap-3"><a href="#/register" className="btn btn-main">Make your own post office</a><a href="#/login" className="btn btn-line">Log in</a><p className="text-soft">It's free, and only you can open it.</p></div>

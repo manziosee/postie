@@ -7,6 +7,7 @@ import { Bird, Scene } from "./ui.tsx";
 
 const COLUMNS = [
   ["Post office", [["#/demo", "Try the demo"], ["#/register", "Make your own"], ["#/login", "Log in"], ["#/dashboard", "Dashboard"], ["#/connect", "Connect email"]]],
+  ["Try it", [["#/game", "Real or scam?"], ["#/check", "Scam check"], ["#/sweater", "Ugly sweater"], ["#/awake", "Awake or asleep"]]],
   ["About", [["#/", "Meet Postie"], ["#/how", "How it works"], ["#/safety", "Safety"], ["#/connections", "Connections"], ["#/api", "API"]]],
 ] as const;
 const SITES: Record<string, string> = { sprite: "https://fly.io/sprites", gemini: "https://ai.google.dev", groq: "https://groq.com", anthropic: "https://claude.com", box: "https://box.com", deepgram: "https://deepgram.com", pinecone: "https://pinecone.io" };
@@ -42,12 +43,12 @@ export function Footer({ status, slim }: { status: Status | null; slim: boolean 
         <div className="walk" aria-hidden="true"><Bird className="hop w-16" /></div>
       </div>
       <div className="wrap pb-28 pt-14 sm:pt-16">
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-8 gap-y-12 lg:grid-cols-[1fr_1fr_2.2fr]">
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-8 gap-y-12 sm:grid-cols-3 lg:grid-cols-[1fr_1fr_1fr_2.4fr]">
           {COLUMNS.map(([title, links]) => (
             <div key={title}><h2 className="!font-sans text-base !font-medium !tracking-normal text-[#a9b7b5]">{title}</h2>
               <ul className="mt-2">{links.map(([href, label]) => <li key={href}><a href={href} className="group inline-flex min-h-11 items-center text-[1rem]"><span className="bg-gradient-to-r from-post to-post bg-[length:0_2px] bg-[0_100%] bg-no-repeat pb-0.5 transition-[background-size] duration-300 group-hover:bg-[length:100%_2px]">{label}</span></a></li>)}</ul></div>
           ))}
-          <div className="col-span-2 lg:col-span-1"><h2 className="!font-sans text-base !font-medium !tracking-normal text-[#a9b7b5]">Built with</h2>
+          <div className="col-span-2 sm:col-span-3 lg:col-span-1"><h2 className="!font-sans text-base !font-medium !tracking-normal text-[#a9b7b5]">Built with</h2>
             <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">{partners(status).map((p, i) => <li key={p.id} className={i ? "" : "col-span-2"}><a href={SITES[p.id]} target="_blank" rel="noreferrer" className="group flex min-h-16 items-center gap-3 rounded-xl px-3.5 font-medium leading-tight transition-transform hover:-translate-y-1" style={{ background: p.paper, color: p.ink }}><img src={`/logos/${p.logo}`} alt="" className="size-7 shrink-0 object-contain mix-blend-multiply" />{p.name}<ArrowUpRight size={16} className="ml-auto shrink-0 opacity-60 group-hover:opacity-100" aria-hidden="true" /></a></li>)}</ul></div>
         </nav>
         <div className="mt-14 flex flex-wrap items-center justify-between gap-6 border-t border-white/15 pt-7">
