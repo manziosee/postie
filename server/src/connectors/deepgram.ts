@@ -19,10 +19,13 @@ export function chunk(text: string, max = 1800): string[] {
   return parts.map((p) => p.trim()).filter(Boolean);
 }
 
-export async function speak(text: string): Promise<Buffer> {
+/** Deepgram has no voice for Kinyarwanda or Swahili. */
+export const VOICES = { en: "aura-2-thalia-en", fr: "aura-2-agathe-fr" } as const;
+
+export async function speak(text: string, language: keyof typeof VOICES = "en"): Promise<Buffer> {
   const audio: Buffer[] = [];
   for (const part of chunk(text)) {
-    const response = await call("deepgram", "/v1/speak?model=aura-2-thalia-en&encoding=mp3", {
+    const response = await call("deepgram", `/v1/speak?model=${VOICES[language]}&encoding=mp3`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ text: part }),

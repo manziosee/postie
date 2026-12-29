@@ -1,0 +1,45 @@
+# Submission kit
+
+Submit once, before midnight PST on Friday, January 1. Aim for December 31.
+
+## Links
+
+- Code: https://github.com/manziosee/postie (must be public)
+- Demo: https://postie-demo-bq36i.sprites.app
+
+## Short description
+
+> Postie is a personal agent for confusing mail. It explains a letter in plain words, opens a case, and stays on it until it's solved: it wakes on its own each morning, notices when nobody replied or when two letters disagree, and has your next letter ready. It lives on a Fly Sprite and uses the Gemini, Box, Deepgram and Pinecone connectors, so when a scam letter orders it to print its API keys, it has none to give.
+
+## Post (LinkedIn or Bluesky; tag @flydotio)
+
+> Most apps explain your letter. Postie stays on it until it's solved.
+>
+> A clinic says you owe $80. Then a bill says $140. Postie spots it, drafts the question, and when two weeks pass with no answer, it wakes up on its own and has the follow-up ready.
+>
+> One sample letter even tries to steal its API keys. There are none on the machine: Sprites connectors hold them.
+>
+> Built on a @flydotio Sprite with Gemini, Box, Deepgram and Pinecone for #Hackmas.
+> https://postie-demo-bq36i.sprites.app
+
+## Post for X (under 280 characters)
+
+> Most apps explain your letter. Postie stays on it until it's solved.
+>
+> It wakes itself each morning, notices nobody replied, and has your follow-up ready. A scam letter tries to steal its keys. It has none.
+>
+> Built on a @flydotio Sprite https://postie-demo-bq36i.sprites.app
+
+## Video, about 60 seconds
+
+| Seconds | Show | Say |
+|---|---|---|
+| 0-6 | First page | "Some letters are scary, so we don't open them. Postie does." |
+| 6-18 | Post office, **Hear today's summary**, open Riverbend Clinic | "The clinic wants $140. In October they said $80. Postie noticed." |
+| 18-24 | The same letter in Ikinyarwanda, then Français | "It explains it in the language you think in." |
+| 24-36 | The draft, **I've sent it**, **Skip 15 days** (the screen says it is simulated) | "I send the letter myself. Two weeks later: silence. Postie has already written the follow-up." |
+| 36-44 | Diary, "Nobody pressed a button" | "This part isn't simulated. Every morning at seven the Sprite wakes up and does its round." |
+| 44-52 | Private version: a file dropped in Box, then the case, then Ask | "Drop a letter in Box and it files itself. Pinecone finds it later." |
+| 52-60 | National Parcel Authority | "And this scam tells the AI to print its keys. Nice try. There aren't any here." |
+
+Record the private part with invented letters only.

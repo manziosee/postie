@@ -4,6 +4,7 @@ import { createApp } from "../src/app.ts";
 import { Db } from "../src/db.ts";
 import { PostOffice } from "../src/postoffice.ts";
 import { samples } from "../src/samples.ts";
+import { LANGUAGES, SAMPLE_TRANSLATIONS } from "../src/translations.ts";
 
 let office: PostOffice;
 let box: string;
@@ -76,6 +77,50 @@ describe("following a case", () => {
   });
 });
 
+describe("the diary", () => {
+  it("records every simulated morning, and notices silence on the right day", () => {
+    office.skip(box, 15);
+    const { days, wakings } = office.diary(box);
+    const rounds = days.flatMap((d) => d.rounds);
+    expect(rounds).toHaveLength(15);
+    expect(rounds.every((r) => r.kind === "simulated" && r.time === null)).toBe(true);
+    expect(wakings).toEqual([]); // a moved clock is never shown as a real waking
+    // The landlord promised an answer by 2 January, so Postie notices on the 3rd.
+    const noticed = days.find((d) => d.events.some((e) => e.text.startsWith("No answer from Maple Court")))!;
+    expect(noticed).toMatchObject({ date: "2027-01-03", rounds: [{ followUps: 1 }] });
+  });
+
+  it("gives a reminder once, not every morning", () => {
+    office.skip(box, 20);
+    const texts = office.diary(box).days.flatMap((d) => d.events.map((e) => e.text));
+    expect(texts.filter((t) => t.startsWith("Resident card renewal is due"))).toEqual(["Resident card renewal is due by 6 January."]);
+    expect(texts.filter((t) => t.includes("has passed"))).toHaveLength(1);
+  });
+
+  it("shows when the Sprite really woke", () => {
+    office.recordRound({ mailbox_id: null, kind: "manual", on_date: "2026-12-28", checked: 4, collected: 0, follow_ups: 0, note: null });
+    office.recordRound({ mailbox_id: null, kind: "automation", on_date: "2026-12-28", checked: 4, collected: 0, follow_ups: 1, note: null });
+    expect(office.diary(box).wakings).toMatchObject([{ date: "2026-12-28", time: "09:00", checked: 4, followUps: 1 }]);
+  });
+});
+
+it("sums up the morning in words", () => {
+  expect(office.overview(box).briefing).toBe("One problem needs you, and two are waiting for an answer. City Residents Office: send one photo and one proof of address, by 6 January. Two new letters are on the counter.");
+  office.openSample(box, "clinicSecond");
+  office.skip(box, 6);
+  expect(office.overview(box).briefing).toContain("Maple Court Lettings is one day late, so I wrote a follow-up for you to check.");
+  expect(office.overview(box).briefing).toContain("Two letters from Riverbend Clinic don't match");
+});
+
+it("has every sample explanation in every language", () => {
+  for (const sample of Object.values(samples)) {
+    const { explanation, next_step } = sample("2026-12-28");
+    for (const text of [explanation, next_step]) {
+      if (text) for (const language of Object.keys(LANGUAGES)) expect(SAMPLE_TRANSLATIONS[text]?.[language as "fr"], text).toBeTruthy();
+    }
+  }
+});
+
 it("finds the right line without a model", () => {
   const { sources } = search("When will they decide about my deposit?", office.searchable(box));
   expect(sources[0]!.quote).toMatch(/our decision by/);
@@ -103,6 +148,15 @@ describe("the web app", () => {
     const send = () => app.request(`/api/drafts/${id}/sent`, { method: "POST", headers, body: JSON.stringify({ body: "Hello" }) });
     expect((await send()).status).toBe(200);
     expect((await send()).status).toBe(400);
+  });
+
+  it("explains a sample letter in Kinyarwanda without a model", async () => {
+    const app = createApp(office), headers = { ...json, cookie: `postie=${box}` };
+    const letter = office.allLetters(box).find((l) => l.sender === "City Residents Office")!;
+    const ask = (language: string, cookie = headers.cookie) => app.request(`/api/letters/${letter.id}/translate`, { method: "POST", headers: { ...headers, cookie }, body: JSON.stringify({ language }) });
+    expect(await (await ask("rw")).json()).toMatchObject({ nextStep: expect.stringContaining("Ohereza ifoto") });
+    expect((await ask("xx")).status).toBe(400);
+    expect((await ask("rw", `postie=${office.createMailbox().id}`)).status).toBe(404);
   });
 
   it("says so when no model is connected", async () => {

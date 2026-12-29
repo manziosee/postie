@@ -19,5 +19,9 @@ export const realToday = (now = new Date()) => {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 };
 
+export const clockTime = (now = new Date()) => `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+export const dayAndMonth = (iso: string) => new Date(parse(iso)).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+
 export const longDate = (iso: string) =>
   new Date(parse(iso)).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

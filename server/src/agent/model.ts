@@ -2,13 +2,14 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { config } from "../config.ts";
-import { call, connection, isConnected } from "../connectors/gateway.ts";
+import { call, connection, ConnectorError, isConnected } from "../connectors/gateway.ts";
 
 /** One request to whichever model is connected. No tools: it can only return text or facts in a fixed shape. */
 interface Request {
   system: string;
   prompt: string;
-  file?: { mime: string; data: string };
+  /** The pages of one letter, in order. */
+  files?: readonly { mime: string; data: string }[];
   effort: "low" | "medium";
   maxTokens: number;
 }
@@ -53,11 +54,10 @@ async function claudeClient() {
   });
 }
 
-async function withClaude({ system, prompt, file, schema, effort, maxTokens }: Request & { schema?: z.ZodType }) {
-  const source = file && { type: "base64" as const, data: file.data };
-  const block = !source ? [] : file.mime === "application/pdf"
-    ? [{ type: "document" as const, source: { ...source, media_type: "application/pdf" as const } }]
-    : [{ type: "image" as const, source: { ...source, media_type: file.mime as "image/png" | "image/jpeg" | "image/webp" } }];
+async function withClaude({ system, prompt, files = [], schema, effort, maxTokens }: Request & { schema?: z.ZodType }) {
+  const blocks = files.map(({ mime, data }) => mime === "application/pdf"
+    ? { type: "document" as const, source: { type: "base64" as const, data, media_type: "application/pdf" as const } }
+    : { type: "image" as const, source: { type: "base64" as const, data, media_type: mime as "image/png" | "image/jpeg" | "image/webp" } });
   const response = await (await claudeClient()).beta.messages.parse({
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
@@ -65,7 +65,7 @@ async function withClaude({ system, prompt, file, schema, effort, maxTokens }: R
     max_tokens: maxTokens,
     system,
     output_config: { effort, ...(schema && { format: betaZodOutputFormat(schema) }) },
-    messages: [{ role: "user", content: [...block, { type: "text", text: prompt }] }],
+    messages: [{ role: "user", content: [...blocks, { type: "text", text: prompt }] }],
   });
   if (response.stop_reason !== "end_turn") throw new Error(`Claude stopped early (${response.stop_reason})`);
   if (schema) {
@@ -80,22 +80,34 @@ interface Generated {
   candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
 }
 
+/** Moves to the next model when one is over its limit, overloaded or too slow. */
+async function firstFreeGemini(body: string): Promise<Response> {
+  const models = config.geminiModels;
+  for (const [i, model] of models.entries()) {
+    const last = i === models.length - 1;
+    try {
+      return await call("gemini", `/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json" }, body }, 30_000, undefined, last ? undefined : []);
+    } catch (error) {
+      const busy = error instanceof ConnectorError ? [404, 429, 502, 503, 504].includes(error.status) : error instanceof Error && error.name === "TimeoutError";
+      if (last || !busy) throw error;
+      console.error(`${model} is busy, trying ${models[i + 1]}`);
+    }
+  }
+  throw new Error("No Gemini model is configured.");
+}
+
 /** Uses generateContent, because the Sprites connector does not forward Google's newer Interactions API. */
-async function withGemini({ system, prompt, file, schema, effort, maxTokens }: Request & { schema?: z.ZodType }) {
-  const part = file ? [{ inlineData: { mimeType: file.mime, data: file.data } }] : [];
-  const response = await call("gemini", `/v1beta/models/${config.geminiModel}:generateContent`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: "user", parts: [...part, { text: prompt }] }],
-      generationConfig: {
-        maxOutputTokens: maxTokens,
-        thinkingConfig: { thinkingLevel: effort },
-        ...(schema && { responseMimeType: "application/json", responseJsonSchema: plainSchema(z.toJSONSchema(schema)) }),
-      },
-    }),
-  }, 45_000);
+async function withGemini({ system, prompt, files = [], schema, effort, maxTokens }: Request & { schema?: z.ZodType }) {
+  const parts = files.map(({ mime, data }) => ({ inlineData: { mimeType: mime, data } }));
+  const response = await firstFreeGemini(JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
+    generationConfig: {
+      maxOutputTokens: maxTokens,
+      thinkingConfig: { thinkingLevel: effort },
+      ...(schema && { responseMimeType: "application/json", responseJsonSchema: plainSchema(z.toJSONSchema(schema)) }),
+    },
+  }));
   const result = (await response.json()) as Generated;
   const candidate = result.candidates?.[0];
   if (candidate?.finishReason !== "STOP") throw new Error(`Gemini stopped early (${candidate?.finishReason ?? result.promptFeedback?.blockReason ?? "no answer"})`);

@@ -7,7 +7,8 @@ import * as pinecone from "../connectors/pinecone.ts";
 import { quoteIsInLetter } from "../logic.ts";
 import type { PostOffice } from "../postoffice.ts";
 import type { DraftRow, LetterRow } from "../types.ts";
-import { answer, readLetter, writeDraft } from "./letters.ts";
+import { LANGUAGES, SAMPLE_TRANSLATIONS, type Language } from "../translations.ts";
+import { answer, readLetter, translate, writeDraft, type Page } from "./letters.ts";
 import { modelReady } from "./model.ts";
 
 const EXTENSIONS: Record<string, string> = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
@@ -22,8 +23,8 @@ export function sniff(bytes: Buffer): string | null {
 }
 
 export const mailboxDir = (mailboxId: string) => path.join(config.dataDir, "files", mailboxId);
-export const filePath = (letter: Pick<LetterRow, "id" | "mailbox_id" | "mime">) =>
-  path.join(mailboxDir(letter.mailbox_id), `${letter.id}.${EXTENSIONS[letter.mime ?? ""] ?? "bin"}`);
+export const filePath = (letter: Pick<LetterRow, "id" | "mailbox_id" | "mime">, page = 1) =>
+  path.join(mailboxDir(letter.mailbox_id), `${letter.id}${page > 1 ? `-${page}` : ""}.${EXTENSIONS[letter.mime ?? ""] ?? "bin"}`);
 
 const attempt = async (what: string, work: () => Promise<unknown>) => {
   try {
@@ -34,13 +35,15 @@ const attempt = async (what: string, work: () => Promise<unknown>) => {
 };
 
 /** Reads a real letter, files it, and tidies up around it. */
-export async function takeIn(office: PostOffice, mailboxId: string, bytes: Buffer, mime: string, fileName: string, externalId?: string) {
-  const extraction = await readLetter(bytes, mime);
-  const result = office.receive(mailboxId, extraction, { source: "claude", fileName, mime, externalId });
+export async function takeIn(office: PostOffice, mailboxId: string, pages: Page[], fileName: string, externalId?: string) {
+  const extraction = await readLetter(pages);
+  const result = office.receive(mailboxId, extraction, { source: "claude", fileName, mime: pages[0]!.mime, externalId });
   const letter = office.letter(mailboxId, result.letterId);
-  const target = filePath(letter);
-  await fs.mkdir(path.dirname(target), { recursive: true });
-  await fs.writeFile(target, bytes);
+  await fs.mkdir(mailboxDir(mailboxId), { recursive: true });
+  for (const [i, page] of pages.entries()) {
+    await fs.writeFile(filePath({ ...letter, mime: page.mime }, i + 1), page.bytes);
+    if (i) office.addPage(letter.id, i + 1, page.mime);
+  }
 
   const draft = office.pendingDraft(result.caseId);
   if (draft) await improveDraft(office, draft);
@@ -49,13 +52,29 @@ export async function takeIn(office: PostOffice, mailboxId: string, bytes: Buffe
   if (config.mode === "personal") {
     const row = office.caseRow(result.caseId);
     if (await isConnected("box")) {
-      await attempt("Box archive", () => box.archive(`${row.sender} - ${row.title}`, `${letter.letter_date} ${letter.id.slice(0, 8)} ${fileName}`, bytes, mime));
+      await attempt("Box archive", async () => {
+        for (const [i, page] of pages.entries()) {
+          await box.archive(`${row.sender} - ${row.title}`, `${letter.letter_date} ${letter.id.slice(0, 8)} ${i ? `page ${i + 1} ` : ""}${fileName}`, page.bytes, page.mime);
+        }
+      });
     }
     if (!row.is_scam && (await isConnected("pinecone"))) {
       await attempt("Pinecone index", () => pinecone.remember(mailboxId, letter.id, `${letter.title}\n${letter.explanation}\n${letter.body}`));
     }
   }
   return result;
+}
+
+/** The explanation in the reader's own language, translated once and then remembered. */
+export async function explainIn(office: PostOffice, letter: LetterRow, language: Language) {
+  const saved = office.translation(letter.id, language);
+  if (saved) return saved;
+  const next = letter.facts ? (JSON.parse(letter.facts) as { next_step: string | null }).next_step : null;
+  const known = letter.source === "sample" && SAMPLE_TRANSLATIONS[letter.explanation];
+  if (known) return { explanation: known[language], next_step: next && (SAMPLE_TRANSLATIONS[next]?.[language] ?? null) };
+  const fresh = await translate(LANGUAGES[language], letter.explanation, next);
+  office.saveTranslation(letter.id, language, fresh);
+  return fresh;
 }
 
 /** Replaces the plain draft with a better one. Keeps the plain one if anything goes wrong. */
@@ -131,7 +150,7 @@ export async function collectFromBox(office: PostOffice, mailboxId: string) {
       const bytes = await box.download(item.id);
       const mime = sniff(bytes);
       if (!mime || bytes.length > config.maxUploadBytes) return;
-      await takeIn(office, mailboxId, bytes, mime, item.name, externalId);
+      await takeIn(office, mailboxId, [{ bytes, mime }], item.name, externalId);
       count++;
     });
   }

@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { config } from "./config.ts";
-import { addDays, daysBetween, longDate, realToday } from "./dates.ts";
+import { addDays, clockTime, dayAndMonth, daysBetween, longDate, realToday } from "./dates.ts";
 import type { Db } from "./db.ts";
-import { caseState, draftDispute, draftFollowUp, findMismatch, matchCase, money, verify } from "./logic.ts";
+import { briefing, caseState, draftDispute, draftFollowUp, findMismatch, matchCase, money, verify } from "./logic.ts";
 import { depositRequest, samples, trayLabels, type SampleId } from "./samples.ts";
-import type { CaseRow, ConflictRow, DraftRow, Extraction, Facts, LetterRow } from "./types.ts";
+import type { CaseRow, ConflictRow, DraftRow, Extraction, Facts, LetterRow, RoundKind, RoundRow } from "./types.ts";
 
 export class NotFound extends Error {}
 export class Refused extends Error {}
@@ -58,9 +58,12 @@ export class PostOffice {
     return addDays(realToday(this.now()), this.mailbox(mailboxId)?.day_offset ?? 0);
   }
 
+  /** Moves the demo clock one morning at a time, so Postie notices things on the day they happen. */
   skip(mailboxId: string, days: number) {
-    this.db.run("UPDATE mailboxes SET day_offset = MIN(day_offset + ?, 365) WHERE id = ?", days, mailboxId);
-    this.review(mailboxId);
+    for (let i = 0; i < days && this.mailbox(mailboxId)!.day_offset < 365; i++) {
+      this.db.run("UPDATE mailboxes SET day_offset = day_offset + 1 WHERE id = ?", mailboxId);
+      this.review(mailboxId, { kind: "simulated" });
+    }
   }
 
   countUpload(mailboxId: string) {
@@ -225,11 +228,12 @@ export class PostOffice {
   }
 
   /** The morning round. Safe to run any number of times. Returns the ids of new drafts. */
-  review(mailboxId: string): string[] {
+  review(mailboxId: string, round: { kind: RoundKind; collected?: number; note?: string | null } = { kind: "manual" }): string[] {
     const today = this.today(mailboxId);
     return this.db.tx(() => {
       const drafts: string[] = [];
-      for (const c of this.db.all<CaseRow>("SELECT * FROM cases WHERE mailbox_id = ? AND solved_at IS NULL AND is_scam = 0", mailboxId)) {
+      const open = this.db.all<CaseRow>("SELECT * FROM cases WHERE mailbox_id = ? AND solved_at IS NULL AND is_scam = 0", mailboxId);
+      for (const c of open) {
         if (c.reply_expected_by && daysBetween(c.reply_expected_by, today) > 0 && !this.pendingDraft(c.id)) {
           const lastSent = this.db.get<{ letter_date: string }>(
             "SELECT letter_date FROM letters WHERE case_id = ? AND direction = 'out' ORDER BY letter_date DESC, seq DESC LIMIT 1", c.id);
@@ -239,11 +243,39 @@ export class PostOffice {
           this.log(mailboxId, c.id, today, `No answer from ${c.sender}. Postie wrote a follow-up for you to check.`);
         }
         const left = c.respond_by ? daysBetween(today, c.respond_by) : null;
-        if (left !== null && left <= 3) this.log(mailboxId, c.id, today, left < 0 ? `The date for ${c.title} has passed.` : `${c.title} is due soon.`);
+        if (left !== null && left <= 3) this.logOnce(mailboxId, c.id, today, left < 0 ? `The date for ${c.title}, ${dayAndMonth(c.respond_by!)}, has passed.` : `${c.title} is due by ${dayAndMonth(c.respond_by!)}.`);
       }
       this.db.run("UPDATE mailboxes SET last_review = ? WHERE id = ?", today, mailboxId);
+      this.recordRound({ mailbox_id: mailboxId, kind: round.kind, on_date: today, checked: open.length, collected: round.collected ?? 0, follow_ups: drafts.length, note: round.note ?? null });
       return drafts;
     });
+  }
+
+  recordRound(r: Omit<RoundRow, "at_time">) {
+    this.db.run(
+      "INSERT INTO rounds (mailbox_id, kind, on_date, at_time, checked, collected, follow_ups, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      r.mailbox_id, r.kind, r.on_date, r.kind === "simulated" ? null : clockTime(this.now()), r.checked, r.collected, r.follow_ups, r.note);
+  }
+
+  /** What Postie did, day by day, and the last mornings on which the Sprite really woke by itself. */
+  diary(mailboxId: string) {
+    const rounds = this.db.all<RoundRow>("SELECT * FROM rounds WHERE mailbox_id = ? ORDER BY seq DESC LIMIT 400", mailboxId);
+    const events = this.db.all<{ case_id: string | null; on_date: string; text: string }>(
+      "SELECT case_id, on_date, text FROM events WHERE mailbox_id = ? ORDER BY on_date DESC, seq LIMIT 400", mailboxId);
+    const show = (r: RoundRow) => ({ kind: r.kind, time: r.at_time, checked: r.checked, collected: r.collected, followUps: r.follow_ups, note: r.note });
+    const dates = [...new Set([...rounds, ...events].map((x) => x.on_date))].sort().reverse();
+    const real = this.db.all<RoundRow>(
+      "SELECT * FROM rounds WHERE kind = 'automation' AND mailbox_id IS ? ORDER BY seq DESC LIMIT 7", config.mode === "demo" ? null : mailboxId);
+    return {
+      today: this.today(mailboxId),
+      mode: config.mode,
+      days: dates.map((date) => ({
+        date,
+        rounds: rounds.filter((r) => r.on_date === date).map(show),
+        events: events.filter((e) => e.on_date === date).map((e) => ({ caseId: e.case_id, text: e.text })),
+      })),
+      wakings: real.map((r) => ({ date: r.on_date, ...show(r) })),
+    };
   }
 
   // Sample envelopes waiting on the counter
@@ -272,13 +304,15 @@ export class PostOffice {
     const today = this.today(mailboxId);
     const box = this.mailbox(mailboxId)!;
     const cases = this.db.all<CaseRow>("SELECT * FROM cases WHERE mailbox_id = ?", mailboxId).map((c) => this.present(c, today));
+    const tray = this.tray(mailboxId);
     return {
       today,
       mode: config.mode,
+      briefing: briefing(cases, tray.length, today),
       skipped: box.day_offset,
       lastReview: box.last_review,
       cases,
-      tray: this.tray(mailboxId).map((id) => ({ id, ...trayLabels[id]! })),
+      tray: tray.map((id) => ({ id, ...trayLabels[id]! })),
       events: this.db.all<{ case_id: string | null; on_date: string; text: string }>(
         "SELECT case_id, on_date, text FROM events WHERE mailbox_id = ? ORDER BY on_date DESC, seq DESC LIMIT 6", mailboxId),
     };
@@ -319,7 +353,7 @@ export class PostOffice {
         body: l.body,
         facts: l.facts ? (JSON.parse(l.facts) as Facts) : null,
         source: l.source,
-        hasFile: Boolean(l.file_name),
+        pages: l.mime ? 1 + this.extraPages(l.id).length : 0,
         suggestedCase: l.suggested_case_id
           ? (this.db.get<{ id: string; title: string }>("SELECT id, title FROM cases WHERE id = ?", l.suggested_case_id) ?? null)
           : null,
@@ -358,6 +392,24 @@ export class PostOffice {
     return letter;
   }
 
+  // Pages after the first, for letters photographed page by page
+
+  addPage(letterId: string, n: number, mime: string) {
+    this.db.run("INSERT INTO letter_pages (letter_id, n, mime) VALUES (?, ?, ?)", letterId, n, mime);
+  }
+
+  extraPages(letterId: string) {
+    return this.db.all<{ n: number; mime: string }>("SELECT n, mime FROM letter_pages WHERE letter_id = ? ORDER BY n", letterId);
+  }
+
+  translation(letterId: string, language: string) {
+    return this.db.get<{ explanation: string; next_step: string | null }>("SELECT explanation, next_step FROM translations WHERE letter_id = ? AND language = ?", letterId, language);
+  }
+
+  saveTranslation(letterId: string, language: string, t: { explanation: string; next_step: string | null }) {
+    this.db.run("INSERT OR REPLACE INTO translations VALUES (?, ?, ?, ?)", letterId, language, t.explanation, t.next_step);
+  }
+
   hasExternal(mailboxId: string, externalId: string) {
     return Boolean(this.db.get("SELECT 1 FROM letters WHERE mailbox_id = ? AND external_id = ?", mailboxId, externalId));
   }
@@ -378,6 +430,11 @@ export class PostOffice {
     if (!draft) throw new NotFound();
     if (draft.status !== "pending") throw new Refused("This draft has already been dealt with.");
     return draft;
+  }
+
+  /** For reminders that stay true for days: said once, not every morning. */
+  private logOnce(mailboxId: string, caseId: string, date: string, text: string) {
+    if (!this.db.get("SELECT 1 FROM events WHERE case_id = ? AND text = ?", caseId, text)) this.log(mailboxId, caseId, date, text);
   }
 
   private log(mailboxId: string, caseId: string, date: string, text: string) {

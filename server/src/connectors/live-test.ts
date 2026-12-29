@@ -31,7 +31,7 @@ const LETTER = smallPdf(["Riverbend Clinic, Patient Accounts", "2 November 2026"
 
 async function readTestLetter(expected: "claude" | "gemini") {
   if ((await brain()) !== expected) return "connected, but Postie uses Claude while both are connected";
-  const read = await readLetter(LETTER, "application/pdf");
+  const read = await readLetter([{ bytes: LETTER, mime: "application/pdf" }]);
   if (!read.amounts.some((a) => a.value === 80)) throw new Error("The letter was read, but the $80.00 was not found.");
   return `read a test letter from ${read.sender} and found $80.00`;
 }

@@ -1,4 +1,4 @@
-import { daysBetween, isDate, longDate } from "./dates.ts";
+import { dayAndMonth, daysBetween, isDate, longDate } from "./dates.ts";
 import type { Amount, CaseRow, CaseState, Extraction, Facts } from "./types.ts";
 
 /**
@@ -108,4 +108,30 @@ Please reply in writing within 7 days, or tell me who is handling this and when 
 
 Thank you,
 [Your name]`;
+}
+
+interface Card {
+  title: string; sender: string; state: CaseState; action: string | null; respondBy: string | null;
+  replyExpectedBy: string | null; hasDraft: boolean; mismatch: boolean;
+}
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const inWords = (n: number) => WORDS[n] ?? String(n);
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The morning summary, short enough to listen to. Written by code, so it can't get a date wrong. */
+export function briefing(cards: Card[], unopened: number, today: string): string {
+  const late = cards.filter((c) => c.state === "overdue"), yours = cards.filter((c) => c.state === "needs_you");
+  const n = late.length + yours.length, waiting = cards.filter((c) => c.state === "waiting").length;
+  const rest = waiting ? `, and ${inWords(waiting)} ${waiting === 1 ? "is" : "are"} waiting for an answer` : "";
+  const lines = [n ? `${capital(inWords(n))} ${n === 1 ? "problem needs" : "problems need"} you${rest}.` : waiting ? `Nothing needs you today${rest}.` : "Nothing needs you today."];
+  for (const c of [...late, ...yours].slice(0, 3)) {
+    const days = c.replyExpectedBy ? daysBetween(c.replyExpectedBy, today) : 0;
+    if (c.state === "overdue" && days > 0) lines.push(`${c.sender} ${days === 1 ? "is one day" : `is ${inWords(days)} days`} late${c.hasDraft ? ", so I wrote a follow-up for you to check" : ""}.`);
+    else if (c.mismatch && c.hasDraft) lines.push(`Two letters from ${c.sender} don't match, so I wrote a letter asking why.`);
+    else if (c.hasDraft) lines.push(`A letter to ${c.sender} is ready for you to check.`);
+    else if (c.respondBy && daysBetween(today, c.respondBy) < 0) lines.push(`The date for "${c.title}" has passed. It's still worth contacting ${c.sender} today.`);
+    else if (c.action) lines.push(`${c.sender}: ${c.action.charAt(0).toLowerCase()}${c.action.slice(1)}${c.respondBy ? `, by ${dayAndMonth(c.respondBy)}` : ""}.`);
+  }
+  if (unopened) lines.push(`${capital(inWords(unopened))} new ${unopened === 1 ? "letter is" : "letters are"} on the counter.`);
+  return lines.join(" ");
 }

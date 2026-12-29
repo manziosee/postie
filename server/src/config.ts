@@ -28,7 +28,8 @@ export const config = {
   mode: env.POSTIE_MODE === "personal" ? ("personal" as const) : ("demo" as const),
   dataDir: path.resolve(ROOT, env.POSTIE_DATA_DIR ?? "data"),
   model: env.POSTIE_MODEL ?? "claude-sonnet-5-6",
-  geminiModel: env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
+  /** Tried in this order. Each has its own free allowance, so a busy one is not the end. */
+  geminiModels: (env.GEMINI_MODEL ?? "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3-flash-preview").split(",").map((m) => m.trim()).filter(Boolean),
   language: env.DEEPGRAM_LANGUAGE ?? "en",
   boxFolderId: env.BOX_FOLDER_ID ?? "0",
   demoUploadsPerDay: Number(env.DEMO_UPLOADS_PER_DAY ?? 40),

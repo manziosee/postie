@@ -1,4 +1,4 @@
-import { CalendarDays, CircleHelp, Mail, Menu, MessageCircleQuestion, Plug, ShieldCheck, Store, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, CircleHelp, Mail, Menu, MessageCircleQuestion, NotebookPen, Plug, ShieldCheck, Store, X, type LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Item = { id: string; label: string; hint: string; icon: LucideIcon };
@@ -6,10 +6,11 @@ const OFFICE: Item = { id: "office", label: "Post office", hint: "Every problem 
 const LETTERS: Item = { id: "letters", label: "Letters", hint: "Everything you've received and sent", icon: Mail };
 const DATES: Item = { id: "dates", label: "Dates", hint: "What's due, and what they owe you", icon: CalendarDays };
 const ASK: Item = { id: "ask", label: "Ask Postie", hint: "Find what a letter said", icon: MessageCircleQuestion };
+const DIARY: Item = { id: "diary", label: "Diary", hint: "What Postie did while you were away", icon: NotebookPen };
 const HOW: Item = { id: "how", label: "How it works", hint: "From envelope to solved", icon: CircleHelp };
 const SAFETY: Item = { id: "safety", label: "Safety", hint: "Scams, keys and your privacy", icon: ShieldCheck };
 const CONNECTIONS: Item = { id: "connections", label: "Connections", hint: "The services that help", icon: Plug };
-const GROUPS = [["Your mail", [OFFICE, LETTERS, DATES, ASK]], ["About Postie", [HOW, SAFETY, CONNECTIONS]]] as const;
+const GROUPS = [["Your mail", [OFFICE, LETTERS, DATES, DIARY, ASK]], ["About Postie", [HOW, SAFETY, CONNECTIONS]]] as const;
 
 export function Header({ page, inApp, waiting, personal }: { page: string; inApp: boolean; waiting: number; personal: boolean }) {
   const [menu, setMenu] = useState(false);
@@ -17,7 +18,7 @@ export function Header({ page, inApp, waiting, personal }: { page: string; inApp
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
   const bar = useRef<HTMLElement>(null), row = useRef<HTMLElement>(null), stripe = useRef<HTMLElement>(null), toggle = useRef<HTMLButtonElement>(null);
   const current = page === "case" ? "office" : page;
-  const links = inApp ? [OFFICE, LETTERS, DATES, ASK, HOW] : [HOW, SAFETY, CONNECTIONS, ASK];
+  const links = inApp ? [OFFICE, LETTERS, DATES, DIARY, ASK, HOW] : [HOW, SAFETY, CONNECTIONS, ASK];
 
   useEffect(() => setMenu(false), [page]);
   useEffect(() => {

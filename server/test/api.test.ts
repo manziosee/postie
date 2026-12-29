@@ -1,3 +1,6 @@
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { generate, NotConnected, plainSchema } from "../src/agent/model.ts";
@@ -8,7 +11,7 @@ import { openapi } from "../src/openapi.ts";
 import { PostOffice } from "../src/postoffice.ts";
 
 const app = createApp(new PostOffice(new Db(":memory:")));
-const request = { system: "Read.", prompt: "Go", file: { mime: "application/pdf", data: "QQ==" }, effort: "low", maxTokens: 50 } as const;
+const request = { system: "Read.", prompt: "Go", files: [{ mime: "application/pdf", data: "QQ==" }], effort: "low", maxTokens: 50 } as const;
 const schema = z.object({ sender: z.string(), reference: z.string().nullable() });
 let sent: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
 let reply: unknown;
@@ -47,6 +50,29 @@ it("never sends a public visitor's letter to Gemini", async () => {
   expect(sent).toEqual([]);
 });
 
+it("reads several photos as one letter and keeps every page", async () => {
+  config.visitorAi = true;
+  const dataDir = config.dataDir;
+  config.dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "postie-test-"));
+  try {
+    const facts = { transcript: "Page one. Page two.", sender: "Harbour Council", reference: null, letter_date: null, title: "Parking", explanation: "A note.", next_step: null, amounts: [], deadlines: [], scam: { likely: false, reasons: [] }, orders_to_ai: [], unreadable: [] };
+    reply = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(facts) }] } }] };
+    const jpg = (n: number) => new File([new Uint8Array([0xff, 0xd8, 0xff, n])], `${n}.jpg`);
+    const add = (files: File[], cookie = "") => { const form = new FormData(); for (const f of files) form.append("letter", f); return app.request("/api/letters", { method: "POST", body: form, headers: { cookie } }); };
+    const response = await add([jpg(1), jpg(2)]);
+    expect(response.status).toBe(200);
+    const cookie = response.headers.get("set-cookie")!.split(";")[0]!, { letterId } = (await response.json()) as { letterId: string };
+    expect((sent[0]!.body.contents as { parts: unknown[] }[])[0]!.parts).toHaveLength(3);
+    const page = async (n: number) => { const r = await app.request(`/api/letters/${letterId}/file?page=${n}`, { headers: { cookie } }); return r.ok ? new Uint8Array(await r.arrayBuffer())[3] : r.status; };
+    expect([await page(1), await page(2), await page(3)]).toEqual([1, 2, 404]);
+    expect((await add([jpg(1), new File(["%PDF-1.7"], "a.pdf")], cookie)).status).toBe(400);
+    expect((await add(Array.from({ length: 7 }, (_, i) => jpg(i)), cookie)).status).toBe(400);
+  } finally {
+    await fs.rm(config.dataDir, { recursive: true, force: true });
+    config.dataDir = dataDir;
+  }
+});
+
 it("asks Gemini for facts, without a credential", async () => {
   config.visitorAi = true;
   reply = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: "Thinking", thought: true }, { text: '{"sender":"Clinic","reference":null}' }] } }] };
@@ -70,6 +96,17 @@ it("tries again after a short outage, but not after a refusal", async () => {
   expect(calls).toBe(2);
   await expect(generate(request)).rejects.toThrow("400");
   expect(calls).toBe(3);
+});
+
+it("moves to the next Gemini model when the first is over its limit", async () => {
+  config.visitorAi = true;
+  const urls: string[] = [];
+  vi.stubGlobal("fetch", async (url: string) => {
+    urls.push(url.split("/models/")[1]!);
+    return urls.length === 1 ? Response.json({}, { status: 429 }) : Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: "Dear clinic" }] } }] });
+  });
+  expect(await generate(request)).toBe("Dear clinic");
+  expect(urls).toEqual(config.geminiModels.slice(0, 2).map((m) => `${m}:generateContent`));
 });
 
 it("says it is busy when the model is over its limit or too slow", async () => {

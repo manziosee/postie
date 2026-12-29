@@ -70,6 +70,20 @@ export interface LetterRow {
   seq: number;
 }
 
+/** automation: the Sprite woke by itself. manual: someone ran it. simulated: the demo clock was moved. */
+export type RoundKind = "automation" | "manual" | "simulated";
+
+export interface RoundRow {
+  mailbox_id: string | null;
+  kind: RoundKind;
+  on_date: string;
+  at_time: string | null;
+  checked: number;
+  collected: number;
+  follow_ups: number;
+  note: string | null;
+}
+
 export interface DraftRow {
   id: string;
   case_id: string;

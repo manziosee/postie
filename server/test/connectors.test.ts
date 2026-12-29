@@ -39,7 +39,7 @@ beforeAll(async () => {
 afterAll(() => new Promise((done) => server.close(done)));
 
 it("calls every service through the gateway without a credential", async () => {
-  expect((await readLetter(Buffer.from("%PDF-1.7"), "application/pdf")).reference).toBe("RB-20418");
+  expect((await readLetter([{ bytes: Buffer.from("%PDF-1.7"), mime: "application/pdf" }])).reference).toBe("RB-20418");
   expect(await transcribe(new ArrayBuffer(4), "audio/webm")).toBe("hello there");
   expect(await recall("me", "clinic")).toEqual(["letter-1"]);
 

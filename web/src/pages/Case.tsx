@@ -1,6 +1,7 @@
 import { ArrowLeft, Check, Copy, Printer } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { count, daysBetween, get, niceDate, send, type Conflict, type Detail, type Draft, type Letter, type Status } from "../api.ts";
+import { LanguagePicker, useExplained } from "../components/Language.tsx";
 import { Problem, ReadAloud, Stamp } from "../components/ui.tsx";
 
 type Act = (work: () => Promise<unknown>) => Promise<boolean>;
@@ -85,7 +86,7 @@ export function CasePage({ id, status, version, refresh }: { id: string; status:
           )}
           {conflict && c.state !== "scam" && <Mismatch conflict={conflict} letters={letters} />}
           <div className="flex flex-wrap gap-3">
-            {c.state !== "scam" && latest && <ReadAloud className="btn btn-line" viaDeepgram={status?.canSpeak ?? false} label="Read the latest letter to me" text={latest.explanation} />}
+            {c.state !== "scam" && latest && <Listen letter={latest} canSpeak={status?.canSpeak ?? false} />}
             {c.state === "solved" ? <button type="button" className="btn btn-line" disabled={busy} onClick={() => act(() => send(`/api/cases/${id}/reopen`))}>Open this again</button>
               : c.state !== "scam" && <button type="button" className="btn btn-line" disabled={busy} onClick={() => act(() => send(`/api/cases/${id}/solve`))}><Check size={20} />This is solved</button>}
           </div>
@@ -94,11 +95,17 @@ export function CasePage({ id, status, version, refresh }: { id: string; status:
 
         <section aria-labelledby="story" className="lg:order-1">
           <h2 id="story" className="text-[2.1rem]">The story so far</h2>
+          <div className="mt-4"><LanguagePicker /></div>
           <Timeline detail={detail} />
         </section>
       </div></div></div>
     </>
   );
+}
+
+function Listen({ letter, canSpeak }: { letter: Letter; canSpeak: boolean }) {
+  const said = useExplained(letter);
+  return <ReadAloud className="btn btn-line" viaDeepgram={canSpeak} label="Read the latest letter to me" lang={said.lang} text={said.text} />;
 }
 
 function Timeline({ detail: { letters, case: c, today } }: { detail: Detail }) {
@@ -127,6 +134,7 @@ function Timeline({ detail: { letters, case: c, today } }: { detail: Detail }) {
 
 function Entry({ letter: l }: { letter: Letter }) {
   const mine = l.direction === "out";
+  const said = useExplained(l);
   const doubts = l.facts ? [...l.facts.unreadable, ...l.facts.unverified] : [];
   return (
     <li className="thread-item">
@@ -135,7 +143,9 @@ function Entry({ letter: l }: { letter: Letter }) {
         {!mine && <div className="airmail h-1.5" />}
         <div className="p-5 sm:p-6">
           <p className="flex flex-wrap justify-between gap-x-4 text-soft"><span className="font-semibold text-ink">{mine ? l.title : "They wrote"}</span><time dateTime={l.date}>{niceDate(l.date)}</time></p>
-          {!mine && <p className="mt-2 text-lg">{l.explanation}</p>}
+          {!mine && <p className="mt-2 text-lg" lang={said.lang}>{said.text}</p>}
+          {!mine && said.lang !== "en" && said.nextStep && <p className="mt-2 font-semibold" lang={said.lang}>{said.nextStep}</p>}
+          {!mine && said.note && <p role="status" className="mt-1 text-soft">{said.note}</p>}
           {l.facts && !l.facts.scam.likely && l.facts.amounts.length + l.facts.deadlines.length > 0 && (
             <ul className="mt-4 grid gap-3">
               {[...l.facts.deadlines.map((d) => ({ k: niceDate(d.date), t: d.what, q: d.quote })), ...l.facts.amounts.map((a) => ({ k: new Intl.NumberFormat("en-US", { style: "currency", currency: /^[A-Z]{3}$/.test(a.currency) ? a.currency : "USD" }).format(a.value), t: a.label, q: a.quote }))].map((f, i) => (
@@ -147,7 +157,7 @@ function Entry({ letter: l }: { letter: Letter }) {
           <details className="mt-3">
             <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-dusk hover:underline">{mine ? "Read your letter" : "Read the full letter"}</summary>
             <p className="whitespace-pre-wrap break-words rounded-lg bg-snow p-5 font-type text-[1.08rem] leading-relaxed">{l.body}</p>
-            {l.hasFile && <a className="mt-2 inline-flex min-h-11 items-center font-semibold text-dusk underline" href={`/api/letters/${l.id}/file`} target="_blank" rel="noreferrer">See the original</a>}
+            {l.pages > 0 && <p className="mt-2 flex flex-wrap gap-x-5">{Array.from({ length: l.pages }, (_, i) => <a key={i} className="inline-flex min-h-11 items-center font-semibold text-dusk underline" href={`/api/letters/${l.id}/file?page=${i + 1}`} target="_blank" rel="noreferrer">{l.pages === 1 ? "See the original" : `See page ${i + 1}`}</a>)}</p>}
           </details>
         </div>
       </article>

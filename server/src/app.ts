@@ -8,13 +8,14 @@ import { getCookie, setCookie } from "hono/cookie";
 import { secureHeaders } from "hono/secure-headers";
 import { writeDraft } from "./agent/letters.ts";
 import { brain, modelReady, NotConnected } from "./agent/model.ts";
-import { ask, filePath, improveDraft, mailboxDir, sniff, takeIn } from "./agent/tasks.ts";
+import { ask, explainIn, filePath, improveDraft, mailboxDir, sniff, takeIn } from "./agent/tasks.ts";
 import { config, keysOnThisMachine, ROOT } from "./config.ts";
 import * as deepgram from "./connectors/deepgram.ts";
 import { connection, ConnectorError, isConnected, PROVIDERS } from "./connectors/gateway.ts";
 import { realToday } from "./dates.ts";
 import { docsPage, docsScript, openapi } from "./openapi.ts";
 import { NotFound, PostOffice, Refused } from "./postoffice.ts";
+import { isLanguage } from "./translations.ts";
 import type { DraftRow } from "./types.ts";
 
 type Env = { Variables: { mailbox: string } };
@@ -31,6 +32,8 @@ class DailyBudget {
     this.used++;
   }
 }
+
+const MAX_PAGES = 6;
 
 const text = (value: unknown, max: number, name: string) => {
   if (typeof value !== "string" || !value.trim()) throw new Refused(`${name} is empty.`);
@@ -76,7 +79,7 @@ export function createApp(office: PostOffice) {
     app.get(`/api/docs/${file}`, async (c) => c.body(await fs.readFile(path.join(swagger, file), "utf8"), 200, { "content-type": type, "cache-control": "public, max-age=86400" }));
   }
 
-  app.use("/api/*", bodyLimit({ maxSize: config.maxUploadBytes + 100_000, onError: (c) => c.json({ error: "That file is larger than 10 MB." }, 413) }));
+  app.use("/api/*", bodyLimit({ maxSize: config.maxUploadBytes + 100_000, onError: (c) => c.json({ error: "That is larger than 10 MB." }, 413) }));
 
   app.use("/api/*", async (c, next) => {
     if (config.mode === "personal") {
@@ -101,6 +104,8 @@ export function createApp(office: PostOffice) {
   });
 
   app.get("/api/state", (c) => c.json(office.overview(c.var.mailbox)));
+
+  app.get("/api/diary", (c) => c.json(office.diary(c.var.mailbox)));
 
   app.get("/api/status", async (c) => {
     const connectors = await Promise.all(PROVIDERS.map(connection));
@@ -142,26 +147,42 @@ export function createApp(office: PostOffice) {
 
   app.post("/api/letters", async (c) => {
     if (!(await modelReady())) throw new NotConnected();
-    const file = (await c.req.parseBody()).letter;
-    if (!(file instanceof File)) throw new Refused("Choose a photo or a PDF.");
-    const bytes = Buffer.from(await file.arrayBuffer());
-    const mime = sniff(bytes);
-    if (!mime) throw new Refused("Postie can read PDF, JPEG, PNG and WebP files.");
+    const files = [(await c.req.parseBody({ all: true })).letter].flat().filter((f) => f instanceof File);
+    if (!files.length) throw new Refused("Choose a photo or a PDF.");
+    if (files.length > MAX_PAGES) throw new Refused(`Postie can read up to ${MAX_PAGES} photos of one letter.`);
+    const pages = await Promise.all(files.map(async (file) => {
+      const bytes = Buffer.from(await file.arrayBuffer()), mime = sniff(bytes);
+      if (!mime) throw new Refused("Postie can read PDF, JPEG, PNG and WebP files.");
+      return { bytes, mime };
+    }));
+    if (pages.length > 1 && pages.some((p) => p.mime === "application/pdf")) throw new Refused("Add one PDF, or several photos of one letter.");
     if (config.mode === "demo" && office.mailbox(c.var.mailbox)!.uploads >= config.uploadsPerMailbox) {
       throw new Refused(`The demo reads up to ${config.uploadsPerMailbox} of your own letters.`);
     }
     uploads.take();
-    office.countUpload(c.var.mailbox);
-    return c.json(await takeIn(office, c.var.mailbox, bytes, mime, file.name));
+    const result = await takeIn(office, c.var.mailbox, pages, files[0]!.name);
+    office.countUpload(c.var.mailbox); // a letter that could not be read doesn't count against the visitor
+    return c.json(result);
   });
 
   app.get("/api/letters", (c) => c.json(office.allLetters(c.var.mailbox)));
 
   app.get("/api/letters/:id/file", async (c) => {
     const letter = office.letter(c.var.mailbox, c.req.param("id"));
-    if (!letter.mime) throw new NotFound();
-    const bytes = await fs.readFile(filePath(letter)).catch(() => { throw new NotFound(); });
-    return c.body(new Uint8Array(bytes), 200, { "content-type": letter.mime, "cache-control": "private, no-store" });
+    const n = Number(c.req.query("page") ?? 1);
+    const mime = n === 1 ? letter.mime : office.extraPages(letter.id).find((p) => p.n === n)?.mime;
+    if (!mime) throw new NotFound();
+    const bytes = await fs.readFile(filePath({ ...letter, mime }, n)).catch(() => { throw new NotFound(); });
+    return c.body(new Uint8Array(bytes), 200, { "content-type": mime, "cache-control": "private, no-store" });
+  });
+
+  app.post("/api/letters/:id/translate", async (c) => {
+    const letter = office.letter(c.var.mailbox, c.req.param("id")), { language } = await body(c);
+    if (!isLanguage(language)) throw new Refused("Postie explains letters in English, French, Swahili and Kinyarwanda.");
+    if (letter.direction !== "in") throw new Refused("Only letters you received have an explanation.");
+    if (letter.source !== "sample" && !office.translation(letter.id, language)) thinking.take();
+    const { explanation, next_step } = await explainIn(office, letter, language);
+    return c.json({ explanation, nextStep: next_step });
   });
 
   app.post("/api/letters/:id/belongs", async (c) =>
@@ -174,10 +195,11 @@ export function createApp(office: PostOffice) {
   });
 
   app.post("/api/speak", async (c) => {
-    const words = text((await body(c)).text, 2500, "The text");
+    const { text: given, language = "en" } = await body(c), words = text(given, 2500, "The text");
+    if (language !== "en" && language !== "fr") throw new Refused("Postie has a voice for English and French only.");
     if (!(await isConnected("deepgram"))) return c.json({ error: "Deepgram is not connected." }, 503);
     voice.take();
-    return c.body(new Uint8Array(await deepgram.speak(words)), 200, { "content-type": "audio/mpeg" });
+    return c.body(new Uint8Array(await deepgram.speak(words, language)), 200, { "content-type": "audio/mpeg" });
   });
 
   app.post("/api/transcribe", async (c) => {

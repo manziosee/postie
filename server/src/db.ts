@@ -34,6 +34,20 @@ CREATE TABLE IF NOT EXISTS events (
   seq INTEGER PRIMARY KEY AUTOINCREMENT, mailbox_id TEXT NOT NULL REFERENCES mailboxes(id) ON DELETE CASCADE,
   case_id TEXT REFERENCES cases(id) ON DELETE CASCADE, on_date TEXT NOT NULL, text TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS letter_pages (
+  letter_id TEXT NOT NULL REFERENCES letters(id) ON DELETE CASCADE, n INTEGER NOT NULL, mime TEXT NOT NULL, PRIMARY KEY (letter_id, n)
+);
+CREATE TABLE IF NOT EXISTS translations (
+  letter_id TEXT NOT NULL REFERENCES letters(id) ON DELETE CASCADE, language TEXT NOT NULL,
+  explanation TEXT NOT NULL, next_step TEXT, PRIMARY KEY (letter_id, language)
+);
+-- One row for each morning round. Without a mailbox, it is the round for the whole demo and "checked" counts mailboxes.
+CREATE TABLE IF NOT EXISTS rounds (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, mailbox_id TEXT REFERENCES mailboxes(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL, on_date TEXT NOT NULL, at_time TEXT, checked INTEGER NOT NULL, collected INTEGER NOT NULL DEFAULT 0,
+  follow_ups INTEGER NOT NULL, note TEXT
+);
+CREATE INDEX IF NOT EXISTS rounds_mailbox ON rounds(mailbox_id);
 CREATE INDEX IF NOT EXISTS cases_mailbox ON cases(mailbox_id);
 CREATE INDEX IF NOT EXISTS letters_case ON letters(case_id);
 CREATE UNIQUE INDEX IF NOT EXISTS letters_external ON letters(mailbox_id, external_id) WHERE external_id IS NOT NULL;

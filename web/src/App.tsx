@@ -10,6 +10,7 @@ import { Ask } from "./pages/Ask.tsx";
 import { CasePage } from "./pages/Case.tsx";
 import { Connections } from "./pages/Connections.tsx";
 import { Dates } from "./pages/Dates.tsx";
+import { Diary } from "./pages/Diary.tsx";
 import { Home } from "./pages/Home.tsx";
 import { How, Safety } from "./pages/Info.tsx";
 import { Landing } from "./pages/Landing.tsx";
@@ -64,7 +65,7 @@ export function App() {
   const page = caseId ? "case" : route || "landing";
   // Your own Postie opens in the post office. The logo ("#/") still leads to the landing page.
   useEffect(() => { if (data?.mode === "personal" && !location.hash) location.replace("#/office"); }, [data?.mode]);
-  const inApp = ["office", "case", "letters", "ask", "dates"].includes(page);
+  const inApp = ["office", "case", "letters", "ask", "dates", "diary"].includes(page);
   const known = inApp || ["landing", "how", "safety", "connections"].includes(page);
   const waiting = data?.cases.filter((c) => c.state === "needs_you" || c.state === "overdue").length ?? 0;
 
@@ -77,11 +78,12 @@ export function App() {
         {page === "landing" ? <Landing status={status} /> : page === "how" ? <How status={status} /> : page === "safety" ? <Safety status={status} /> : page === "connections" ? <Connections status={status} demo={data?.mode === "demo"} recheck={recheck} />
           : caseId ? <CasePage key={caseId} id={caseId} status={status} version={version} refresh={refresh} />
           : page === "ask" ? <Ask status={status} version={version + (data?.skipped ?? 0)} />
+          : page === "diary" ? <Diary version={version + (data?.skipped ?? 0)} />
           : page === "letters" ? <Letters version={version + (data?.skipped ?? 0)} />
           : !known ? <div><div className="wrap min-h-[60vh] py-20"><h1 className="text-[clamp(2.5rem,5.4vw,4.25rem)]">Return <em>to sender</em></h1><p className="mt-4 text-lg text-soft">There's no page at this address.</p><a href="#/" className="btn btn-dark mt-8">Go to the start</a></div></div>
           : !data ? !error && <p role="status" className="wrap min-h-[60vh] py-16">Opening the post office…</p>
           : page === "dates" ? <Dates data={data} />
-          : <Home data={data} status={status} onSample={(t) => open(t.sender, () => send(`/api/samples/${t.id}/open`))} onFile={(f) => open("Your letter", () => upload(f))} />}
+          : <Home data={data} status={status} onSample={(t) => open(t.sender, () => send(`/api/samples/${t.id}/open`))} onFiles={(files) => open("Your letter", () => upload(files))} />}
       </main>
       {page === "office" && <Helpers status={status} />}
       <Footer status={status} />

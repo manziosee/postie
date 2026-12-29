@@ -49,7 +49,7 @@ export function Scene({ night = false, wide = false, at = "50% 50%", eager = fal
 let stopCurrent: (() => void) | null = null;
 
 /** Reads text aloud with Deepgram, or with the browser's own voice when Deepgram is not connected. */
-export function ReadAloud({ text, viaDeepgram, className = "btn btn-dark", label = "Read it to me" }: { text: string; viaDeepgram: boolean; className?: string; label?: string }) {
+export function ReadAloud({ text, viaDeepgram, className = "btn btn-dark", label = "Read it to me", lang = "en" }: { text: string; viaDeepgram: boolean; className?: string; label?: string; lang?: string }) {
   const [state, setState] = useState<"idle" | "loading" | "playing">("idle");
   const [failed, setFailed] = useState(false);
   const stop = useRef<() => void>(() => {});
@@ -73,7 +73,7 @@ export function ReadAloud({ text, viaDeepgram, className = "btn btn-dark", label
 
     if (viaDeepgram) {
       try {
-        const response = await fetch("/api/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+        const response = await fetch("/api/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, language: lang }) });
         if (!response.ok) throw new Error();
         const url = URL.createObjectURL(await response.blob());
         if (ended) return URL.revokeObjectURL(url);
@@ -89,7 +89,7 @@ export function ReadAloud({ text, viaDeepgram, className = "btn btn-dark", label
     }
     if (!("speechSynthesis" in window)) { setFailed(true); return finish(); }
     const speech = new SpeechSynthesisUtterance(text);
-    speech.lang = "en-US";
+    speech.lang = lang === "fr" ? "fr-FR" : "en-US";
     speech.rate = 0.95;
     speech.onend = finish;
     speech.onerror = () => { if (!ended) setFailed(true); finish(); };
@@ -98,6 +98,7 @@ export function ReadAloud({ text, viaDeepgram, className = "btn btn-dark", label
     setState("playing");
   }
 
+  if (lang !== "en" && lang !== "fr") return <span className="inline-flex min-h-12 items-center text-soft">Postie has no voice for this language yet.</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-3">
       <button type="button" className={className} onClick={play}>

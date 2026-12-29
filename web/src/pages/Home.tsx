@@ -1,7 +1,8 @@
 import { Camera, ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
 import { count, daysBetween, niceDate, type CaseCard, type Overview, type Status } from "../api.ts";
-import { Bird, Scene, Stamp } from "../components/ui.tsx";
+import { Pages } from "../components/Pages.tsx";
+import { Bird, Problem, ReadAloud, Scene, Stamp } from "../components/ui.tsx";
 
 const ORDER = { overdue: 0, needs_you: 1, waiting: 2, scam: 3, solved: 4 };
 
@@ -25,9 +26,21 @@ function headline(cases: CaseCard[]) {
   return cases.length ? "Nothing needs you today" : "Bring me the letter you're avoiding";
 }
 
-export function Home({ data, status, onSample, onFile }: { data: Overview; status: Status | null; onSample: (t: Overview["tray"][number]) => void; onFile: (f: File) => void }) {
+export function Home({ data, status, onSample, onFiles }: { data: Overview; status: Status | null; onSample: (t: Overview["tray"][number]) => void; onFiles: (files: File[]) => void }) {
   const picker = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
+  const [photos, setPhotos] = useState<File[] | null>(null);
+  const [wrong, setWrong] = useState<string | null>(null);
+  // A PDF is a whole letter. Photos may be one page of several, so ask first.
+  const take = (files: File[]) => {
+    const pdfs = files.filter((f) => f.type === "application/pdf");
+    setWrong(null);
+    if (!files.length) return;
+    if (pdfs.length && files.length > 1) return setWrong("Add one PDF, or several photos of one letter.");
+    if (files.some((f) => !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(f.type))) return setWrong("Postie can read PDF, JPEG, PNG and WebP files.");
+    if (pdfs.length) onFiles(files); else setPhotos(files);
+  };
+  const hour = new Date().getHours(), hello = hour < 12 ? "Good morning." : hour < 18 ? "Good afternoon." : "Good evening.";
   const cases = [...data.cases].sort((a, b) => ORDER[a.state] - ORDER[b.state]);
   const spare = (3 - (cases.length % 3)) % 3;
   const canRead = status?.canRead ?? false;
@@ -39,9 +52,13 @@ export function Home({ data, status, onSample, onFile }: { data: Overview; statu
         <div className="frame !border-transparent"><div className="wrap relative pb-44 pt-12 sm:pb-52 sm:pt-16">
           <div>
             <h1 className="max-w-[15ch] text-[clamp(2.5rem,5.2vw,4.1rem)]">{headline(data.cases)}</h1>
-            <p className="mt-4 max-w-[48ch] text-lg">Give Postie a confusing letter. It explains it, watches for the reply, and writes to them again if none comes.</p>
+            {!data.cases.length && <p className="mt-4 max-w-[48ch] text-lg">Give Postie a confusing letter. It explains it, watches for the reply, and writes to them again if none comes.</p>}
           </div>
-          <Bird className="absolute bottom-2 left-[7%] w-28 sm:left-[38%] sm:w-36" />
+          {data.cases.length > 0 && <div className="relative mt-7 max-w-[41rem] rounded-3xl rounded-bl-md bg-[#fffef9] p-5 shadow-[0_30px_50px_-30px_rgb(40_30_10/0.85)] sm:p-7">
+            <p className="text-[1.15rem] leading-relaxed"><strong>{hello}</strong> {data.briefing}</p>
+            <div className="mt-4"><ReadAloud className="btn btn-dark" viaDeepgram={status?.canSpeak ?? false} label="Hear today's summary" text={`${hello} ${data.briefing}`} /></div>
+          </div>}
+          <Bird className="bob absolute bottom-2 left-[7%] w-28 sm:w-36" />
         </div></div>
       </section>
 
@@ -49,15 +66,16 @@ export function Home({ data, status, onSample, onFile }: { data: Overview; statu
           <div className="frame"><div className="wrap grid items-center gap-y-8 py-10 gap-x-12 lg:grid-cols-[17rem_minmax(0,1fr)]">
             <div className={`-m-5 rounded-2xl p-5 outline-dashed outline-2 transition-colors ${over ? "bg-ice outline-post" : "outline-transparent"}`}
               onDragOver={(e) => { e.preventDefault(); setOver(canRead); }} onDragLeave={() => setOver(false)}
-              onDrop={(e) => { e.preventDefault(); setOver(false); const file = e.dataTransfer.files[0]; if (file && canRead) onFile(file); }}>
+              onDrop={(e) => { e.preventDefault(); setOver(false); if (canRead) take([...e.dataTransfer.files]); }}>
               <h2 id="counter" className="text-3xl">{data.tray.length ? `${count(data.tray.length, "new letter")} on the counter` : "Got another letter?"}</h2>
             <div className="mt-5 grid justify-items-start gap-3">
               <button type="button" className="btn btn-main" disabled={!canRead} onClick={() => picker.current?.click()}><Camera size={22} />Add a letter</button>
-              <input ref={picker} type="file" className="sr-only" tabIndex={-1} aria-label="Choose a letter" accept="application/pdf,image/jpeg,image/png,image/webp"
-                onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onFile(file); }} />
+              <input ref={picker} type="file" multiple className="sr-only" tabIndex={-1} aria-label="Choose a letter" accept="application/pdf,image/jpeg,image/png,image/webp"
+                onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; take(files); }} />
               <p className="max-w-[34ch] text-soft">
-                {!canRead ? "This demo opens sample letters only, so nobody's private mail is sent to an AI service." : data.mode === "demo" ? "Choose or drop a photo or PDF, up to 10 MB. Please don't use real private letters in this demo." : "Choose or drop a photo or PDF, up to 10 MB."}
+                {!canRead ? "This demo opens sample letters only, so nobody's private mail is sent to an AI service." : data.mode === "demo" ? "Choose or drop a PDF, or photos of each page. Please don't use real private letters in this demo." : "Choose or drop a PDF, or photos of each page."}
               </p>
+              <Problem>{wrong}</Problem>
             </div>
             </div>
             <ul className="grid gap-4 sm:grid-cols-2">
@@ -110,10 +128,12 @@ export function Home({ data, status, onSample, onFile }: { data: Overview; statu
                   {e.case_id ? <a className="underline-offset-4 hover:underline" href={`#/case/${e.case_id}`}>{e.text}</a> : <span>{e.text}</span>}
                 </li>
               ))}
+              <li className="pt-4"><a href="#/diary" className="inline-flex min-h-11 items-center font-semibold underline decoration-line decoration-2 underline-offset-8 hover:decoration-ink">Read the whole diary</a></li>
             </ul>
           </div></div>
         </section>
       )}
+      {photos && <Pages first={photos} onClose={() => setPhotos(null)} onRead={(files) => { setPhotos(null); onFiles(files); }} />}
     </>
   );
 }

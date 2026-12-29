@@ -38,7 +38,7 @@ export function How({ status }: { status: Status | null }) {
     <>
       <Top title={<>From envelope <em>to solved</em></>} text="Six steps. You do the deciding, and Postie does the reading and remembering." />
       <section className="rule"><div className="frame"><div className="wrap grid gap-4 py-14 sm:py-20 md:grid-cols-2 lg:grid-cols-6">
-        <Box paper="sand" className="lg:col-span-3" title="Add a letter" art={<Drop />}>Take a photo or choose a PDF. Postie also collects letters you drop into its Box folder.</Box>
+        <Box paper="sand" className="lg:col-span-3" title="Add a letter" art={<Drop />}>Take a photo of each page, or choose a PDF. Postie also collects letters you drop into its Box folder.</Box>
         <Box paper="lilac" className="lg:col-span-3" title="Hear what it says" art={<Voice />}>A few plain sentences, read aloud if you like. Every date and amount shows the line it came from.</Box>
         <Box paper="sky" className="lg:col-span-2" title="See where it belongs" art={<Holes />}>It joins the right case. If Postie isn't sure, it asks you.</Box>
         <Box paper="mint" className="lg:col-span-2" title="Check the reply" art={<Draft />}>Change anything you like, then send it yourself.</Box>
@@ -51,7 +51,7 @@ export function How({ status }: { status: Status | null }) {
           {[["Can Postie be wrong?", "Yes. Letters can be blurry and AI can misread. Postie marks what it couldn't confirm, and you should check important dates and amounts against the letter."],
             ["How does it know nobody replied?", "It only knows about letters you've added. If a reply arrived and you didn't add it, tell Postie that they already answered."],
             ["Does it give legal or medical advice?", "No. It explains what a letter says and helps you ask questions. For advice, talk to a professional."],
-            ["Which languages does it speak?", "The app is in English for now."]].map(([q, a]) => (
+            ["Which languages does it speak?", "Explanations come in English, French, Swahili and Kinyarwanda. The rest of the app, and the letters it writes, are in English. It can speak English and French. The Swahili and Kinyarwanda haven't been checked by native speakers yet."]].map(([q, a]) => (
             <details key={q} className="group rounded-2xl bg-ice px-5 transition-colors open:bg-[#f7dfa8] hover:bg-[#e6e8df] open:hover:bg-[#f7dfa8]"><summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">{q}<span aria-hidden="true" className="text-3xl font-light transition-transform group-open:rotate-45">+</span></summary><p className="pb-5 text-ink/80">{a}</p></details>
           ))}
         </div>
@@ -91,7 +91,7 @@ export function Safety({ status }: { status: Status | null }) {
         <Box paper="peach" className="lg:col-span-3" title="Rules decide, not the AI" art={<Rule />}>Late dates, matching letters and different amounts are worked out by code that a letter can't talk to.</Box>
       </div></div></section>
       <Section title={<>What happens <em>to a letter</em></>}>
-        <div className="inline-flex rounded-full bg-ice p-1" role="group" aria-label="Which Postie">{[["In this demo", false], ["On your own Sprite", true]].map(([label, value]) => <button key={String(label)} type="button" aria-pressed={mine === value} onClick={() => setMine(value as boolean)} className={`min-h-11 whitespace-nowrap rounded-full px-3.5 font-medium sm:px-5 transition-colors ${mine === value ? "bg-ink text-white" : "text-soft hover:text-ink"}`}>{label}</button>)}</div>
+        <div className="inline-flex max-w-full flex-wrap rounded-3xl bg-ice p-1" role="group" aria-label="Which Postie">{[["In this demo", false], ["On your own Sprite", true]].map(([label, value]) => <button key={String(label)} type="button" aria-pressed={mine === value} onClick={() => setMine(value as boolean)} className={`min-h-11 whitespace-nowrap rounded-full px-3.5 font-medium sm:px-5 transition-colors ${mine === value ? "bg-ink text-white" : "text-soft hover:text-ink"}`}>{label}</button>)}</div>
         <dl className="mt-5 grid gap-4 sm:grid-cols-2">{facts.map(([t, d]) => <div key={t} className="rounded-2xl bg-white p-6 shadow-[inset_0_0_0_1px_var(--color-line)]"><dt className="text-lg font-semibold tracking-tight">{t}</dt><dd className="mt-1.5 text-soft">{d}</dd></div>)}</dl>
       </Section>
       <Section title={<>If a letter <em>looks wrong</em></>}>

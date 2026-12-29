@@ -93,7 +93,7 @@ fi
 if [[ -z "${CI:-}" ]]; then
   echo "Scheduling the morning round (07:00 $TIMEZONE)"
   fly sprites automations create "${org[@]}" -s "$SPRITE" morning-round --cron '0 7 * * *' --timezone "$TIMEZONE" \
-    --exec --after sleep_if_woken --timeout 10m -- bash -lc "cd $APP && env ${settings[*]@Q} npm run review"
+    --exec --after sleep_if_woken --timeout 10m -- bash -lc "cd $APP && env ${settings[*]@Q} POSTIE_ROUND=automation npm run review"
 
   [[ "$MODE" == personal ]] || fly sprites config update "${org[@]}" "$SPRITE" --url-auth public
 fi

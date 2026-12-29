@@ -34,8 +34,13 @@ Give it a confusing letter. It explains the letter in everyday words and opens a
 - **Notices silence.** When a promised reply doesn't come, Postie drafts a follow-up.
 - **Spots letters that don't match.** It shows both sentences side by side and drafts a question about them.
 - **Shows its evidence.** Dates, amounts and scam warnings come with the sentence they came from. Code checks that each sentence is really in the letter, and flags any that aren't.
-- **Reads aloud and listens.** You can hear the explanation and ask questions by voice.
+- **Keeps a diary.** It shows what Postie did each morning, and lists the mornings on which the Sprite really woke by itself.
+- **Speaks your language.** Explanations come in English, French, Swahili and Kinyarwanda. The Swahili and Kinyarwanda still need a native speaker's check.
+- **Reads aloud and listens.** Hear a summary of the day or a letter, in English or French, and ask questions by voice.
+- **Takes letters as they are.** One PDF, or a photo of each page. If reading fails, "Try again" keeps the photos.
 - **Leaves you in charge.** Postie never sends a letter, pays a bill or closes a case by itself.
+
+![Postie's diary after a simulated two weeks: quiet mornings, and the day it noticed that no answer had come](docs/images/diary.png)
 
 ## Letters can lie
 
@@ -56,7 +61,7 @@ Postie is built so that this has nothing to work with:
 | | Tool | What it does here |
 |:-:|---|---|
 | <img src="web/public/logos/flydotio.svg" width="26" alt="" /> | [Fly.io Sprites](https://fly.io/sprites) | Runs the app, keeps the cases on disk, sleeps when idle and wakes for the morning round |
-| <img src="web/public/logos/gemini.svg" width="26" alt="" /> | [Google Gemini](https://ai.google.dev) | Reads photos and PDFs, writes drafts, answers questions. Claude is used instead when it is connected |
+| <img src="web/public/logos/gemini.svg" width="26" alt="" /> | [Google Gemini](https://ai.google.dev) | Reads photos and PDFs, writes drafts, answers questions, translates. If one model is over its limit, the next one is tried. Claude is used instead when it is connected |
 | <img src="web/public/logos/box.svg" width="26" alt="" /> | [Box](https://box.com) | Letter inbox, and an archive with one folder per case |
 | <img src="web/public/logos/deepgram.svg" width="26" alt="" /> | [Deepgram](https://deepgram.com) | Reads letters aloud and transcribes spoken questions |
 | <img src="web/public/logos/pinecone.png" width="26" alt="" /> | [Pinecone](https://pinecone.io) | Finds the right old letter by meaning |
@@ -162,7 +167,7 @@ server/src/agent/          Reading, drafting and answering with Gemini or Claude
 server/src/connectors/     Gateway, Box, Deepgram, Pinecone
 server/src/app.ts          HTTP API
 server/src/openapi.ts      Its description, shown at /api/docs
-web/src/pages/             Landing, Post office, Case, Letters, Dates, Ask, How it works, Safety, Connections
+web/src/pages/             Landing, Post office, Case, Letters, Dates, Diary, Ask, How it works, Safety, Connections
 scripts/scene/             The shader that draws the landscapes
 scripts/deploy-sprite.sh   Deploys or updates the Sprite, and undoes a bad release
 scripts/setup-ci.sh        Lets GitHub Actions deploy
@@ -174,7 +179,7 @@ PLAN.md                    What we are building, and what is left
 - Postie can be wrong. Check important dates and amounts against the letter.
 - It only knows about letters it has been given, so it asks before assuming nobody replied.
 - It doesn't give legal, medical or financial advice.
-- The interface and explanations are in English for now.
-- Live connector calls are written from the documentation and tested against a stand-in gateway. What still needs a real account is listed in [docs/CONNECTORS.md](docs/CONNECTORS.md#confirm-on-the-first-real-run).
+- The interface and the letters it writes are in English. There is no voice for Swahili or Kinyarwanda.
+- On Gemini's free plan, reading can be slow or briefly unavailable at busy times.
 
 Product names and logos belong to their owners.

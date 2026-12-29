@@ -87,13 +87,19 @@ TypeScript for both frontend and backend.
 - [x] Marks likely scams and orders aimed at an AI
 - [x] Morning round, the same code the Sprite will run every day at 07:00
 - [x] Demo clock ("Skip 15 days"), always labelled as simulated
-- [ ] Reads 10 varied real-format letters correctly with Gemini (5 done)
-- [ ] One real automatic morning round, recorded as proof
+- [x] Reads varied letters correctly with Gemini: 15 invented ones, including handwriting-style text, bad light, a sideways photo, two photos of one letter and a 3-page PDF
+- [x] Switches to another free Gemini model when one is over its limit
+- [x] Diary, with real wakings kept apart from simulated and hand-started rounds
+- [x] Spoken summary of the day
+- [x] Explanations in French, Swahili and Kinyarwanda
+- [ ] Swahili and Kinyarwanda checked by native speakers (`server/src/translations.ts`)
+- [ ] One real automatic morning round shown in the diary (the rounds run daily; the diary records them from Dec 30)
 
 **Pages**
 - [x] Landing, Post office, Case, Letters, Dates, Ask, How it works, Safety, Connections
 - [x] Nav that stays in place, footer, phone layouts, calendar files, read aloud
-- [ ] Add a letter by photo, PDF or drag and drop, checked with real files (needs Gemini)
+- [x] Add a letter by PDF or up to 6 photos, reorder pages, and try again if reading fails
+- [ ] Take a photo with a real phone
 - [ ] Ask by voice, checked on a real phone
 - [x] API docs (Swagger) and health address
 - [x] First page with a clickable story panel, a navbar with a phone menu, and a postcard footer
@@ -128,25 +134,21 @@ TypeScript for both frontend and backend.
 
 ## What still needs improving
 
-- **More proof of real reading.** Four invented letters (a PDF, a tilted photo, one in French, a scam with orders for the AI) were read correctly on Dec 25. Try at least ten, including handwriting, several pages and poor light. The sample letters' explanations are written by hand.
+- **Real paper.** The test letters were made on a computer. Try real handwriting and creased paper. The sample letters' explanations are written by hand.
 - **Model choice.** Gemini 3.5 Flash-Lite took 3 to 6 seconds. 3.8 Flash took 16 seconds to over 2 minutes on the free plan, so we don't use it.
 - **Visitors can't try the AI.** On the free plan the public demo shows samples only. A small paid Gemini budget would let judges add a letter, which would make the demo much stronger.
 - **Connectors in the public demo.** Only Deepgram works for visitors. Box and Pinecone need the private Sprite and must be filmed.
-- **Uploads after a failure.** If reading fails, the user must add the letter again. Keep the file and offer "Try again".
 - **Accessibility.** Test with a screen reader and at 200% zoom.
-- **Sleeping Sprite.** Measure how long the first visit takes after a sleep.
+- **Sleeping Sprite.** One visit after a long pause answered in 2.6 seconds on Dec 29.
 
 ## Features to add, in this order
 
-1. **Simple language choice**: explanations in Kinyarwanda, French or Swahili, checked by a native speaker.
-2. **Several photos for one letter**, for letters with more than one page.
-3. **A weekly summary**: "Two waiting, one needs you."
-4. **Reminders by email**, only when something is due. Needs a sender such as the Resend connector.
-5. **Print-ready letter** with address and date in the right place.
-6. **A trusted helper**: share one case, read only, with a relative.
-7. **Family sign-in** with WorkOS.
+1. **Reminders by email**, only when something is due. Needs a sender such as the Resend connector.
+2. **Print-ready letter** with address and date in the right place.
+3. **A trusted helper**: share one case, read only, with a relative.
+4. **Family sign-in** with WorkOS.
 
-Before submitting, do 1 and 2 only if the connectors are proven. The rest is for after Hack-mas.
+These are for after Hack-mas.
 
 ## Look and feel
 
@@ -219,6 +221,8 @@ The fast-forward uses a demo clock that runs the same review code as the real mo
 Steps for the connectors are in [docs/CONNECTORS.md](docs/CONNECTORS.md).
 
 ## Submission checklist
+
+Texts, links and the video script are in [docs/SUBMISSION.md](docs/SUBMISSION.md).
 
 - [ ] Runs on a Sprite and uses at least one connector
 - [ ] Public code link, no keys in the repo

@@ -8,13 +8,18 @@ export interface CaseCard {
   letters: number; hasDraft: boolean; mismatch: boolean;
 }
 export interface Overview {
-  today: string; mode: "demo" | "personal"; skipped: number; lastReview: string | null; cases: CaseCard[];
+  today: string; mode: "demo" | "personal"; briefing: string; skipped: number; lastReview: string | null; cases: CaseCard[];
   tray: { id: string; sender: string; hint: string }[];
   events: { case_id: string | null; on_date: string; text: string }[];
 }
 export interface Letter {
   id: string; direction: "in" | "out"; date: string; title: string; explanation: string; body: string;
-  facts: Facts | null; source: string; hasFile: boolean; suggestedCase: { id: string; title: string } | null;
+  facts: Facts | null; source: string; pages: number; suggestedCase: { id: string; title: string } | null;
+}
+export interface Round { kind: "automation" | "manual" | "simulated"; time: string | null; checked: number; collected: number; followUps: number; note: string | null }
+export interface Diary {
+  today: string; mode: "demo" | "personal"; wakings: (Round & { date: string })[];
+  days: { date: string; rounds: Round[]; events: { caseId: string | null; text: string }[] }[];
 }
 export interface ListedLetter {
   id: string; caseId: string; caseTitle: string; sender: string; direction: "in" | "out"; date: string; title: string; summary: string; body: string; state: CaseState;
@@ -45,9 +50,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const get = <T>(path: string) => request<T>(path);
 export const send = <T = unknown>(path: string, body: unknown = {}, method = "POST") =>
   request<T>(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-export const upload = (file: File) => {
+export const upload = (files: File[]) => {
   const form = new FormData();
-  form.append("letter", file);
+  for (const file of files) form.append("letter", file);
   return request<{ caseId: string; letterId: string }>("/api/letters", { method: "POST", body: form });
 };
 export const transcribe = (audio: Blob) =>
