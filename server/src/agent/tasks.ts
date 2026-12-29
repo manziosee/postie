@@ -6,7 +6,7 @@ import { isConnected } from "../connectors/gateway.ts";
 import * as pinecone from "../connectors/pinecone.ts";
 import { quoteIsInLetter } from "../logic.ts";
 import type { PostOffice } from "../postoffice.ts";
-import type { DraftRow, LetterRow } from "../types.ts";
+import type { CalendarEvent, DraftRow, LetterRow } from "../types.ts";
 import { LANGUAGES, SAMPLE_TRANSLATIONS, type Language } from "../translations.ts";
 import { answer, readLetter, readText, translate, writeDraft, type Page } from "./letters.ts";
 import { modelReady } from "./model.ts";
@@ -66,11 +66,11 @@ export async function takeIn(office: PostOffice, mailboxId: string, pages: Page[
 }
 
 /** Reads an email or a pasted message. Newsletters and adverts come back without a case. */
-export async function takeInText(office: PostOffice, mailboxId: string, text: string, meta: { externalId?: string; skipNews?: boolean } = {}) {
+export async function takeInText(office: PostOffice, mailboxId: string, text: string, meta: { externalId?: string; skipNews?: boolean; invite?: CalendarEvent[] } = {}) {
   const facts = await readText(text, office.today(mailboxId), office.role(mailboxId));
   // Quotes are checked against what really arrived, not against the model's own copy of it.
-  const extraction = { ...facts, transcript: text };
-  if (meta.skipNews && facts.category === "news" && !facts.scam.likely) return { setAside: true as const, title: facts.title };
+  const extraction = { ...facts, transcript: text, ...(meta.invite?.length && { events: meta.invite }) };
+  if (meta.skipNews && facts.category === "news" && !facts.scam.likely && !meta.invite?.length) return { setAside: true as const, title: facts.title };
   const result = office.receive(mailboxId, extraction, { source: "claude", externalId: meta.externalId });
   const row = office.caseRow(result.caseId), letter = office.letter(mailboxId, result.letterId);
   if (config.mode === "personal" && !row.is_scam && (await isConnected("pinecone"))) {

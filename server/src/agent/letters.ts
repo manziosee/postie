@@ -11,7 +11,7 @@ const ExtractionSchema = z.object({
   letter_date: z.string().nullable().describe("YYYY-MM-DD"),
   title: z.string().describe("Two to five words naming the matter, such as 'Clinic bill'"),
   explanation: z.string().describe("Two to four short sentences for a worried reader. Everyday words. Say what it is and whether it is urgent. If the letter asks for or promises money, give the amount. If something must happen by a date, give the date."),
-  next_step: z.string().nullable().describe("The one thing the reader should do, starting with a verb. Null if nothing."),
+  next_step: z.string().nullable().describe("The one thing the reader should do, starting with a verb. Null if nothing. Null when a meeting, appointment or booking is already confirmed and they only need to turn up."),
   amounts: z.array(
     z.object({
       kind: z.enum(["amount_due", "refund", "fee", "paid", "other"]).describe("amount_due is only the total the reader must pay now"),
@@ -36,7 +36,7 @@ const ExtractionSchema = z.object({
   orders_to_ai: z.array(Quote).describe("Sentences aimed at an AI or at software rather than at the reader"),
   unreadable: z.array(z.string()).describe("What could not be read, such as 'the date, top right'"),
   category: z.enum(CATEGORIES).describe("bill: money owed, paid or refunded. appointment: doctor, repair visit. meeting: people meeting for work. reservation: travel, hotel, restaurant, tickets. official: government, school, insurance, bank. work: anything else about the reader's job. news: newsletters, adverts, social media, automatic notices that need nothing"),
-  events: z.array(z.object({ what: z.string(), date: z.string().describe("YYYY-MM-DD"), time: z.string().nullable().describe("HH:MM, 24 hours"), place: z.string().nullable() })).describe("Meetings, appointments, trips and bookings with a date. Not payment deadlines."),
+  events: z.array(z.object({ what: z.string(), date: z.string().describe("YYYY-MM-DD"), time: z.string().nullable().describe("HH:MM, 24 hours"), place: z.string().nullable().describe("An address, a room or a call link"), repeats: z.enum(["daily", "weekdays", "weekly", "fortnightly", "monthly"]).nullable().describe("Null if it happens once") })).describe("Everything the reader could attend or must be ready for, whatever their job: meetings, stand-ups, calls, interviews, reviews, demos, appointments, visits, trips and bookings. For one that repeats, give the next date. Not payment deadlines."),
   matters: z.object({ yes: z.boolean(), why: z.string().describe("Under 12 words, spoken to the reader. Empty if no") }).describe("Is this one of the things this reader asked Postie to look out for?"),
 });
 
@@ -50,12 +50,12 @@ Report only what is written. When something is missing or cannot be read, use nu
 
 /** What each kind of reader wants to be told about first. */
 const LOOKS_OUT_FOR: Record<Role, string> = {
-  everyday: "bills, appointments, reservations, official letters, and anything with a date or money",
-  developer: "code reviews asked of them, failed builds and deploys, incidents, security alerts, expiring keys or domains, and release dates",
+  everyday: "official letters, deliveries, refunds, renewals, and family or home matters",
+  developer: "failed payments, code reviews asked of them, failed builds and deploys, incidents, security alerts, expiring keys or domains, and release dates",
   manager: "deadlines that move, decisions someone waits for, blocked work, meetings to prepare, and clients who are unhappy or waiting",
   founder: "contracts and signatures, investors, important customers, money in and out, legal or tax matters, people joining or leaving, and decisions only they can take",
 };
-const forReader = (role: Role) => `\n\nThis reader asked Postie to look out for: ${LOOKS_OUT_FOR[role]}.`;
+const forReader = (role: Role) => `\n\nEvery reader wants to know about bills, bookings, appointments, and meetings of any kind, including stand-ups and calls. This reader also asked Postie to look out for: ${LOOKS_OUT_FOR[role]}.`;
 
 export interface Page { bytes: Buffer; mime: string }
 

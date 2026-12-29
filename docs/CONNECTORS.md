@@ -21,6 +21,8 @@ In the Fly.io dashboard, choose your organization, then **Sprites → Connectors
 2. Add the **AgentMail** connector with that key, and give it the same access prefix as the others.
 3. Open **Connect email** in Postie. It makes its own address the first time.
 
+The public version asks AgentMail to call `/webhook/agentmail` whenever an email arrives. The call wakes the Sprite, its signature is checked, and the email itself is fetched through the connector. The private version can't be called from outside, so it looks every hour from 06:30 to 22:30.
+
 The free plan allows 3 inboxes and 3,000 emails a month, 100 a day. Postie uses one inbox for everyone and accepts mail only for an address whose owner has written from it with a code. AgentMail's terms don't allow health records or bank account and card data, and ask for users aged 18 or over, so Postie says so when people register.
 
 ## 2. Give your Sprite access

@@ -1,9 +1,9 @@
 import { addDays, daysBetween } from "./dates.ts";
 import { categoryOf, findMismatch } from "./logic.ts";
 import type { PostOffice } from "./postoffice.ts";
-import type { Category, ConflictRow, Facts, LetterRow } from "./types.ts";
+import type { Category, ConflictRow, Facts, LetterRow, Repeat } from "./types.ts";
 
-interface Planned { date: string; time: string | null; what: string; sender: string; caseId: string; kind: "due" | "reply" | "event" }
+interface Planned { date: string; time: string | null; what: string; sender: string; caseId: string; kind: "due" | "reply" | "event"; place?: string | null; repeats?: Repeat | null }
 
 /** Everything the dashboard shows, counted from the letters themselves. */
 export function dashboard(office: PostOffice, mailboxId: string) {
@@ -28,10 +28,7 @@ export function dashboard(office: PostOffice, mailboxId: string) {
     if (c.respondBy) plan.push({ date: c.respondBy, time: null, what: c.action ?? c.title, sender: c.sender, caseId: c.id, kind: "due" });
     if (c.replyExpectedBy) plan.push({ date: c.replyExpectedBy, time: null, what: `${c.sender} should answer`, sender: c.sender, caseId: c.id, kind: "reply" });
   }
-  for (const l of letters) {
-    const c = cards.get(l.case_id);
-    if (c && c.state !== "solved" && c.state !== "scam") for (const e of facts.get(l.id)?.events ?? []) plan.push({ date: e.date, time: e.time, what: e.what, sender: c.sender, caseId: c.id, kind: "event" });
-  }
+  for (const e of office.agenda(mailboxId, today)) plan.push({ ...e, kind: "event" });
 
   const matters = letters.flatMap((l) => {
     const f = facts.get(l.id), c = cards.get(l.case_id);

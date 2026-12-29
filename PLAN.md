@@ -124,7 +124,10 @@ TypeScript for both frontend and backend.
 **Email**
 - [x] Proves an address before accepting its mail; sorts, limits and reads it; catches Gmail's confirmation code (tested with a stand-in inbox)
 - [x] AgentMail connector added in Fly.io, with its own neutral address
-- [ ] Forwarding from a real Gmail account
+- [x] Forwarding by hand from a real Gmail account
+- [ ] Automatic forwarding with a Gmail filter
+- [x] Email read the moment it arrives: a signed call from AgentMail wakes the public Sprite. The private one looks every hour
+- [x] Meetings, stand-ups, appointments and bookings for every role, with calendar invites read by code
 
 **Connectors**
 

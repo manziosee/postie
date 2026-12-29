@@ -17,6 +17,7 @@ import { dashboard } from "./dashboard.ts";
 import { realToday } from "./dates.ts";
 import { Mail } from "./mail.ts";
 import { openapi } from "./openapi.ts";
+import * as agentmail from "./connectors/agentmail.ts";
 import { morningRound } from "./round.ts";
 import { NotFound, PostOffice, Refused } from "./postoffice.ts";
 import { isLanguage } from "./translations.ts";
@@ -109,6 +110,16 @@ export function createApp(office: PostOffice) {
   // A shared case is opened without a mailbox: the link itself is the key.
   app.get("/api/shared/:token", (c) => c.json(office.shared(digest(c.req.param("token")))));
 
+  // AgentMail calls this the moment an email arrives. The call only says "look now": the email itself is fetched through the connector.
+  app.post("/webhook/agentmail", bodyLimit({ maxSize: 2_000_000 }), async (c) => {
+    const raw = await c.req.text(), key = await agentmail.secretFor().catch(() => null);
+    if (!key) return c.body(null, 503);
+    if (!agentmail.signed(raw, (n) => c.req.header(n), key)) return c.body(null, 401);
+    // Answered within AgentMail's 15 seconds. While a reply is awaited, the Sprite stays awake.
+    const fine = await Promise.race([mail.arrived().catch(() => false), new Promise<true>((done) => setTimeout(done, 12_000, true))]);
+    return c.body(null, fine ? 204 : 503); // 503 makes AgentMail try again later
+  });
+
   app.use("/api/*", bodyLimit({ maxSize: config.maxUploadBytes + 100_000, onError: (c) => c.json({ error: "That is larger than 10 MB." }, 413) }));
 
   const clearExpired = async () => {
@@ -153,7 +164,7 @@ export function createApp(office: PostOffice) {
 
   app.get("/api/state", (c) => {
     // Mail is fetched while someone is looking, without making them wait for it.
-    if (!isDemo(c)) mail.check().catch((error: Error) => console.error("Mail:", error.message.slice(0, 200)));
+    if (!isDemo(c)) mail.check(15_000).catch((error: Error) => console.error("Mail:", error.message.slice(0, 200)));
     return c.json(view(c));
   });
 

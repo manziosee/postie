@@ -1,4 +1,4 @@
-import type { CaseState, Category, Facts, Mode, Role } from "../../server/src/types.ts";
+import type { CaseState, Category, Facts, Mode, Repeat, Role } from "../../server/src/types.ts";
 
 export type { CaseState, Category, Facts, Mode, Role };
 
@@ -9,6 +9,7 @@ export interface CaseCard {
 }
 export interface Overview {
   today: string; mode: Mode; account: { name: string; email: string; role: Role } | null; briefing: string; skipped: number; ownLetters: number; lastReview: string | null; cases: CaseCard[];
+  agenda: Coming[];
   tray: { id: string; sender: string; hint: string }[];
   events: { case_id: string | null; on_date: string; text: string }[];
 }
@@ -33,7 +34,8 @@ export interface Detail { today: string; case: CaseCard; letters: Letter[]; draf
 export interface Status {
   connectors: { provider: string; status: string }[]; brain: "claude" | "gemini" | "groq" | null; canRead: boolean; pages: number; pdf: boolean; canSpeak: boolean; keysHere: number;
 }
-export interface Planned { date: string; time: string | null; what: string; sender: string; caseId: string; kind: "due" | "reply" | "event" }
+export interface Planned { date: string; time: string | null; what: string; sender: string; caseId: string; kind: "due" | "reply" | "event"; place?: string | null; repeats?: Repeat | null }
+export interface Coming { date: string; time: string | null; what: string; place: string | null; sender: string; caseId: string; repeats: Repeat | null }
 export interface Dash {
   today: string; weeks: { from: string; received: number; sent: number }[]; categories: { category: Category; count: number }[]; plan: Planned[];
   matters: { caseId: string; title: string; sender: string; why: string; category: Category }[];
@@ -41,7 +43,7 @@ export interface Dash {
   mail: { read: number; setAside: number; waiting: number };
 }
 export interface MailState {
-  available: boolean; address: string | null; link: { email: string; code: string; verified: boolean; reminders: boolean; gmailCode: string | null } | null;
+  available: boolean; instant: boolean; address: string | null; link: { email: string; code: string; verified: boolean; reminders: boolean; gmailCode: string | null } | null;
   read: number; setAside: number; waiting: number; items: { date: string; sender: string; subject: string; status: string; reason: string | null; caseId: string | null }[];
 }
 export interface Step { kind: "wake" | "mail" | "case" | "letter" | "sleep"; text: string; caseId: string | null; tone?: "good" | "late" }
@@ -82,3 +84,7 @@ export const cash = (value: number, currency: string) => { try { return new Intl
 export const later = (iso: string, days: number) => new Date(at(iso).getTime() + days * 86_400_000).toISOString().slice(0, 10);
 export const part = (iso: string, o: Intl.DateTimeFormatOptions) => at(iso).toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
 export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+export const REPEATS: Record<Repeat, string> = { daily: "every day", weekdays: "every weekday", weekly: "every week", fortnightly: "every two weeks", monthly: "every month" };
+/** One line for each meeting: a repeating one shows its next day only. */
+export const nextOnes = (list: Coming[]) => { const seen = new Set<string>(); return list.filter((e) => { const k = `${e.caseId}${e.what}${e.time}`; return !e.repeats || (!seen.has(k) && Boolean(seen.add(k))); }); };

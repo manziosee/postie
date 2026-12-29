@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { config } from "./config.ts";
 import { addDays, clockTime, dayAndMonth, daysBetween, longDate, realToday } from "./dates.ts";
 import type { Db } from "./db.ts";
+import { agenda, HORIZON } from "./calendar.ts";
 import { briefing, caseState, draftDispute, draftFollowUp, findMismatch, matchCase, money, verify } from "./logic.ts";
 import { depositRequest, samples, trayLabels, type SampleId } from "./samples.ts";
 import type { CaseRow, ConflictRow, DraftRow, Extraction, Facts, LetterRow, Mode, Role, RoundKind, RoundRow } from "./types.ts";
@@ -372,15 +373,23 @@ export class PostOffice {
 
   // Views
 
+  /** Meetings, appointments and bookings from now on, in order. Solved cases and scams are left out. */
+  agenda(mailboxId: string, today = this.today(mailboxId)) {
+    const rows = this.db.all<{ facts: string; sender: string; case_id: string }>(
+      "SELECT l.facts, c.sender, l.case_id FROM letters l JOIN cases c ON c.id = l.case_id WHERE l.mailbox_id = ? AND l.facts IS NOT NULL AND c.solved_at IS NULL AND c.is_scam = 0 ORDER BY l.received_on, l.seq", mailboxId);
+    return agenda(rows.map((r) => ({ facts: JSON.parse(r.facts) as Facts, sender: r.sender, caseId: r.case_id })), today, addDays(today, HORIZON));
+  }
+
   overview(mailboxId: string) {
     const today = this.today(mailboxId);
     const box = this.mailbox(mailboxId)!;
     const cases = this.db.all<CaseRow>("SELECT * FROM cases WHERE mailbox_id = ?", mailboxId).map((c) => this.present(c, today));
-    const tray = this.tray(mailboxId);
+    const tray = this.tray(mailboxId), coming = this.agenda(mailboxId, today);
     return {
       today,
+      agenda: coming.slice(0, 40),
       mode: this.mode(mailboxId),
-      briefing: briefing(cases, tray.length, today),
+      briefing: briefing(cases, tray.length, today, coming.filter((e) => e.date === today)),
       skipped: box.day_offset,
       ownLetters: this.db.get<{ n: number }>("SELECT count(*) AS n FROM letters WHERE mailbox_id = ? AND direction = 'in' AND source <> 'sample'", mailboxId)!.n,
       lastReview: box.last_review,

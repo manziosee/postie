@@ -42,10 +42,12 @@ export const config = {
   uploadsPerMailbox: 5,
   /** For people with an account. */
   uploadsPerPersonPerDay: 10,
-  emailsPerPerson: Number(env.EMAILS_PER_PERSON ?? 10),
-  emailsPerDay: Number(env.EMAILS_PER_DAY ?? 40),
-  /** Postie's email address. Empty: the first inbox in the AgentMail account. */
+  emailsPerPerson: Number(env.EMAILS_PER_PERSON ?? 20),
+  emailsPerDay: Number(env.EMAILS_PER_DAY ?? 60),
+  /** Postie's email address. Empty: Postie's own inbox in the AgentMail account, made when it is first needed. */
   inbox: env.POSTIE_INBOX,
+  /** The public web address. AgentMail calls it when an email arrives, which also wakes a sleeping Sprite. */
+  publicUrl: env.POSTIE_URL?.replace(/\/+$/, ""),
   /** Clearing the cookie gives a new mailbox, so tries are also counted for each internet address. Many people can share one. */
   uploadsPerAddress: 15,
   maxUploadBytes: 10 * 1024 * 1024,

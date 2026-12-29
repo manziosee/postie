@@ -14,6 +14,7 @@
     "build": "vite build web",
     "start": "NODE_ENV=production tsx server/src/index.ts",
     "review": "tsx server/src/review-cli.ts",
+    "mail": "tsx server/src/mail-cli.ts",
     "connectors": "tsx server/src/connectors-cli.ts",
     "connectors:test": "tsx server/src/connectors-cli.ts --test",
     "test": "vitest run --root server",

@@ -27,6 +27,11 @@ org=(); [[ -n "${ORG:-}" && -z "${SPRITE_TOKEN:-}" ]] && org=(-o "$ORG") # a tok
 settings=("POSTIE_MODE=$MODE" "POSTIE_DATA_DIR=$DATA" "TZ=$TIMEZONE") # TZ decides when "today" begins
 [[ "$MODE" == demo && -z "${POSTIE_READER:-}" ]] || settings+=("POSTIE_READER=${POSTIE_READER:-groq}")
 [[ -n "${POSTIE_VISITOR_AI:-}" ]] && settings+=("POSTIE_VISITOR_AI=$POSTIE_VISITOR_AI")
+# AgentMail calls the public version when an email arrives. The private one is closed to it, so it looks every hour.
+if [[ "$MODE" == demo && -z "${CI:-}" ]]; then
+  URL="$(fly sprites url "${org[@]}" "$SPRITE" 2>/dev/null | grep -oE 'https://[a-z0-9.-]+\.sprites\.app' | head -1 || true)"
+  [[ -z "$URL" ]] || settings+=("POSTIE_URL=$URL")
+fi
 service_env=(-e "PORT=$PORT"); for s in "${settings[@]}"; do service_env+=(-e "$s"); done
 
 on_sprite() { fly sprites exec "${org[@]}" -s "$SPRITE" --no-stdin --no-port-forward --timeout "${LIMIT:-2m}" -- bash -lc "$1"; }
@@ -96,6 +101,9 @@ if [[ -z "${CI:-}" ]]; then
   echo "Scheduling the morning round (07:00 $TIMEZONE)"
   fly sprites automations create "${org[@]}" -s "$SPRITE" morning-round --cron '0 7 * * *' --timezone "$TIMEZONE" \
     --exec --after sleep_if_woken --timeout 10m -- bash -lc "cd $APP && env ${settings[*]@Q} POSTIE_ROUND=automation npm run review"
+
+  [[ "$MODE" == demo ]] || fly sprites automations create "${org[@]}" -s "$SPRITE" mail-check --cron '30 6-22 * * *' --timezone "$TIMEZONE" \
+    --exec --after sleep_if_woken --timeout 5m -- bash -lc "cd $APP && env ${settings[*]@Q} npm run mail"
 
   [[ "$MODE" == personal ]] || fly sprites config update "${org[@]}" "$SPRITE" --url-auth public
 fi

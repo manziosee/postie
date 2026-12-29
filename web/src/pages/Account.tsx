@@ -4,11 +4,11 @@ import { send, type Overview, type Role } from "../api.ts";
 import { Bird, Problem, Scene } from "../components/ui.tsx";
 import { setFestive, useFestive } from "../festive.ts";
 
-const ROLES: [Role, string, string, typeof House][] = [["everyday", "Everyday life", "Bills, bookings and appointments", House], ["developer", "Developer", "Failed payments, outages and security", Code2], ["manager", "Project manager", "Meetings, deadlines and approvals", Briefcase], ["founder", "CEO or founder", "Contracts, investors and money", Rocket]];
+const ROLES: [Role, string, string, typeof House][] = [["everyday", "Everyday life", "Deliveries, refunds and official letters", House], ["developer", "Developer", "Reviews, failed builds, outages and security", Code2], ["manager", "Project manager", "Deadlines, approvals and waiting clients", Briefcase], ["founder", "CEO or founder", "Contracts, investors and big customers", Rocket]];
 
 function RolePicker({ value, onChange }: { value: Role; onChange: (r: Role) => void }) {
   return (
-    <fieldset><legend className="font-semibold">What should Postie look out for?</legend>
+    <fieldset><legend className="font-semibold">What should come first?</legend><p className="mt-1 text-[0.875rem] text-soft">Everyone gets bills, bookings, appointments, meetings and stand-ups. Your choice adds what matters most in your day.</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">{ROLES.map(([id, name, hint, Icon]) => (
         <label key={id} className={`flex cursor-pointer items-start gap-3 rounded-xl p-3 transition-colors has-focus-visible:outline-3 has-focus-visible:outline-sun ${value === id ? "bg-night text-white" : "bg-ice hover:bg-line"}`}><input type="radio" name="role" className="sr-only" checked={value === id} onChange={() => onChange(id)} /><Icon size={21} className="mt-0.5 shrink-0" aria-hidden="true" /><span className="leading-tight"><strong className="block font-semibold">{name}</strong><span className={`text-[0.875rem] ${value === id ? "text-[#c3cfcd]" : "text-soft"}`}>{hint}</span></span></label>))}</div></fieldset>
   );

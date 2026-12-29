@@ -27,6 +27,14 @@ export interface Deadline {
   quote: string;
 }
 
+export type Repeat = "daily" | "weekdays" | "weekly" | "fortnightly" | "monthly";
+export interface CalendarEvent {
+  what: string; date: string; time: string | null; place: string | null;
+  repeats?: Repeat | null;
+  /** Only from calendar invites: days of the week (0 is Sunday), the last day, how many times, and the invite's own id. */
+  days?: number[]; until?: string | null; count?: number; uid?: string; cancelled?: boolean;
+}
+
 export interface Extraction {
   sender: string;
   reference: string | null;
@@ -42,7 +50,7 @@ export interface Extraction {
   unreadable: string[];
   /** Missing on letters read before Postie sorted by subject. */
   category?: (typeof CATEGORIES)[number];
-  events?: { what: string; date: string; time: string | null; place: string | null }[];
+  events?: CalendarEvent[];
   matters?: { yes: boolean; why: string };
 }
 

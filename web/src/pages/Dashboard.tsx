@@ -1,6 +1,6 @@
-import { Camera, Check, ChevronLeft, ChevronRight, Hourglass, Inbox, MailOpen, Mic, Scale, Siren, Sunrise } from "lucide-react";
+import { CalendarClock, Camera, Check, ChevronLeft, ChevronRight, Hourglass, Inbox, MailOpen, Mic, Scale, Siren, Sunrise } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { cash, count, daysBetween, get, later, niceDate, part, type Category, type Dash, type MailState, type Overview, type Planned, type Status } from "../api.ts";
+import { cash, count, daysBetween, get, later, nextOnes, niceDate, part, REPEATS, type Category, type Dash, type MailState, type Overview, type Planned, type Status } from "../api.ts";
 import { useAddLetter } from "../components/AddLetter.tsx";
 import { Bird, moodOf, Problem, ReadAloud } from "../components/ui.tsx";
 import { useNow } from "../festive.ts";
@@ -98,6 +98,17 @@ function Start({ connected, onAdd, canAdd }: { connected: boolean; onAdd: () => 
   );
 }
 
+/** Meetings, stand-ups, appointments and bookings, whatever someone's job is. */
+function Agenda({ data }: { data: Overview }) {
+  const next = nextOnes(data.agenda), today = data.agenda.filter((e) => e.date === data.today).length;
+  return (
+    <section className="card" aria-labelledby="agenda"><div className="flex items-center justify-between gap-2"><h2 id="agenda">Meetings and bookings</h2>{today > 0 && <span className="rounded-full bg-[#c4f0da] px-2.5 py-0.5 text-[0.8125rem] font-medium">{today} today</span>}</div>
+      {next.length ? <ul className="mt-1.5 divide-y divide-line">{next.slice(0, 5).map((e, i) => <li key={i}><a href={`#/case/${e.caseId}`} className="group flex gap-3 py-2.5"><span className="grid size-10 shrink-0 content-center rounded-lg bg-[#e3f6ec] text-center text-[0.75rem] leading-none text-[#1f5a40]"><strong className="text-[0.95rem] font-semibold">{part(e.date, { day: "numeric" })}</strong>{part(e.date, { month: "short" })}</span><span className="min-w-0 flex-1 leading-snug"><strong className="block truncate font-semibold group-hover:underline">{e.what}</strong><span className="block truncate text-[0.875rem] text-soft">{[e.date === data.today ? "Today" : part(e.date, { weekday: "long" }), e.time, e.repeats && REPEATS[e.repeats], e.place].filter(Boolean).join(", ")}</span></span></a></li>)}</ul>
+        : <p className="mt-1.5 flex gap-2.5 text-[0.9rem] text-soft"><CalendarClock size={18} className="mt-0.5 shrink-0" aria-hidden="true" />Meetings, stand-ups, appointments and bookings from your mail show up here.</p>}
+      {next.length > 5 && <a href="#/dates" className="mt-1 inline-flex min-h-9 items-center text-[0.875rem] font-medium text-dusk underline">See all {next.length}</a>}</section>
+  );
+}
+
 const TABS = [["you", "Need you"], ["them", "Waiting"], ["all", "All open"]] as const;
 export function Dashboard({ data, status, version, onTalk, onWatch, onFiles, refresh }: { data: Overview; status: Status | null; version: number; onTalk: () => void; onWatch: () => void; onFiles: (files: File[]) => void; refresh: () => Promise<void> }) {
   const hour = useNow().getHours();
@@ -106,7 +117,7 @@ export function Dashboard({ data, status, version, onTalk, onWatch, onFiles, ref
   const [tab, setTab] = useState<(typeof TABS)[number][0]>(urgent.length ? "you" : "all"), add = useAddLetter({ mode: data.mode, status, onFiles });
   useEffect(() => { get<Dash>("/api/dashboard").then(setDash, (e: Error) => setError(e.message)); get<MailState>("/api/mail").then(setMail, () => {}); }, [version, data]);
   // New email arrives while the page is open.
-  useEffect(() => { const t = setInterval(() => { if (!document.hidden) void refresh(); }, 60_000); return () => clearInterval(t); }, [refresh]);
+  useEffect(() => { const t = setInterval(() => { if (!document.hidden) void refresh(); }, 20_000); return () => clearInterval(t); }, [refresh]);
   const first = data.account?.name.split(" ")[0], hello = `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}${first ? `, ${first}` : ""}`;
   const money = dash?.saved.questioned ?? [], shown = tab === "you" ? urgent : tab === "them" ? waiting : open, late = dash?.saved.lateReplies ?? 0;
   return (
@@ -135,11 +146,12 @@ export function Dashboard({ data, status, version, onTalk, onWatch, onFiles, ref
         <aside className="grid gap-3 md:max-xl:grid-cols-3" aria-label="From Postie">
           <section className="card !bg-night text-white md:max-xl:col-span-3"><div className="flex items-center gap-3"><Bird className="w-12 shrink-0" mood={moodOf(data.cases, hour)} /><h2>Postie's note</h2></div><p className="mt-2.5 text-[0.9rem] leading-relaxed text-[#e6eae6]">{data.briefing}</p>
             <div className="mt-3.5 flex flex-wrap gap-2"><button type="button" className="btn btn-night !min-h-10 !rounded-lg !px-3 text-[0.875rem]" onClick={onTalk}><Mic size={16} />Ask</button><ReadAloud className="btn btn-night !min-h-10 !rounded-lg !px-3 text-[0.875rem]" viaDeepgram={status?.canSpeak ?? false} label="Hear it" text={`${hello}. ${data.briefing}`} /></div></section>
-          <section className="card md:max-xl:col-span-2"><h2>What matters to {WHO[data.account?.role ?? "everyday"]}</h2>
+          <Agenda data={data} />
+          <section className="card"><h2>What matters to {WHO[data.account?.role ?? "everyday"]}</h2>
             {dash?.matters.length ? <ul className="mt-1.5 divide-y divide-line">{dash.matters.map((m, i) => <li key={i}><a href={`#/case/${m.caseId}`} className="block py-2.5 hover:underline"><strong className="block font-semibold leading-snug">{m.title}</strong><span className="block text-[0.875rem] leading-snug text-soft">{m.why}</span></a></li>)}</ul>
               : <p className="mt-1.5 text-[0.9rem] text-soft">Nothing stands out yet.{data.mode === "account" && <> <a className="text-dusk underline" href="#/settings">Change what Postie looks for</a></>}</p>}</section>
           <section className="card"><div className="flex items-center justify-between gap-2"><h2>Email</h2>{mail && <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-soft"><i className={`size-2 rounded-full ${mail.link?.verified ? "bg-leaf" : "bg-[#a5ada8]"}`} />{mail.link?.verified ? "Connected" : "Not connected"}</span>}</div>
-            {mail?.link?.verified ? <dl className="mt-3 grid grid-cols-3 gap-2 text-center">{([["Read", mail.read], ["Set aside", mail.setAside], ["Waiting", mail.waiting]] as const).map(([k, n]) => <div key={k} className="flex flex-col-reverse rounded-lg bg-[#f4f5f0] py-2"><dt className="text-[0.8125rem] text-soft">{k}</dt><dd className="font-semibold tabular-nums">{n}</dd></div>)}</dl> : <p className="mt-1.5 text-[0.9rem] text-soft">Forward your mail, and Postie sorts it for you.</p>}
+            {mail?.link?.verified ? <dl className="mt-3 grid grid-cols-3 gap-2 text-center">{([["Read", mail.read], ["Set aside", mail.setAside], ["Waiting", mail.waiting]] as const).map(([k, n]) => <div key={k} className="flex flex-col-reverse rounded-lg bg-[#f4f5f0] py-2"><dt className="text-[0.8125rem] text-soft">{k}</dt><dd className="font-semibold tabular-nums">{n}</dd></div>)}</dl> : <p className="mt-1.5 text-[0.9rem] text-soft">Connect it once, and Postie sorts your mail as it arrives.</p>}
             <a href="#/connect" className="mt-2 inline-flex min-h-9 items-center text-[0.875rem] font-medium text-dusk underline underline-offset-2">{mail?.link?.verified ? "See the inbox" : "Connect email"}</a></section>
         </aside>
       </div>

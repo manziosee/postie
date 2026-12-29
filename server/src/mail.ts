@@ -6,7 +6,9 @@ import { config } from "./config.ts";
 import * as agentmail from "./connectors/agentmail.ts";
 import { ConnectorError, isConnected } from "./connectors/gateway.ts";
 import { realToday } from "./dates.ts";
+import { inviteText, readInvite } from "./calendar.ts";
 import { Refused, type PostOffice } from "./postoffice.ts";
+import type { Role } from "./types.ts";
 
 interface Link { mailbox_id: string; email: string; code: string; verified_at: number | null; reminders: number; reminded_on: string | null; gmail_code: string | null }
 interface Queued { id: string; mailbox_id: string; body: string; tries: number; subject: string }
@@ -17,11 +19,20 @@ const plain = (html: string) => html.replace(/<(style|script|head)[\s\S]*?<\/\1>
   .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*/g, "\n\n").trim();
 
 /** Words that make a bulk message worth reading anyway. Everything else sent in bulk is set aside without an AI call. */
-const WORTH_READING = /invoice|receipt|bill|payment|booking|reservation|itinerary|ticket|appointment|due|overdue|meeting|invit|failed|security|incident|review|contract|deliver/i;
+const WORTH_READING = /invoice|receipt|\bbill|payment|refund|statement|renew|expir|booking|booked|reservation|itinerary|ticket|flight|check-?in|appointment|\bdue\b|overdue|deadline|reminder|meeting|stand-?up|\bsync\b|\bcall\b|interview|calendar|invit|resched|cancel|zoom|\bmeet\b|deliver|contract/i;
+/** Each role adds its own words. They never take any away. */
+const ALSO: Record<Role, RegExp> = {
+  everyday: /school|clinic|council|insurance|\btax/i,
+  developer: /fail|broken|\bbuild|deploy|pull request|review|incident|outage|alert|security|vulnerab|\bapi key|domain|release|sprint|retro/i,
+  manager: /approv|blocked|decision|milestone|sprint|retro|roadmap|client|feedback|action (needed|required)|status/i,
+  founder: /approv|sign(ed|ature)?\b|invest|board|term sheet|legal|\btax|payroll|customer|proposal|partner|offer/i,
+};
 
 export class Mail {
   private running: Promise<number> | null = null;
   private last = 0;
+  /** True when reading stopped because the reader was busy, so whoever asked can ask again. */
+  private busy = false;
   constructor(private readonly office: PostOffice) {}
   private get db() { return this.office.db; }
 
@@ -33,7 +44,7 @@ export class Mail {
     const available = await isConnected("agentmail"), link = this.link(mailboxId);
     const address = available ? await agentmail.inbox().catch(() => null) : null;
     return {
-      available: Boolean(address), address,
+      available: Boolean(address), address, instant: Boolean(config.publicUrl),
       link: link ? { email: link.email, code: link.code, verified: Boolean(link.verified_at), reminders: Boolean(link.reminders), gmailCode: link.verified_at ? link.gmail_code : null } : null,
       ...this.office.mailCounts(mailboxId),
       items: this.db.all<Record<string, string | null>>("SELECT on_date AS date, sender, subject, status, reason, case_id AS caseId FROM mail WHERE mailbox_id = ? ORDER BY seen_at DESC LIMIT 12", mailboxId),
@@ -63,6 +74,13 @@ export class Mail {
     this.last = Date.now();
     this.running = this.collect().then(() => this.readQueue()).finally(() => { this.running = null; });
     return this.running;
+  }
+
+  /** An email has just arrived. Answers false when it should be tried again later. */
+  async arrived(): Promise<boolean> {
+    await this.running?.catch(() => 0); // that look may have begun before this email
+    await this.check(0);
+    return !this.busy;
   }
 
   private async collect() {
@@ -100,10 +118,11 @@ export class Mail {
     const people = [from, ...header("x-forwarded-for").split(/[\s,]+/), ...(m.to ?? []), ...(m.cc ?? [])].map(bare).filter((a) => a.includes("@"));
     const link = people.map((a) => this.db.get<Link>("SELECT * FROM mail_links WHERE email = ? AND verified_at IS NOT NULL", a)).find(Boolean);
     if (!link) return put(null, "ignored");
-    if (from !== link.email && (header("list-unsubscribe") || /bulk|list/i.test(header("precedence"))) && !WORTH_READING.test(subject)) return put(link.mailbox_id, "set_aside", { reason: "Sent to many people" });
+    const invite = (m.attachments ?? []).find((a) => a.size <= 500_000 && (/calendar/i.test(a.content_type ?? "") || /\.ics$/i.test(a.filename ?? "")));
+    if (from !== link.email && (header("list-unsubscribe") || /bulk|list/i.test(header("precedence"))) && !WORTH_READING.test(subject) && !ALSO[this.office.role(link.mailbox_id)].test(subject) && !invite) return put(link.mailbox_id, "set_aside", { reason: "Sent to many people" });
     const files = (m.attachments ?? []).filter((a) => a.content_disposition !== "inline" && a.size <= config.maxUploadBytes && /pdf|jpe?g|png|webp/i.test(a.content_type ?? ""));
     const text = (m.text?.trim() || plain(m.html ?? "")).slice(0, LONGEST);
-    put(link.mailbox_id, "queued", { body: JSON.stringify({ text: `From: ${m.from}\nSubject: ${subject}\nDate: ${m.timestamp.slice(0, 10)}\n\n${text}`, file: files[0] && { id: files[0].attachment_id, name: files[0].filename ?? "attachment" } }) });
+    put(link.mailbox_id, "queued", { body: JSON.stringify({ text: `From: ${m.from}\nSubject: ${subject}\nDate: ${m.timestamp.slice(0, 10)}\n\n${text}`, file: files[0] && { id: files[0].attachment_id, name: files[0].filename ?? "attachment" }, invite: invite?.attachment_id }) });
   }
 
   private readToday(mailboxId?: string) {
@@ -114,6 +133,7 @@ export class Mail {
   /** Reads what is waiting, within a daily limit for each person and for everyone. The rest waits for tomorrow. */
   async readQueue(): Promise<number> {
     let count = 0;
+    this.busy = false;
     // The website and the morning round are two programs, so each message is claimed before it is read.
     this.db.run("UPDATE mail SET status = 'queued' WHERE status = 'reading' AND seen_at < ?", Date.now() - 600_000);
     for (const m of this.db.all<Queued>("SELECT id, mailbox_id, body, tries, subject FROM mail WHERE status = 'queued' ORDER BY seen_at LIMIT 100")) {
@@ -121,7 +141,7 @@ export class Mail {
       if (this.readToday(m.mailbox_id) >= config.emailsPerPerson) continue;
       if (!this.db.run("UPDATE mail SET status = 'reading', seen_at = ? WHERE id = ? AND status = 'queued'", Date.now(), m.id).changes) continue;
       try {
-        const { text, file } = JSON.parse(m.body) as { text: string; file?: { id: string; name: string } }, externalId = `mail:${m.id}`;
+        const { text, file, invite: ics } = JSON.parse(m.body) as { text: string; file?: { id: string; name: string }; invite?: string }, externalId = `mail:${m.id}`;
         const done = (status: string, caseId: string | null, reason: string | null) =>
           this.db.run("UPDATE mail SET status = ?, case_id = ?, reason = ?, body = NULL, tries = tries + 1, seen_at = ? WHERE id = ?", status, caseId, reason, Date.now(), m.id);
         const bytes = file && (await agentmail.attachment(m.id, file.id, config.maxUploadBytes).catch(() => null)), mime = bytes && sniff(bytes);
@@ -129,7 +149,8 @@ export class Mail {
           const { caseId } = await takeIn(this.office, m.mailbox_id, [{ bytes, mime }], file.name, externalId);
           done("read", caseId, null);
         } else {
-          const result = await takeInText(this.office, m.mailbox_id, text, { externalId, skipNews: true });
+          const invite = ics ? readInvite((await agentmail.attachment(m.id, ics, 500_000)).toString("utf8")) : [];
+          const result = await takeInText(this.office, m.mailbox_id, invite.length ? `${text}\n\n${inviteText(invite)}` : text, { externalId, skipNews: true, invite });
           if (result.setAside) { done("set_aside", null, "A newsletter or notice"); continue; }
           done("read", result.caseId, null);
         }
@@ -138,6 +159,7 @@ export class Mail {
         console.error("An email could not be read:", error instanceof Error ? error.message.slice(0, 200) : error);
         if (error instanceof NotConnected || (error instanceof ConnectorError && error.status === 429)) {
           this.db.run("UPDATE mail SET status = 'queued' WHERE id = ?", m.id); // nothing wrong with the email
+          this.busy = true;
           break;
         }
         this.db.run("UPDATE mail SET tries = tries + 1, seen_at = ?, status = CASE WHEN tries >= 2 THEN 'failed' ELSE 'queued' END, body = CASE WHEN tries >= 2 THEN NULL ELSE body END, reason = CASE WHEN tries >= 2 THEN 'Postie could not read this one' END WHERE id = ?", Date.now(), m.id);
@@ -153,9 +175,10 @@ export class Mail {
     for (const link of this.db.all<Link>("SELECT * FROM mail_links WHERE reminders = 1 AND verified_at IS NOT NULL")) {
       const today = realToday(), view = this.office.overview(link.mailbox_id);
       const n = view.cases.filter((c) => c.state === "needs_you" || c.state === "overdue").length;
-      if (!n || link.reminded_on === today) continue;
+      const on = view.agenda.filter((e) => e.date === today).length;
+      if (!(n || on) || link.reminded_on === today) continue;
       this.db.run("UPDATE mail_links SET reminded_on = ? WHERE mailbox_id = ?", today, link.mailbox_id);
-      await agentmail.sendMail(link.email, `Postie: ${n === 1 ? "one thing needs" : `${n} things need`} you`, `Good morning.\n\n${view.briefing}\n\nOpen Postie to see each one. You can turn these reminders off under Connect.\n\nPostie`)
+      await agentmail.sendMail(link.email, `Postie: ${!n ? "your day" : n === 1 ? "one thing needs" : `${n} things need`} you`, `Good morning.\n\n${view.briefing}\n\nOpen Postie to see each one. You can turn these reminders off under Connect.\n\nPostie`)
         .then(() => sent++, (error: unknown) => console.error("A reminder failed:", error instanceof Error ? error.message.slice(0, 200) : error));
     }
     return sent;
