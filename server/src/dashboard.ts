@@ -33,7 +33,7 @@ export function dashboard(office: PostOffice, mailboxId: string) {
   const matters = letters.flatMap((l) => {
     const f = facts.get(l.id), c = cards.get(l.case_id);
     return f?.matters?.yes && c && c.state !== "solved" && c.state !== "scam" ? [{ caseId: c.id, title: l.title, sender: c.sender, why: f.matters.why, category: categoryOf(f) }] : [];
-  }).reverse().slice(0, 5);
+  }).reverse().filter((m, i, all) => all.findIndex((x) => x.caseId === m.caseId) === i).slice(0, 5); // the newest letter speaks for its case
 
   return {
     today, weeks, matters, saved: saved(office, mailboxId, facts),
