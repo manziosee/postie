@@ -39,5 +39,9 @@ it("keeps weekly reports together without arguing about their figures", () => {
   const report = (name: string, value: number): Extraction => ({ ...readNotice(robot, "Monitor is UP: x", "", at)!, sender: name, title: "Weekly report", category: "report", about: { name, state: "report", from: "hi@example.com" }, transcript: `Due ${value}`, amounts: [{ kind: "amount_due", label: "Overdue", value, currency: "RWF", quote: `Due ${value}` }] });
   const first = office.receive(box, report("Afterhours", 10), { source: "claude" }), second = office.receive(box, report("Afterhours week", 20), { source: "claude" });
   expect(second.caseId).toBe(first.caseId);
+  // The reader forgot to call it a report, and named it differently. The subject still gives it away.
+  const third = { ...report("Website", 30), about: { name: "", state: "none" as const, from: "hi@example.com" } }, subject = (n: number) => `Subject: Your week: ${n} visitors\n\nDue 30`;
+  office.receive(box, { ...report("Afterhours", 30), transcript: subject(17) }, { source: "claude" });
+  expect(office.receive(box, { ...third, transcript: subject(25) }, { source: "claude" }).caseId).toBe(first.caseId);
   expect(office.caseDetail(box, first.caseId)).toMatchObject({ draft: null, conflicts: [], case: { state: "noted" } });
 });

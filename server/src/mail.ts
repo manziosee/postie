@@ -21,6 +21,8 @@ const plain = (html: string) => html.replace(/<(style|script|head)[\s\S]*?<\/\1>
 
 /** Words that make a bulk message worth reading anyway. Everything else sent in bulk is set aside without an AI call. */
 const WORTH_READING = /invoice|receipt|\bbill|payment|refund|statement|renew|expir|booking|booked|reservation|itinerary|ticket|flight|check-?in|appointment|\bdue\b|overdue|deadline|reminder|meeting|stand-?up|\bsync\b|\bcall\b|interview|calendar|invit|resched|cancel|zoom|\bmeet\b|deliver|contract|application|applied|candidate|recruit|hiring|job offer|offer letter|opportunit|collaborat|freelance|weekly (summary|report)|monthly (summary|report)|your .*\b(week|month)\b|visitors|usage|allowance|quota|limit|\bis (down|up)\b|outage|incident|fail/i;
+/** Lists of adverts for jobs, not an answer about one. */
+const JOB_ADVERTS = /\bjob alerts?\b|\bnew jobs?\b|\bjobs? (for you|you may|match)/i;
 /** Each role adds its own words. They never take any away. */
 const ALSO: Record<Role, RegExp> = {
   everyday: /school|clinic|council|insurance|\btax/i,
@@ -129,6 +131,7 @@ export class Mail {
       const { caseId } = this.office.receive(link.mailbox_id, notice, { source: "claude", externalId: `mail:${m.message_id}` });
       return this.db.run("UPDATE mail SET case_id = ? WHERE id = ?", caseId, m.message_id);
     }
+    if (from !== link.email && JOB_ADVERTS.test(subject)) return put(link.mailbox_id, "set_aside", { reason: "A list of job adverts" });
     const invite = (m.attachments ?? []).find((a) => a.size <= 500_000 && (/calendar/i.test(a.content_type ?? "") || /\.ics$/i.test(a.filename ?? "")));
     if (from !== link.email && (header("list-unsubscribe") || /bulk|list/i.test(header("precedence"))) && !WORTH_READING.test(subject) && !ALSO[this.office.role(link.mailbox_id)].test(subject) && !invite) return put(link.mailbox_id, "set_aside", { reason: "Sent to many people" });
     const files = (m.attachments ?? []).filter((a) => a.content_disposition !== "inline" && a.size <= config.maxUploadBytes && /pdf|jpe?g|png|webp/i.test(a.content_type ?? ""));

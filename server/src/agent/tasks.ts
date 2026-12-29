@@ -75,6 +75,11 @@ export async function takeInText(office: PostOffice, mailboxId: string, text: st
   const extraction = { ...facts, transcript: text, events: meta.invite?.length ? meta.invite : doubtDates(text, facts.events ?? []), about: facts.about && { ...facts.about, from: meta.from } };
   // Turning up is on the agenda already. It isn't a problem that needs someone.
   if (extraction.events.length && !facts.deadlines.some((d) => d.who === "user") && JUST_GO.test(facts.next_step ?? "")) extraction.next_step = null;
+  // Something that is broken or running out always needs a look, even if the message asks for nothing.
+  if (facts.about?.state === "problem" && facts.about.name) {
+    extraction.next_step ??= `Check ${facts.about.name}`;
+    if (!facts.matters?.yes) extraction.matters = { yes: true, why: "Something you use has a problem" };
+  }
   if (meta.skipNews && facts.category === "news" && (facts.about?.state ?? "none") === "none" && !facts.scam.likely && !meta.invite?.length) return { setAside: true as const, title: facts.title };
   const result = office.receive(mailboxId, extraction, { source: "claude", externalId: meta.externalId });
   const row = office.caseRow(result.caseId), letter = office.letter(mailboxId, result.letterId);

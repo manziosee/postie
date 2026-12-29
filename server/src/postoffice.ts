@@ -3,7 +3,7 @@ import { config } from "./config.ts";
 import { addDays, clockTime, dayAndMonth, daysBetween, longDate, realToday } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { agenda, HORIZON } from "./calendar.ts";
-import { briefing, caseState, draftDispute, draftFollowUp, findMismatch, matchCase, sameService, type Match, money, verify } from "./logic.ts";
+import { briefing, caseState, draftDispute, draftFollowUp, findMismatch, isAutomatic, matchCase, sameService, type Match, money, verify } from "./logic.ts";
 import { depositRequest, samples, trayLabels, type SampleId } from "./samples.ts";
 import type { CaseRow, ConflictRow, DraftRow, Extraction, Facts, LetterRow, Mode, Role, RoundKind, RoundRow } from "./types.ts";
 
@@ -118,7 +118,7 @@ export class PostOffice {
     const facts = verify(extraction);
     const cases = this.db.all<CaseRow>("SELECT * FROM cases WHERE mailbox_id = ?", mailboxId);
     const invited = facts.scam.likely ? undefined : this.caseOfInvite(mailboxId, facts);
-    const automatic = facts.about && facts.about.state !== "none" && facts.about.from, service = automatic && !facts.scam.likely ? this.caseOfService(mailboxId, facts) : undefined;
+    const automatic = isAutomatic(facts), service = automatic && !facts.scam.likely ? this.caseOfService(mailboxId, facts) : undefined;
     const match: Match = service ? { type: "same", id: service } : automatic && !invited ? { type: "new" } : facts.scam.likely ? ({ type: "new" } as const) : invited ? ({ type: "same", id: invited } as const) : matchCase(facts, cases);
     const caseId = match.type === "same" ? match.id : randomUUID();
     if (match.type !== "same") {
@@ -150,7 +150,7 @@ export class PostOffice {
   /** "It's up again" belongs with "it's down", and each weekly report with the last one. */
   private caseOfService(mailboxId: string, facts: Facts) {
     return this.db.all<{ facts: string; case_id: string }>("SELECT l.facts, l.case_id FROM letters l JOIN cases k ON k.id = l.case_id WHERE l.mailbox_id = ? AND k.is_scam = 0 AND l.facts LIKE '%\"about\"%' ORDER BY l.seq DESC LIMIT 500", mailboxId)
-      .find((l) => sameService((JSON.parse(l.facts) as Facts).about, facts.about))?.case_id;
+      .find((l) => sameService(JSON.parse(l.facts) as Facts, facts))?.case_id;
   }
 
   /** Updates the case from a letter that has just joined it. */
@@ -168,8 +168,8 @@ export class PostOffice {
       .all<LetterRow>("SELECT * FROM letters WHERE case_id = ? AND direction = 'in' AND id <> ? ORDER BY letter_date DESC, seq DESC", caseId, letterId)
       .find((l) => l.facts);
     if (!previous?.facts) return;
-    if (facts.about && facts.about.state !== "none" && facts.about.from) {
-      if (facts.about.state === "ok") {
+    if (isAutomatic(facts)) {
+      if (facts.about?.state === "ok") {
         this.db.run("UPDATE cases SET solved_at = ? WHERE id = ?", today, caseId);
         this.log(current.mailbox_id, caseId, today, `${facts.about.name} is working again.`);
       }

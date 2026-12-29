@@ -63,12 +63,20 @@ export function matchCase(letter: Pick<Extraction, "sender" | "reference">, case
   return open.length === 1 && open[0] ? { type: "ask", id: open[0].id } : { type: "new" };
 }
 
+type Message = Pick<Extraction, "about" | "category" | "transcript">;
+const isReport = (m: Message) => m.about?.state === "report" || (m.category === "report" && m.about?.state === "none");
+/** An automatic message about a service, or regular figures. Its sender's address is known. */
+export const isAutomatic = (m: Message) => Boolean(m.about?.from) && (m.about?.state !== "none" || isReport(m));
+/** "Your week: 17 visitors" and "Your week: 25 visitors" are the same subject. */
+const subjectOf = (m: Message) => key((/^Subject: (.*)$/m.exec(m.transcript)?.[1] ?? "").replace(/\d+/g, ""));
+
 /** True when two automatic messages are about the same thing, from the same address. */
-export function sameService(a: Extraction["about"], b: Extraction["about"]): boolean {
-  if (!a || !b || a.state === "none" || b.state === "none" || !a.from || a.from !== b.from) return false;
-  const [x, y] = [key(a.name), key(b.name)];
-  if (!x || !y || (a.state === "report") !== (b.state === "report")) return false;
-  return x === y || (a.state === "report" && (x.includes(y) || y.includes(x))); // a report's name may be written a little differently each week
+export function sameService(a: Message, b: Message): boolean {
+  if (!isAutomatic(a) || !isAutomatic(b) || a.about!.from !== b.about!.from || isReport(a) !== isReport(b)) return false;
+  const [x, y] = [key(a.about!.name), key(b.about!.name)];
+  if (!isReport(a)) return Boolean(x) && x === y;
+  // The reader may name a report a little differently each week.
+  return Boolean(x && y && (x.includes(y) || y.includes(x))) || (Boolean(subjectOf(a)) && subjectOf(a) === subjectOf(b));
 }
 
 export const money = (amount: Pick<Amount, "value" | "currency">) => {

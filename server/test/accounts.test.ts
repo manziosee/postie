@@ -173,9 +173,14 @@ it("files outages at once, and keeps a report that looks like a newsletter", asy
   mail.sort(message({ ...sent, from: "GitHub <notifications@github.com>", subject: "[ada/shop] Run failed: CI - main (1a2b3c4)" }));
   expect(office.mailCounts(box)).toEqual({ read: 2, setAside: 0, waiting: 0 });
   expect(office.overview(box).cases.map((c) => c.state)).toEqual(["needs_you", "needs_you"]);
+  mail.sort(message({ ...sent, from: "Jobs <hi@example.net>", subject: "30 new jobs for you this week" }));
+  expect(office.mailCounts(box).setAside).toBe(1);
   mail.sort(message({ ...sent, from: "Afterhours <hi@example.org>", subject: "📊 Your Afterhours week: 17 visitors" }));
   reply = facts({ category: "news", about: { name: "Afterhours", state: "report" } });
   vi.stubGlobal("fetch", async () => Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(reply) } }] }));
   await mail.readQueue();
-  expect(office.mailCounts(box)).toEqual({ read: 3, setAside: 0, waiting: 0 });
+  expect(office.mailCounts(box)).toEqual({ read: 3, setAside: 1, waiting: 0 });
+  reply = facts({ category: "work", next_step: null, deadlines: [], amounts: [], reference: null, about: { name: "Birch-System", state: "problem" } });
+  await takeInText(office, box, "You've used 80%", { from: "alerts@example.org" });
+  expect(office.overview(box).cases.find((c) => c.action === "Check Birch-System")!.state).toBe("needs_you");
 });
