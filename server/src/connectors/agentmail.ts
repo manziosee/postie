@@ -1,4 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { config } from "../config.ts";
 import { call, connection } from "./gateway.ts";
 
@@ -8,10 +10,10 @@ export interface Message {
   headers?: Record<string, string>; attachments?: { attachment_id: string; size: number; filename?: string; content_type?: string; content_disposition?: string }[];
 }
 
-async function request<T>(path: string, body?: unknown, method = "POST"): Promise<T> {
+async function request<T>(at: string, body?: unknown): Promise<T> {
   const { baseUrl } = await connection("agentmail");
-  const init = body ? { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {};
-  return (await (await call("agentmail", `${baseUrl?.endsWith("/v0") ? "" : "/v0"}${path}`, init, 20_000)).json()) as T;
+  const init = body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {};
+  return (await (await call("agentmail", `${baseUrl?.endsWith("/v0") ? "" : "/v0"}${at}`, init, 20_000)).json()) as T;
 }
 
 let address: string | null = null;
@@ -43,18 +45,26 @@ export async function attachment(messageId: string, id: string, most: number): P
 
 export const sendMail = async (to: string, subject: string, text: string) => request(`${await messages()}/send`, { to: [to], subject, text });
 
-interface Hook { webhook_id: string; url: string; enabled: boolean; secret: string }
-let secret: string | null = null;
-/** Asks AgentMail to call this Postie whenever an email arrives. The signing secret stays in memory only. */
+interface Hook { url: string; inbox: string; secret: string }
+const hookFile = () => path.join(config.dataDir, "agentmail-hook.json");
+let hook: Hook | null = null;
+/**
+ * Asks AgentMail, once, to call this Postie whenever an email arrives. Fly.io's connector lets a Sprite create
+ * this but not look it up again, so the signing secret is kept beside the letters, readable only by Postie.
+ * It proves that a call is genuine. It can't read or send any mail.
+ */
 export async function listen(publicUrl: string): Promise<string> {
-  const url = `${publicUrl}/webhook/agentmail`, path = `/inboxes/${encodeURIComponent(await inbox())}/webhooks`;
-  const { webhooks = [] } = await request<{ webhooks?: Hook[] }>(path);
-  let hook = webhooks.find((w) => w.url === url);
-  if (!hook) hook = await request<Hook>(path, { url, event_types: ["message.received"] });
-  else if (!hook.enabled) await request(`${path}/${encodeURIComponent(hook.webhook_id)}`, { enabled: true }, "PATCH"); // switched off after days of failures
-  if (!hook.secret) hook = await request<Hook>(`${path}/${encodeURIComponent(hook.webhook_id)}`);
-  return (secret = hook.secret);
+  const url = `${publicUrl}/webhook/agentmail`, box = await inbox();
+  const kept = hook ?? (await fs.readFile(hookFile(), "utf8").then((t) => JSON.parse(t) as Hook, () => null));
+  if (kept?.url === url && kept.inbox === box) return (hook = kept).secret;
+  const { secret } = await request<{ secret: string }>(`/inboxes/${encodeURIComponent(box)}/webhooks`, { url, event_types: ["message.received"] });
+  hook = { url, inbox: box, secret };
+  await fs.writeFile(hookFile(), JSON.stringify(hook), { mode: 0o600 });
+  return secret;
 }
+let asking: Promise<string> | null = null;
+/** One request at a time, so two calls together can't set it up twice. */
+export const hookSecret = () => (config.publicUrl ? (asking ??= listen(config.publicUrl).finally(() => { asking = null; })) : Promise.resolve(null));
 
 /** True only for a message AgentMail signed in the last five minutes. */
 export function signed(body: string, header: (name: string) => string | undefined, key: string, now = Date.now()): boolean {
@@ -63,4 +73,3 @@ export function signed(body: string, header: (name: string) => string | undefine
   const right = createHmac("sha256", Buffer.from(key.replace(/^whsec_/, ""), "base64")).update(`${id}.${at}.${body}`).digest();
   return given.split(" ").some((s) => { const [v, sum = ""] = s.split(","), mine = Buffer.from(sum, "base64"); return v === "v1" && mine.length === right.length && timingSafeEqual(mine, right); });
 }
-export const secretFor = async () => secret ?? (config.publicUrl ? listen(config.publicUrl) : null);

@@ -112,7 +112,7 @@ export function createApp(office: PostOffice) {
 
   // AgentMail calls this the moment an email arrives. The call only says "look now": the email itself is fetched through the connector.
   app.post("/webhook/agentmail", bodyLimit({ maxSize: 2_000_000 }), async (c) => {
-    const raw = await c.req.text(), key = await agentmail.secretFor().catch(() => null);
+    const raw = await c.req.text(), key = await agentmail.hookSecret().catch(() => null);
     if (!key) return c.body(null, 503);
     if (!agentmail.signed(raw, (n) => c.req.header(n), key)) return c.body(null, 401);
     // Answered within AgentMail's 15 seconds. While a reply is awaited, the Sprite stays awake.
