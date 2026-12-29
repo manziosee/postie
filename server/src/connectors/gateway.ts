@@ -22,36 +22,53 @@ interface FindResult {
 
 const cache = new Map<Provider, { at: number; value: Connection }>();
 const TTL = 60_000;
+const RETRY = 3_000, STALE = 600_000;
 
 /**
  * Asks the Sprite which connector serves a provider. The answer is a gateway URL.
  * No key is returned, because the gateway adds the credential after the request leaves the Sprite.
  */
+const asking = new Map<Provider, Promise<Connection>>();
+
+function refresh(provider: Provider): Promise<Connection> {
+  const now = asking.get(provider);
+  if (now) return now;
+  const before = cache.get(provider)?.value;
+  const asked = lookUp(provider).then(({ value, sure }) => {
+    // A lookup that failed says nothing about the connector, so an earlier good answer stands and we ask again soon.
+    const kept = !sure && before?.status === "connected" ? before : value;
+    cache.set(provider, { at: sure ? Date.now() : Date.now() - TTL + RETRY, value: kept });
+    return kept;
+  }).finally(() => asking.delete(provider));
+  asking.set(provider, asked);
+  return asked;
+}
+
+/** A connected service is answered from memory at once, and looked up again in the background. */
 export async function connection(provider: Provider): Promise<Connection> {
   const hit = cache.get(provider);
   if (hit && Date.now() - hit.at < TTL) return hit.value;
-  const value = await lookUp(provider);
-  cache.set(provider, { at: Date.now(), value });
-  return value;
+  const fresh = refresh(provider);
+  return hit?.value.status === "connected" && Date.now() - hit.at < STALE ? hit.value : fresh;
 }
 
-async function lookUp(provider: Provider): Promise<Connection> {
+async function lookUp(provider: Provider): Promise<{ value: Connection; sure: boolean }> {
   const override = process.env[`${provider.toUpperCase()}_GATEWAY_URL`];
   const base = { provider, nextStep: null, usage: null };
-  if (override) return { ...base, status: "connected", baseUrl: trim(override) };
+  if (override) return { value: { ...base, status: "connected", baseUrl: trim(override) }, sure: true };
   let stdout: string;
   try {
-    ({ stdout } = await run("sprite-env", ["connectors", "find", provider], { timeout: 10_000 }));
+    ({ stdout } = await run("sprite-env", ["connectors", "find", provider], { timeout: 20_000 }));
   } catch (error) {
     const missing = (error as NodeJS.ErrnoException).code === "ENOENT";
     const direct = DIRECT[provider];
-    if (missing && direct && process.env[direct.key]) return { ...base, status: "connected", baseUrl: direct.url };
-    return { ...base, status: missing ? "not_on_sprite" : "none", baseUrl: null };
+    if (missing && direct && process.env[direct.key]) return { value: { ...base, status: "connected", baseUrl: direct.url }, sure: true };
+    return { value: { ...base, status: missing ? "not_on_sprite" : "none", baseUrl: null }, sure: missing };
   }
   try {
-    return readFindResult(provider, JSON.parse(stdout) as FindResult);
+    return { value: readFindResult(provider, JSON.parse(stdout) as FindResult), sure: true };
   } catch {
-    return { ...base, status: "none", baseUrl: null };
+    return { value: { ...base, status: "none", baseUrl: null }, sure: false };
   }
 }
 

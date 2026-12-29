@@ -1,5 +1,5 @@
 import { FastForward, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { count, get, niceDate, send, upload, type Detail, type Overview, type Status } from "./api.ts";
 import { Opening, type Opened } from "./components/Opening.tsx";
 import { Footer } from "./components/Footer.tsx";
@@ -57,6 +57,10 @@ export function App() {
   const recheck = useCallback(() => get<Status>("/api/status").then(setStatus, () => {}), []);
   // One after the other: the first request creates the demo mailbox and its cookie.
   useEffect(() => { void refresh().then(recheck); }, [refresh, recheck]);
+
+  // Just after the Sprite wakes, a service may not have answered yet. Ask a few more times before believing it is off.
+  const tries = useRef(0);
+  useEffect(() => { if (!status || (status.canRead && status.canSpeak) || tries.current > 3) return; const t = setTimeout(() => { tries.current++; void recheck(); }, 5000); return () => clearTimeout(t); }, [status, recheck]);
 
   const open = (sender: string, receive: () => Promise<{ caseId: string; letterId: string }>) =>
     setEnvelope({ sender, load: async () => {
