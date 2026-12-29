@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="docs/video/postie-demo.mp4"><img src="docs/video/preview.gif" width="860" alt="Scenes from the Postie video. Select to open the full video with sound" /></a><br />
-  <sub>Select the picture to open the full video, 8 minutes 37 seconds, with voice and captions (MP4).</sub>
+  <sub>Select the picture to open the full video, 8 minutes 37 seconds, with voice and captions (MP4). In a hurry? <a href="docs/video/postie-short.mp4">Watch the one-minute version</a>.</sub>
 </p>
 
 <details>
