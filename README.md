@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="docs/video/postie-demo.mp4"><img src="docs/video/preview.gif" width="860" alt="Scenes from the Postie video. Select to open the full video with sound" /></a><br />
-  <sub>Select the picture to open the full video, 11 minutes 17 seconds, with voice and captions (MP4). In a hurry? <a href="docs/video/postie-short.mp4">Watch the short version, 82 seconds</a>.</sub>
+  <sub>Select the picture to open the full video, 11 minutes 22 seconds, with voice and captions (MP4). In a hurry? <a href="docs/video/postie-short.mp4">Watch the short version, 82 seconds</a>.</sub>
 </p>
 
 <details>
@@ -38,21 +38,21 @@
 | 3:58 | "Real or scam?", the one-minute game |
 | 4:32 | Adding your own letter |
 | 5:03 | Watch Postie work: one morning round, step by step |
-| 5:22 | Awake or asleep: the alarm nobody has to press |
-| 5:39 | Talk to Postie: a spoken question, a spoken answer |
-| 6:03 | Ask Postie in writing |
-| 6:15 | Ten emails become jobs, services and money boards, and a clash is spotted |
-| 6:44 | Answer an interview in one tap |
-| 6:58 | Dates, all your letters and the Sunday letter |
-| 7:16 | Postie Radio |
-| 7:52 | The ugly sweater |
-| 8:08 | Postie's terrible carol |
-| 8:39 | Search, the bell, sharing a case and the proof folder |
-| 9:00 | Your own account, and emails that arrive by themselves |
-| 9:59 | The dashboard and settings |
-| 10:19 | On a phone |
-| 10:30 | How it stays safe |
-| 10:49 | The services behind it |
+| 5:22 | Nobody pressed a button: Fly.io's own record of a real morning |
+| 5:43 | Talk to Postie: a spoken question, a spoken answer |
+| 6:08 | Ask Postie in writing |
+| 6:20 | Ten emails become jobs, services and money boards, and a clash is spotted |
+| 6:48 | Answer an interview in one tap |
+| 7:02 | Dates, all your letters and the Sunday letter |
+| 7:21 | Postie Radio |
+| 7:56 | The ugly sweater |
+| 8:13 | Postie's terrible carol |
+| 8:43 | Search, the bell, sharing a case and the proof folder |
+| 9:05 | Your own account, and emails that arrive by themselves |
+| 10:04 | The dashboard and settings |
+| 10:23 | On a phone |
+| 10:34 | How it stays safe |
+| 10:53 | The services behind it |
 
 </details>
 

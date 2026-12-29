@@ -32,7 +32,7 @@ Submit once, before midnight PST on Friday, January 1. Aim for December 31.
 
 ## Full video
 
-[docs/video/postie-demo.mp4](video/postie-demo.mp4) shows every feature, with voice and captions (11 minutes 17 seconds). Link to it in the entry, or upload it to YouTube and use that link.
+[docs/video/postie-demo.mp4](video/postie-demo.mp4) shows every feature, with voice and captions (11 minutes 22 seconds). Link to it in the entry, or upload it to YouTube and use that link.
 
 ## Short version for social posts
 
