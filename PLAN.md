@@ -118,7 +118,7 @@ TypeScript for both frontend and backend.
 | Pinecone | Yes | Yes | Yes, live test passed Dec 25 |
 | Box | Yes | Not possible | Yes, live test passed Dec 25 |
 | Gemini | Yes | Yes | Yes, live test passed Dec 25 |
-| Groq (Custom API) | Yes | Yes | Not yet: add it in the dashboard |
+| Groq (Custom API) | Yes | Yes | Yes, a visitor's photo and PDF were read on the live site Dec 29 |
 
 `npm run connectors:test` on the Sprite proves each one. The public demo keeps Box and Pinecone off so visitors' letters aren't copied, so film those two in personal mode.
 

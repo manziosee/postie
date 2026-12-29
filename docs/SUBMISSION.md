@@ -5,11 +5,11 @@ Submit once, before midnight PST on Friday, January 1. Aim for December 31.
 ## Links
 
 - Code: https://github.com/manziosee/postie (must be public)
-- Demo: https://postie-demo-bq36i.sprites.app
+- Demo: https://postie-demo-bq36i.sprites.app (judges can add their own letter, or choose **Try a practice letter**)
 
 ## Short description
 
-> Postie is a personal agent for confusing mail. It explains a letter in plain words, opens a case, and stays on it until it's solved: it wakes on its own each morning, notices when nobody replied or when two letters disagree, and has your next letter ready. It lives on a Fly Sprite and uses the Gemini, Box, Deepgram and Pinecone connectors, so when a scam letter orders it to print its API keys, it has none to give.
+> Postie is a personal agent for confusing mail. It explains a letter in plain words, opens a case, and stays on it until it's solved: it wakes on its own each morning, notices when nobody replied or when two letters disagree, and has your next letter ready. It lives on a Fly Sprite and uses the Gemini, Groq, Box, Deepgram and Pinecone connectors, so when a scam letter orders it to print its API keys, it has none to give.
 
 ## Post (LinkedIn or Bluesky; tag @flydotio)
 
@@ -19,7 +19,7 @@ Submit once, before midnight PST on Friday, January 1. Aim for December 31.
 >
 > One sample letter even tries to steal its API keys. There are none on the machine: Sprites connectors hold them.
 >
-> Built on a @flydotio Sprite with Gemini, Box, Deepgram and Pinecone for #Hackmas.
+> Built on a @flydotio Sprite with Gemini, Groq, Box, Deepgram and Pinecone for #Hackmas.
 > https://postie-demo-bq36i.sprites.app
 
 ## Post for X (under 280 characters)
