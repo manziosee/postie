@@ -112,6 +112,11 @@ it("sums up the morning in words", () => {
   expect(office.overview(box).briefing).toContain("Two letters from Riverbend Clinic don't match");
 });
 
+it("doesn't say the date twice when the step already has it", () => {
+  office.receive(box, { ...samples.permit("2026-12-28"), sender: "Harbour Council", reference: "H-1", next_step: "Pay $212.40 by 6 January 2027." }, { source: "claude" });
+  expect(office.overview(box).briefing).toContain("Harbour Council: pay $212.40 by 6 January 2027. ");
+});
+
 it("has every sample explanation in every language", () => {
   for (const sample of Object.values(samples)) {
     const { explanation, next_step } = sample("2026-12-28");

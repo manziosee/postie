@@ -86,7 +86,7 @@ async function firstFreeGemini(body: string): Promise<Response> {
   for (const [i, model] of models.entries()) {
     const last = i === models.length - 1;
     try {
-      return await call("gemini", `/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json" }, body }, 30_000, undefined, last ? undefined : []);
+      return await call("gemini", `/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json" }, body }, last ? 40_000 : 20_000, undefined, last ? undefined : []);
     } catch (error) {
       const busy = error instanceof ConnectorError ? [404, 429, 502, 503, 504].includes(error.status) : error instanceof Error && error.name === "TimeoutError";
       if (last || !busy) throw error;

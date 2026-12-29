@@ -130,7 +130,11 @@ export function briefing(cards: Card[], unopened: number, today: string): string
     else if (c.mismatch && c.hasDraft) lines.push(`Two letters from ${c.sender} don't match, so I wrote a letter asking why.`);
     else if (c.hasDraft) lines.push(`A letter to ${c.sender} is ready for you to check.`);
     else if (c.respondBy && daysBetween(today, c.respondBy) < 0) lines.push(`The date for "${c.title}" has passed. It's still worth contacting ${c.sender} today.`);
-    else if (c.action) lines.push(`${c.sender}: ${c.action.charAt(0).toLowerCase()}${c.action.slice(1)}${c.respondBy ? `, by ${dayAndMonth(c.respondBy)}` : ""}.`);
+    else if (c.action) {
+      const step = c.action.replace(/[.\s]+$/, "");
+      const by = c.respondBy && !step.includes(dayAndMonth(c.respondBy)) ? `, by ${dayAndMonth(c.respondBy)}` : ""; // the step may already say when
+      lines.push(`${c.sender}: ${step.charAt(0).toLowerCase()}${step.slice(1)}${by}.`);
+    }
   }
   if (unopened) lines.push(`${capital(inWords(unopened))} new ${unopened === 1 ? "letter is" : "letters are"} on the counter.`);
   return lines.join(" ");
