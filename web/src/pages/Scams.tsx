@@ -23,6 +23,7 @@ export function Game() {
   const [round, setRound] = useState(0), [said, setSaid] = useState<boolean[]>([]), [shared, setShared] = useState<string | null>(null), next = useRef<HTMLButtonElement>(null);
   const over = round >= ROUNDS.length, r = ROUNDS[Math.min(round, ROUNDS.length - 1)]!, told = said.length > round, right = said.filter((x, i) => x === ROUNDS[i]!.scam).length;
   useEffect(() => { if (told) next.current?.focus({ preventScroll: true }); }, [told]);
+  useEffect(() => { if (round) window.scrollTo({ top: 0, behavior: "instant" }); }, [round]);
   const share = async () => {
     const text = `I got ${right} of ${ROUNDS.length} in Postie's “Real or scam?”. Can you do better?`, url = `${location.origin}/#/game`;
     try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); setShared("Copied. Paste it anywhere."); } }
