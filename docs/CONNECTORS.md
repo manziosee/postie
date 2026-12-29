@@ -1,6 +1,6 @@
 # Connector setup
 
-Postie reaches Gemini, Groq, Box, Deepgram and Pinecone through [Sprites connectors](https://docs.fly.io/sprites/concepts/connectors). Fly.io stores each credential and adds it to requests after they leave the Sprite. **No partner key goes in this repository, in `.env`, or on the Sprite.**
+Postie reaches Groq, Box, Deepgram and Pinecone (and, if you choose, Gemini or Claude) through [Sprites connectors](https://docs.fly.io/sprites/concepts/connectors). Fly.io stores each credential and adds it to requests after they leave the Sprite. **No partner key goes in this repository, in `.env`, or on the Sprite.**
 
 ## 1. Add the connectors
 
@@ -8,8 +8,8 @@ In the Fly.io dashboard, choose your organization, then **Sprites → Connectors
 
 | Connector | What you need | Notes |
 |---|---|---|
-| Google Gemini | A free API key from [Google AI Studio](https://aistudio.google.com/apikey) | On the free plan, Google may use what you send to improve its products, and staff may read it. Send invented letters only. |
-| Custom API, for Groq (public demo) | A free key from [console.groq.com/keys](https://console.groq.com/keys). Name it `Groq`, base URL `https://api.groq.com/openai/v1`, key in the `Authorization` header with the prefix `Bearer` | Reads the letters visitors add. Groq [doesn't keep them by default](https://console.groq.com/docs/your-data) and doesn't train on them, but may log requests for up to 30 days to fix faults or look into abuse. |
+| Google Gemini (optional) | A free API key from [Google AI Studio](https://aistudio.google.com/apikey) | On the free plan, Google may use what you send to improve its products, and staff may read it. Send invented letters only. |
+| Custom API, for Groq | A free key from [console.groq.com/keys](https://console.groq.com/keys). Name it `Groq`, base URL `https://api.groq.com/openai/v1`, key in the `Authorization` header with the prefix `Bearer` | Reads letters in both modes. Groq [doesn't keep them by default](https://console.groq.com/docs/your-data) and doesn't train on them, but may log requests for up to 30 days to fix faults or look into abuse. |
 | Anthropic (optional, paid) | An API key from the Claude Console. Used instead of Gemini when connected | Set a low spending limit first. Only the Messages API and model list are forwarded. |
 | Box | Sign in with Box and approve | Grants read and write to your whole Box account. A separate Box account for Postie is safer. |
 | Deepgram | An API key | Saving the key runs a short billed test transcription. |
@@ -61,8 +61,8 @@ Not yet run against a live account:
 
 | | Demo mode | Personal mode |
 |---|---|---|
-| Gemini | Off. Its free terms rule out visitors in Europe, and Google staff may read what is sent. With a paid plan and no Groq, deploy with `POSTIE_VISITOR_AI=on` | Yes, invented letters only on the free plan |
-| Groq | Reads visitors' uploads after they accept a notice: up to 3 pages, 5 letters each, 40 letters a day in all | Only if Gemini isn't connected |
+| Gemini | Off. Its free terms rule out visitors in Europe, and Google staff may read what is sent. With a paid plan and no Groq, deploy with `POSTIE_VISITOR_AI=on` | Only with `POSTIE_READER=gemini`. Invented letters only on the free plan |
+| Groq | Reads visitors' uploads after they accept a notice: up to 3 pages, 5 letters each, 40 letters a day in all | Yes, up to 6 photos or a PDF. The deploy script sets `POSTIE_READER=groq`, so nothing else is tried if Groq can't be reached |
 | Claude | Reads visitors' uploads, within a daily limit | Yes |
 | Deepgram | Yes, within a daily limit | Yes |
 | Box | Off, so visitors' letters are not copied | Inbox and archive |

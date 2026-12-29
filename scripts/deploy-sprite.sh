@@ -5,7 +5,8 @@
 #   scripts/deploy-sprite.sh personal  private URL, your own mailbox, Box and Pinecone on
 #
 # Optional: SPRITE=name  ORG=fly-org  TIMEZONE=Africa/Kigali
-#           POSTIE_VISITOR_AI=on  visitors may add letters; only with a paid Gemini plan
+#           POSTIE_VISITOR_AI=on  visitors may add letters with Gemini; only on its paid plan
+#           POSTIE_READER=groq|gemini|claude  the only service that reads letters (personal: groq)
 # Uses your `fly auth login`, or SPRITE_TOKEN when it is set (as in GitHub Actions).
 #
 # The new version is built beside the running one, then swapped in. If it does not
@@ -15,7 +16,7 @@ set -euo pipefail
 command -v fly >/dev/null || fly() { flyctl "$@"; } # GitHub Actions installs only flyctl
 
 MODE="${1:-}"
-[[ "$MODE" == demo || "$MODE" == personal ]] || { sed -n '2,9p' "$0"; exit 1; }
+[[ "$MODE" == demo || "$MODE" == personal ]] || { sed -n '2,10p' "$0"; exit 1; }
 SPRITE="${SPRITE:-postie-$MODE}"
 TIMEZONE="${TIMEZONE:-Africa/Kigali}"
 HOME_DIR="${SPRITE_HOME:-/home/sprite}"
@@ -24,6 +25,7 @@ DATA="$HOME_DIR/postie-data" # outside the code, so a deploy never touches the l
 PORT="${APP_PORT:-8080}"
 org=(); [[ -n "${ORG:-}" && -z "${SPRITE_TOKEN:-}" ]] && org=(-o "$ORG") # a token already names its organization
 settings=("POSTIE_MODE=$MODE" "POSTIE_DATA_DIR=$DATA" "TZ=$TIMEZONE") # TZ decides when "today" begins
+[[ "$MODE" == demo && -z "${POSTIE_READER:-}" ]] || settings+=("POSTIE_READER=${POSTIE_READER:-groq}")
 [[ -n "${POSTIE_VISITOR_AI:-}" ]] && settings+=("POSTIE_VISITOR_AI=$POSTIE_VISITOR_AI")
 service_env=(-e "PORT=$PORT"); for s in "${settings[@]}"; do service_env+=(-e "$s"); done
 

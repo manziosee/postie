@@ -30,6 +30,8 @@ export const config = {
   model: env.POSTIE_MODEL ?? "claude-sonnet-5-6",
   /** Tried in this order. Each has its own free allowance, so a busy one is not the end. */
   geminiModels: (env.GEMINI_MODEL ?? "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3-flash-preview").split(",").map((m) => m.trim()).filter(Boolean),
+  /** When set, only this service reads letters. If it can't be reached, reading fails instead of going to another one. */
+  reader: (["claude", "gemini", "groq"] as const).find((r) => r === env.POSTIE_READER),
   /** Groq reads visitors' letters. It is free, does not train on them and by default keeps no copy. The first model sees photos, the others only text. */
   groqVision: env.GROQ_VISION_MODEL ?? "qwen/qwen3.8-27b",
   groqText: env.GROQ_TEXT_MODEL ?? "openai/gpt-oss-120b",

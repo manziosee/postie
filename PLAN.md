@@ -64,7 +64,7 @@ TypeScript for both frontend and backend.
 |---|---|
 | Node.js + Hono | Web server and API |
 | SQLite | Cases, letters, dates and drafts, saved on the Sprite's disk |
-| Google Gemini 3.5 Flash-Lite, free plan (Claude if connected) | Reading letter photos and PDFs, comparing letters, drafting replies |
+| Groq, free plan: qwen3.8-27b copies the photo, gpt-oss-120b understands it (Gemini or Claude can be chosen instead) | Reading letter photos and PDFs, comparing letters, drafting replies |
 | Zod | Checking the structure of the AI's answers before saving them |
 | Plain TypeScript code | Deadlines and overdue checks |
 | OpenAPI + Swagger UI | API docs at `/api/docs` |
@@ -73,9 +73,9 @@ TypeScript for both frontend and backend.
 
 **For building:** GitHub and GitHub Actions (code, checks, deploys), Claude Code (writing it), Vitest (tests), a phone or screen recorder (demo).
 
-**Why Gemini:** Claude's API needs a paid account. Gemini's free plan reads photos and PDFs, works in Rwanda, and has a Sprites connector. Its free terms matter: Google may use what is sent, staff may read it, and it may not be offered to users in Europe. So the public demo keeps visitors' letters away from it, and we use invented letters only.
+**Why Gemini at first:** Claude's API needs a paid account. Gemini's free plan reads photos and PDFs, works in Rwanda, and has a Sprites connector. Its free terms matter: Google may use what is sent, staff may read it, and it may not be offered to users in Europe. So the public demo keeps visitors' letters away from it, and we use invented letters only.
 
-**Why Groq for visitors:** it is free, its terms allow serving an app's users, it doesn't train on what is sent and by default keeps no copy. Its photo model judged letters badly on its own, so it only copies the words and gpt-oss-120b works out the facts.
+**Why Groq, in both versions since Dec 29:** it is free, its terms allow serving an app's users, it doesn't train on what is sent and by default keeps no copy. Its photo model judged letters badly on its own, so it only copies the words and gpt-oss-120b works out the facts.
 
 ## Everything we are building
 

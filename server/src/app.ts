@@ -75,7 +75,7 @@ export function createApp(office: PostOffice) {
   app.onError((error, c) => {
     if (error instanceof NotFound) return c.json({ error: "Not found." }, 404);
     if (error instanceof Refused) return c.json({ error: error.message }, 400);
-    if (error instanceof NotConnected) return c.json({ error: "Postie can only read the sample letters here." }, 503);
+    if (error instanceof NotConnected) return c.json({ error: config.mode === "demo" ? "Postie can only read the sample letters here." : "Postie can't reach the service that reads letters. Your letter was not sent anywhere." }, 503);
     if (error instanceof ConnectorError && error.status === 413) return c.json({ error: "That letter is too long for Postie. Try fewer pages." }, 400);
     if (error instanceof ConnectorError && error.status === 429 && error.retryAfter > 120) {
       console.error(error.message);

@@ -88,7 +88,7 @@ export function Home({ data, status, onSample, onFiles, onDelete }: { data: Over
               <input ref={picker} type="file" multiple className="sr-only" tabIndex={-1} aria-label="Choose a letter" accept="application/pdf,image/jpeg,image/png,image/webp"
                 onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; void take(files); }} />
               <p className="max-w-[34ch] text-soft">
-                {!canRead ? "This demo opens sample letters only, so nobody's private mail is sent to an AI service." : data.mode === "demo" ? `Choose or drop a PDF, or photos of up to ${most} pages. Up to 5 letters each.` : "Choose or drop a PDF, or photos of each page."}
+                {!canRead && data.mode === "personal" ? "Postie can't reach the service that reads letters. Look at Connections, then try again." : !canRead ? "This demo opens sample letters only, so nobody's private mail is sent to an AI service." : data.mode === "demo" ? `Choose or drop a PDF, or photos of up to ${most} pages. Up to 5 letters each.` : "Choose or drop a PDF, or photos of each page."}
               </p>
               {canRead && data.mode === "demo" && data.ownLetters > 0 && (deleting
                 ? <div className="grid gap-3 rounded-2xl bg-ice p-4"><p className="font-medium">Delete every letter you added? This also starts the demo again.</p><div className="flex flex-wrap gap-2"><button type="button" autoFocus className="btn btn-dark" onClick={() => { setDeleting(false); onDelete(); }}>Yes, delete</button><button type="button" className="btn btn-line" onClick={() => setDeleting(false)}>Keep them</button></div></div>

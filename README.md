@@ -61,8 +61,8 @@ Postie is built so that this has nothing to work with:
 | | Tool | What it does here |
 |:-:|---|---|
 | <img src="web/public/logos/flydotio.svg" width="26" alt="" /> | [Fly.io Sprites](https://fly.io/sprites) | Runs the app, keeps the cases on disk, sleeps when idle and wakes for the morning round |
-| <img src="web/public/logos/groq.svg" width="26" alt="" /> | [Groq](https://groq.com) | Reads the letters visitors add to the public demo. One model copies the words from the photo, a second one works out what they mean |
-| <img src="web/public/logos/gemini.svg" width="26" alt="" /> | [Google Gemini](https://ai.google.dev) | Reads photos and PDFs, writes drafts, answers questions, translates. If one model is over its limit, the next one is tried. Claude is used instead when it is connected |
+| <img src="web/public/logos/groq.svg" width="26" alt="" /> | [Groq](https://groq.com) | Reads letters, writes drafts, answers questions, translates. One model copies the words from the photo, a second one works out what they mean |
+| <img src="web/public/logos/gemini.svg" width="26" alt="" /> | [Google Gemini](https://ai.google.dev) | Optional reader instead of Groq (`POSTIE_READER=gemini`). On its free plan, Google staff may read what is sent. Claude can be used in the same way |
 | <img src="web/public/logos/box.svg" width="26" alt="" /> | [Box](https://box.com) | Letter inbox, and an archive with one folder per case |
 | <img src="web/public/logos/deepgram.svg" width="26" alt="" /> | [Deepgram](https://deepgram.com) | Reads letters aloud and transcribes spoken questions |
 | <img src="web/public/logos/pinecone.png" width="26" alt="" /> | [Pinecone](https://pinecone.io) | Finds the right old letter by meaning |
@@ -122,7 +122,7 @@ scripts/deploy-sprite.sh personal   # private, your own mailbox
 scripts/deploy-sprite.sh demo       # public, a separate mailbox for each visitor
 ```
 
-Then follow [docs/CONNECTORS.md](docs/CONNECTORS.md) to connect Gemini, Box, Deepgram and Pinecone.
+Then follow [docs/CONNECTORS.md](docs/CONNECTORS.md) to connect Groq, Box, Deepgram and Pinecone.
 
 Each deploy builds the new version beside the running one, swaps it in and checks that it answers. If it doesn't, the previous version is put back. Letters are kept outside the code, so a deploy never touches them.
 
@@ -181,6 +181,6 @@ PLAN.md                    What we are building, and what is left
 - It only knows about letters it has been given, so it asks before assuming nobody replied.
 - It doesn't give legal, medical or financial advice.
 - The interface and the letters it writes are in English. There is no voice for Swahili or Kinyarwanda.
-- On Gemini's free plan, reading can be slow or briefly unavailable at busy times.
+- Groq's free plan allows about 100 requests a day, so reading can be slow or run out at busy times.
 
 Product names and logos belong to their owners.

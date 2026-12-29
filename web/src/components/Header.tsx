@@ -18,7 +18,7 @@ export function Header({ page, inApp, waiting, personal }: { page: string; inApp
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
   const bar = useRef<HTMLElement>(null), row = useRef<HTMLElement>(null), stripe = useRef<HTMLElement>(null), toggle = useRef<HTMLButtonElement>(null);
   const current = page === "case" ? "office" : page;
-  const links = inApp ? [OFFICE, LETTERS, DATES, DIARY, ASK, HOW] : [HOW, SAFETY, CONNECTIONS, ASK];
+  const links = inApp ? [OFFICE, LETTERS, DATES, DIARY, ASK, HOW] : [OFFICE, HOW, SAFETY, CONNECTIONS, ASK];
 
   useEffect(() => setMenu(false), [page]);
   useEffect(() => {

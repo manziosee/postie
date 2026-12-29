@@ -3,7 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.ts";
+import { readLetter } from "../src/agent/letters.ts";
 import { config } from "../src/config.ts";
+import { smallPdf } from "../src/connectors/live-test.ts";
 import { Db } from "../src/db.ts";
 import { PostOffice } from "../src/postoffice.ts";
 
@@ -84,5 +86,25 @@ describe("Groq, for visitors' letters", () => {
     const response = await add([jpg()]);
     expect(response.status).toBe(503);
     expect(await said(response)).toMatch(/14 minutes/);
+  });
+});
+
+describe("a private mailbox locked to Groq", () => {
+  const cfg = config as { mode: "demo" | "personal"; reader?: "claude" | "gemini" | "groq" };
+  beforeEach(() => {
+    sent = [];
+    [cfg.mode, cfg.reader] = ["personal", "groq"];
+    vi.stubEnv("GROQ_API_KEY", "");
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => { sent.push({ url, headers: new Headers(init.headers), body: JSON.parse(String(init.body)) }); return Response.json(reply); });
+  });
+  afterEach(() => { [cfg.mode, cfg.reader] = ["demo", undefined]; vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+  it("turns a PDF into a photo before it is read", async () => {
+    vi.stubEnv("GROQ_GATEWAY_URL", "http://gateway.test/custom_api/c9");
+    reply = { choices: [{ finish_reason: "stop", message: { content: "{}" } }] };
+    await readLetter([{ bytes: smallPdf(["Riverbend Clinic"]), mime: "application/pdf" }]).catch(() => {}); // the stand-in answer has no facts
+    const copy = JSON.stringify(sent[0]!.body.messages);
+    expect(copy).toContain("data:image/jpeg;base64,/9j/");
+    expect(copy).not.toContain("application/pdf");
   });
 });
