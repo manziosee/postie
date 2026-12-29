@@ -20,7 +20,25 @@ function Email({ data, refresh }: { data: Overview; refresh: () => Promise<void>
   const load = useCallback(() => get<MailState>("/api/mail").then(setMail, (e: Error) => setError(e.message)), []);
   useEffect(() => { void load(); }, [load]);
   const run = async (work: () => Promise<MailState>) => { setBusy(true); setError(null); try { setMail(await work()); await refresh(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } };
-  const link = mail?.link, to = mail?.address;
+  const link = mail?.link, to = mail?.address, connected = Boolean(link), proven = Boolean(link?.verified);
+  const [looks, setLooks] = useState(0), [welcome, setWelcome] = useState(false);
+  // Email takes a moment to arrive, so the page keeps looking by itself while it's open.
+  useEffect(() => {
+    if (!connected) return;
+    let off = false;
+    const look = async () => {
+      if (document.hidden) return;
+      const now = await send<MailState>("/api/mail/check").catch(() => null);
+      if (off || !now) return;
+      setMail(now); setLooks((n) => n + 1);
+      if (!proven && now.link?.verified) setWelcome(true);
+      void refresh();
+    };
+    if (!proven) void look();
+    const timer = setInterval(() => void look(), proven ? 20_000 : 9_000), back = () => void look();
+    document.addEventListener("visibilitychange", back);
+    return () => { off = true; clearInterval(timer); document.removeEventListener("visibilitychange", back); };
+  }, [connected, proven, refresh]);
   return (
     <section className="card"><div className="flex items-center gap-3"><span className="grid size-12 place-items-center rounded-xl bg-[#cbdff8]"><Inbox size={24} /></span><h2>Gmail or any other email</h2></div>
       <p className="mt-3 max-w-[62ch] text-soft">Postie has its own address. You forward mail to it, so it never needs your email password. It reads bills, bookings, meetings and what matters in your work, and sets newsletters aside.</p>
@@ -29,8 +47,9 @@ function Email({ data, refresh }: { data: Overview; refresh: () => Promise<void>
         : data.mode === "demo" ? <div className="mt-4 rounded-xl bg-ice p-4"><p>Email needs a post office of your own, because the demo keeps nothing.</p><a href="#/register" className="btn btn-main mt-3">Make mine</a></div>
           : !mail.available ? <p className="mt-4 rounded-xl bg-[#fff0dc] p-4">Email isn't switched on here yet. You can paste a message below for now.</p>
             : !link ? <form className="mt-5 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void run(() => send<MailState>("/api/mail", { email })); }}><div className="flex-1 basis-64"><label htmlFor="mail-address" className="font-semibold">Your email address</label><input id="mail-address" type="email" required className="field mt-1" value={email} onChange={(e) => setEmail(e.target.value)} /></div><button className="btn btn-main" disabled={busy}>Connect</button></form>
-              : <><ol className="mt-6 grid gap-6">
-                <Step n={1} title={link.verified ? `${link.email} is yours` : "Show that the address is yours"} done={link.verified}>{!link.verified && <><p>Send this code from <strong className="text-ink">{link.email}</strong>. The email can be empty.</p><p className="mt-2 font-title text-2xl text-ink">{link.code}</p><div className="mt-3 flex flex-wrap gap-2"><a className="btn btn-main !min-h-11" href={`mailto:${to}?subject=${link.code}`}>Open my email app</a><a className="btn btn-line !min-h-11" target="_blank" rel="noreferrer" href={`https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(to!)}&su=${link.code}`}>Open Gmail</a><button type="button" className="btn btn-line !min-h-11" disabled={busy} onClick={() => run(() => send<MailState>("/api/mail/check"))}><RefreshCw size={17} className={busy ? "animate-spin" : ""} />I've sent it</button></div></>}</Step>
+              : <>{welcome && proven && <p role="status" className="mt-4 rounded-lg bg-[#c4f0da] p-4 font-medium">Your email is connected. Now forward a bill or a booking to Postie.</p>}<ol className="mt-6 grid gap-6">
+                <Step n={1} title={link.verified ? `${link.email} is yours` : "Show that the address is yours"} done={link.verified}>{!link.verified && <><p>Send this code from <strong className="text-ink">{link.email}</strong>. The email can be empty.</p><p className="mt-2 font-title text-2xl text-ink">{link.code}</p><div className="mt-3 flex flex-wrap gap-2"><a className="btn btn-main !min-h-11" href={`mailto:${to}?subject=${link.code}`}>Open my email app</a><a className="btn btn-line !min-h-11" target="_blank" rel="noreferrer" href={`https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(to!)}&su=${link.code}`}>Open Gmail</a></div>
+                  <div role="status" className="mt-3 flex items-start gap-3 rounded-lg bg-ice p-3 text-ink"><RefreshCw size={17} className="mt-0.5 shrink-0 animate-spin" aria-hidden="true" /><p><strong className="font-semibold">Waiting for your email.</strong> Keep this page open. It looks every few seconds, so there's nothing to press.{looks > 6 && <> Still nothing? Check that you sent it from {link.email}, not another account, and that the code is in the subject.</>}</p></div></>}</Step>
                 <Step n={2} title="Forward an email to Postie"><p>Forward any message, and it becomes a letter.</p><p className="mt-2 flex flex-wrap items-center gap-3"><strong className="break-all text-lg text-ink">{to}</strong><CopyText text={to!} /></p></Step>
                 <Step n={3} title="Or let Gmail do it by itself"><p>On a computer, open Gmail's settings, then “Forwarding and POP/IMAP”. Add Postie's address. Gmail sends a confirmation code, and it shows up here.</p>{link.gmailCode ? <p className="mt-2 flex flex-wrap items-center gap-3 rounded-xl bg-[#c4f0da] p-3 text-ink">Gmail's code is <strong className="font-title text-2xl">{link.gmailCode}</strong><CopyText text={link.gmailCode} /></p> : null}<p className="mt-2">Forwarding everything shares everything. A Gmail filter for words like “invoice” or “booking” sends only those.</p></Step>
               </ol>
