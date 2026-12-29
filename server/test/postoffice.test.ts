@@ -117,6 +117,11 @@ it("doesn't say the date twice when the step already has it", () => {
   expect(office.overview(box).briefing).toContain("Harbour Council: pay $212.40 by 6 January 2027. ");
 });
 
+it("writes dates in words, even when the model doesn't", () => {
+  office.receive(box, { ...samples.permit("2026-12-28"), sender: "Harbour Council", reference: "H-1", next_step: "Pay $212.40 by 2027-01-06" }, { source: "claude" });
+  expect(office.overview(box).briefing).toContain("Harbour Council: pay $212.40 by 6 January 2027. ");
+});
+
 it("has every sample explanation in every language", () => {
   for (const sample of Object.values(samples)) {
     const { explanation, next_step } = sample("2026-12-28");
@@ -167,7 +172,7 @@ describe("the web app", () => {
   it("says so when no model is connected", async () => {
     const form = new FormData();
     form.append("letter", new File(["%PDF-1.7"], "a.pdf"));
-    vi.stubEnv("GROQ_API_KEY", "");
+    for (const key of ["GROQ_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY"]) vi.stubEnv(key, "");
     const response = await createApp(office).request("/api/letters", { method: "POST", body: form });
     expect(response.status).toBe(503);
     vi.unstubAllEnvs();

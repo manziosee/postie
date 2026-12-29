@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { config } from "./config.ts";
-import { addDays, clockTime, dayAndMonth, daysBetween, longDate, realToday } from "./dates.ts";
+import { addDays, clockTime, dayAndMonth, daysBetween, inWords, longDate, realToday } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { agenda, HORIZON } from "./calendar.ts";
 import { briefing, caseState, draftDispute, draftFollowUp, findMismatch, isAutomatic, matchCase, sameService, type Match, money, verify } from "./logic.ts";
@@ -117,7 +117,7 @@ export class PostOffice {
   }
 
   private insertIncoming(mailboxId: string, extraction: Extraction, meta: Incoming, receivedOn: string) {
-    const facts = verify(extraction);
+    const facts = verify({ ...extraction, title: inWords(extraction.title), explanation: inWords(extraction.explanation), next_step: extraction.next_step && inWords(extraction.next_step) });
     const cases = this.db.all<CaseRow>("SELECT * FROM cases WHERE mailbox_id = ?", mailboxId);
     const invited = facts.scam.likely ? undefined : this.caseOfInvite(mailboxId, facts);
     const automatic = isAutomatic(facts), service = automatic && !facts.scam.likely ? this.caseOfService(mailboxId, facts) : undefined;

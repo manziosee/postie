@@ -84,7 +84,7 @@ export function CasePage({ id, mode, status, version, refresh }: { mode: Mode; i
                   <h2 className="text-[1.44rem]">{c.action ?? (c.replyExpectedBy ? "Nothing to do but wait" : "Nothing to do for now")}</h2>
                   <p className="mt-2 text-lg">
                     {c.respondBy ? (daysBetween(today, c.respondBy) < 0 ? `This was due on ${niceDate(c.respondBy)}. It's still worth doing: contact them today.` : `Do this by ${niceDate(c.respondBy)}. That's ${count(daysBetween(today, c.respondBy), "day")} from now.`)
-                      : c.replyExpectedBy ? `They should answer by ${niceDate(c.replyExpectedBy)}. If they don't, Postie will write a follow-up for you.` : c.action ? "There's no fixed date in the letter." : "Postie will keep the letters together and tell you when something changes."}
+                      : c.replyExpectedBy ? `They should answer by ${niceDate(c.replyExpectedBy)}. If they don't, Postie will write a follow-up for you.` : c.action ? "The letter gives no last day for this." : "Postie will keep the letters together and tell you when something changes."}
                   </p>
                   {c.action && c.respondBy && <button type="button" className="btn btn-main mt-5" disabled={busy} onClick={() => act(() => send(`/api/cases/${id}/done`))}><Check size={20} />I've done this</button>}
                 </section>

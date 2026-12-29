@@ -194,6 +194,6 @@
   body:has(> #letter-to-print) > :not(#letter-to-print) { display: none; }
   body > #letter-to-print { display: block; }
   body.folder > :not(#folder-to-print) { display: none !important; }
-  body.folder > #folder-to-print { display: block; }
+  body.folder > #folder-to-print { display: block !important; }
   #folder-to-print article { break-inside: avoid-page; margin-top: 10mm; padding-top: 5mm; border-top: 1px solid #999; }
 }

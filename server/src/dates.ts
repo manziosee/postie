@@ -25,3 +25,6 @@ export const dayAndMonth = (iso: string) => new Date(parse(iso)).toLocaleDateStr
 
 export const longDate = (iso: string) =>
   new Date(parse(iso)).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** The model sometimes writes 2027-01-15 in a sentence. Readers get "15 January 2027". */
+export const inWords = (text: string) => text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => (isDate(d) ? longDate(d) : d));
