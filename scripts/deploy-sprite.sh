@@ -49,11 +49,11 @@ fi
 
 VERSION="${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || echo local)}"
 VERSION="${VERSION:0:12}-$(date -u +%Y%m%d%H%M%S)"
-echo "Copying version $VERSION (never .env, data or node_modules)"
+echo "Copying version $VERSION (never .env, data, docs or node_modules)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 echo "$VERSION" > "$work/VERSION"
-tar czf "$work/postie.tar.gz" --exclude=./node_modules --exclude=./web/dist --exclude=./data --exclude='.env' --exclude=./.git --exclude=./VERSION . -C "$work" VERSION
+tar czf "$work/postie.tar.gz" --exclude=./docs --exclude=./node_modules --exclude=./web/dist --exclude=./data --exclude='.env' --exclude=./.git --exclude=./VERSION . -C "$work" VERSION
 # Through exec, because `file push` does not work with a Sprites token.
 fly sprites exec "${org[@]}" -s "$SPRITE" --stdin --no-port-forward --timeout 5m -- bash -c "cat > $HOME_DIR/postie.tar.gz" < "$work/postie.tar.gz"
 sum="$(sha256sum < "$work/postie.tar.gz" | cut -d' ' -f1)"
