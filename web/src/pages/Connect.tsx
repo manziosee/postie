@@ -64,7 +64,7 @@ export function Connect({ data, status, refresh, start, onText }: { data: Overvi
   useEffect(() => { if (start) setText(start); }, [start]);
   const give = () => { onText(text); setText(""); };
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-28 pt-10 sm:px-6"><h1 className="pt-4 text-[clamp(2.2rem,4vw,3rem)]">Bring your mail <em>to Postie</em></h1><p className="mt-3 max-w-[54ch] text-lg text-soft">An email or a message becomes a letter: explained, dated and followed until it's settled.</p>
+    <div className="wrap"><div className="max-w-5xl"><h1 className="pt-3 text-[clamp(1.672rem,2.96vw,2.16rem)]">Bring your mail <em>to Postie</em></h1><p className="mt-0.5 max-w-[70ch] text-soft">An email or a message becomes a letter: explained, dated and followed until it's settled.</p>
       <div className="mt-7 grid gap-4">
         <Email data={data} refresh={refresh} />
         <Phone />
@@ -73,6 +73,6 @@ export function Connect({ data, status, refresh, start, onText }: { data: Overvi
       </div>
       {asking && <Consent mode={data.mode} reader={status?.brain ?? null} onClose={() => setAsking(false)} onAgree={() => { setAsking(false); give(); }} />}
       {data.mode === "account" && <p className="mt-6 text-soft">{count(data.cases.length, "case")} in your post office so far.</p>}
-    </div>
+    </div></div>
   );
 }

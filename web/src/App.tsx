@@ -4,6 +4,7 @@ import { count, get, niceDate, send, upload, type Detail, type Overview, type St
 import { Opening, type Opened } from "./components/Opening.tsx";
 import { Footer } from "./components/Footer.tsx";
 import { Header } from "./components/Header.tsx";
+import { AppBar } from "./components/AppBar.tsx";
 import { Sidebar } from "./components/Sidebar.tsx";
 import { Talk } from "./components/Talk.tsx";
 import { Tour } from "./components/Tour.tsx";
@@ -22,8 +23,12 @@ import { Home } from "./pages/Home.tsx";
 import { How, Safety } from "./pages/Info.tsx";
 import { Landing } from "./pages/Landing.tsx";
 import { Letters } from "./pages/Letters.tsx";
+import { Office } from "./pages/Office.tsx";
 import { Shared } from "./pages/Shared.tsx";
 import { takeShared } from "./share.ts";
+import { Shell } from "./shell.ts";
+
+const PRIVATE = ["dashboard", "settings", "connect"], MAIL = ["office", "demo", "case", "letters", "ask", "dates", "diary"];
 
 const useHash = () => {
   const [hash, setHash] = useState(location.hash);
@@ -74,7 +79,7 @@ export function App() {
 
   const demo = async (path: string, body?: unknown) => {
     setBusy(true);
-    try { setData(await send<Overview>(path, body)); setVersion((v) => v + 1); setError(null); if (path === "/api/reset") location.hash = "#/office"; }
+    try { setData(await send<Overview>(path, body)); setVersion((v) => v + 1); setError(null); if (path === "/api/reset") location.hash = "#/demo"; }
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
 
@@ -85,37 +90,48 @@ export function App() {
   useEffect(() => { if (data?.mode === "personal" && !location.hash) location.replace("#/dashboard"); }, [data?.mode]);
   // The phone's share menu opens "#/received" after the service worker has kept what was shared.
   useEffect(() => { if (page === "received") void takeShared().then(({ files, text }) => { if (files.length) { setIncoming(files); location.replace("#/office"); } else { setPasted(text); location.replace("#/connect"); } }); }, [page]);
-  const inApp = ["dashboard", "office", "case", "letters", "ask", "dates", "diary", "connect", "settings", "received"].includes(page);
+  const inApp = [...PRIVATE, ...MAIL, "received"].includes(page);
   const known = inApp || ["landing", "how", "safety", "connections", "api", "login", "register", "shared"].includes(page);
   const changed = useCallback(() => { void refresh(); setVersion((v) => v + 1); }, [refresh]);
   const logout = () => void send("/api/session", {}, "DELETE").then(async () => { try { localStorage.removeItem("postie-sender"); sessionStorage.clear(); } catch { /* private window */ } location.hash = "#/"; await refresh(); setVersion((v) => v + 1); }, (e: Error) => setError(e.message));
-  const waiting = data?.cases.filter((c) => c.state === "needs_you" || c.state === "overdue").length ?? 0;
+  // Three separate places: the website, the open demo, and a post office you have to log in to.
+  const mine = data?.mode === "account" || data?.mode === "personal", locked = PRIVATE.includes(page) && data?.mode === "demo";
+  const shell = mine && inApp, demoing = !mine && MAIL.includes(page);
+  useEffect(() => {
+    if (!data) return;
+    if (page === "office" && !mine) location.replace("#/demo");
+    if (mine && (page === "demo" || ((page === "login" || page === "register") && data.mode === "personal"))) location.replace("#/dashboard");
+  }, [page, mine, data]);
+  const files = (chosen: File[]) => open("Your letter", () => upload(chosen));
+  const inside = async () => { await refresh(); await recheck(); setVersion((v) => v + 1); location.hash = pasted || page === "connect" ? "#/connect" : page === "settings" ? "#/settings" : "#/dashboard"; };
 
   return (
-    <div className={`flex min-h-dvh ${inApp ? "shell" : "flex-col"}`}>
+    <Shell.Provider value={shell}><div className={`flex min-h-dvh ${shell ? "shell" : "flex-col"}`}>
       <a href="#content" onClick={(e) => { e.preventDefault(); document.getElementById("content")?.focus(); }} className="btn btn-dark fixed left-4 top-4 z-50 -translate-y-24 focus:translate-y-0">Skip to content</a>
-      {inApp && <Sidebar page={page} data={data} onLogout={logout} />}
+      {shell && <aside aria-label="Menu" className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r border-line bg-[#fbfbf9] lg:block"><Sidebar page={page} data={data!} onLogout={logout} /></aside>}
       <div className="flex min-w-0 flex-1 flex-col">
-      <div className={`sticky top-0 z-40 ${inApp ? "xl:hidden" : ""}`}><Header page={page} inApp={inApp} waiting={waiting} mode={data?.mode} /></div>
-      <main id="content" tabIndex={-1} className={`under-nav -mt-[4.75rem] flex-1 outline-none ${inApp ? "xl:mt-0" : ""}`}>
+      {shell ? <AppBar page={page} data={data!} onTalk={() => setPanel("talk")} onLogout={logout} /> : <Header page={page} demo={demoing} mode={data?.mode} />}
+      <main id="content" tabIndex={-1} className={`flex-1 outline-none ${shell ? "pb-8 pt-2" : "under-nav -mt-[4.75rem]"}`}>
         {error && inApp && <div className="wrap py-6 pt-24"><Problem>{error}</Problem></div>}
         {page === "landing" ? <Landing status={status} /> : page === "how" ? <How status={status} /> : page === "safety" ? <Safety status={status} /> : page === "connections" ? <Connections status={status} demo={data?.mode === "demo"} recheck={recheck} />
           : page === "api" ? <ApiPage /> : page === "shared" ? <Shared token={rest} />
-          : page === "login" || page === "register" ? <Enter key={page} making={page === "register"} onIn={async () => { await refresh(); setVersion((v) => v + 1); }} />
+          : page === "login" || page === "register" ? <Enter key={page} making={page === "register"} onIn={inside} />
+          : locked ? <Enter key="locked" making={false} why={pasted ? "Log in, and Postie reads the message you shared." : page === "connect" ? "Log in to connect your email." : page === "settings" ? "Log in to change your settings." : "Log in to open your dashboard."} onIn={inside} />
           : caseId ? <CasePage key={caseId} id={caseId} mode={data?.mode ?? "demo"} status={status} version={version} refresh={refresh} />
           : page === "ask" ? <Ask status={status} version={version + (data?.skipped ?? 0)} first={decodeURIComponent(rest)} />
           : page === "diary" ? <Diary version={version + (data?.skipped ?? 0)} />
           : page === "letters" ? <Letters version={version + (data?.skipped ?? 0)} />
-          : !known ? <div><div className="wrap min-h-[60vh] py-20"><h1 className="text-[clamp(2.5rem,5.4vw,4.25rem)]">Return <em>to sender</em></h1><p className="mt-4 text-lg text-soft">There's no page at this address.</p><a href="#/" className="btn btn-dark mt-8">Go to the start</a></div></div>
+          : !known ? <div><div className="wrap min-h-[60vh] py-20"><h1 className="text-[clamp(1.9rem,4vw,3.06rem)]">Return <em>to sender</em></h1><p className="mt-4 text-lg text-soft">There's no page at this address.</p><a href="#/" className="btn btn-dark mt-8">Go to the start</a></div></div>
           : !data || page === "received" ? !error && <p role="status" className="wrap min-h-[60vh] py-16">Opening the post office…</p>
           : page === "dates" ? <Dates data={data} />
-          : page === "dashboard" ? <div><Dashboard data={data} status={status} version={version} refresh={refresh} onTalk={() => setPanel("talk")} onWatch={() => setPanel("watch")} /></div>
-          : page === "settings" ? <div><SettingsPage data={data} refresh={refresh} /></div>
-          : page === "connect" ? <div><Connect data={data} status={status} refresh={refresh} start={pasted} onText={(text) => { setPasted(""); open("Your message", () => send("/api/letters/text", { text, consent: "yes" })); }} /></div>
-          : <Home data={data} onTalk={() => setPanel("talk")} onWatch={() => setPanel("watch")} incoming={incoming} onIncoming={() => setIncoming(null)} status={status} onSample={(t) => open(t.sender, () => send(`/api/samples/${t.id}/open`))} onFiles={(files) => open("Your letter", () => upload(files))} onDelete={() => void demo("/api/reset")} />}
+          : page === "dashboard" ? <Dashboard onFiles={files} data={data} status={status} version={version} refresh={refresh} onTalk={() => setPanel("talk")} onWatch={() => setPanel("watch")} />
+          : page === "settings" ? <SettingsPage data={data} refresh={refresh} />
+          : page === "connect" ? <Connect data={data} status={status} refresh={refresh} start={pasted} onText={(text) => { setPasted(""); open("Your message", () => send("/api/letters/text", { text, consent: "yes" })); }} />
+          : mine ? <Office data={data} status={status} onFiles={files} incoming={incoming} onIncoming={() => setIncoming(null)} />
+          : <Home data={data} onTalk={() => setPanel("talk")} onWatch={() => setPanel("watch")} incoming={incoming} onIncoming={() => setIncoming(null)} status={status} onSample={(t) => open(t.sender, () => send(`/api/samples/${t.id}/open`))} onFiles={files} onDelete={() => void demo("/api/reset")} />}
       </main>
-      <Footer status={status} slim={inApp} />
-      {inApp && data?.mode === "demo" && (
+      <Footer status={status} slim={shell} />
+      {demoing && data && (
         <aside aria-label="Demo clock" className="sticky bottom-0 z-30 h-0"><div className="absolute inset-x-0 bottom-4 flex justify-center px-3">
           <div data-tour="clock" className="flex items-center gap-1.5 rounded-2xl bg-ink py-1.5 pl-4 pr-1.5 text-white shadow-[0_0_0_1px_rgb(255_255_255/0.16),0_18px_40px_-14px_rgb(0_0_0/0.65)]">
             <p className="mr-2 leading-tight"><strong className="block whitespace-nowrap font-semibold">{niceDate(data.today)}</strong><span className="block text-[0.85rem] text-[#b9c4c2]">{data.skipped ? `Simulated, +${count(data.skipped, "day")}` : "Today"}</span></p>
@@ -125,11 +141,11 @@ export function App() {
         </div></aside>
       )}
       </div>
-      {page === "office" && data?.mode === "demo" && data.tray.length > 0 && !envelope && <Tour />}
+      {page === "demo" && data?.mode === "demo" && data.tray.length > 0 && !envelope && <Tour />}
       {panel === "talk" && data && <Talk data={data} status={status} onClose={() => setPanel(null)} />}
       {panel === "watch" && <Watch onClose={() => setPanel(null)} onDone={changed} />}
       {envelope && <Opening sender={envelope.sender} load={envelope.load} canSpeak={status?.canSpeak ?? false}
         onClose={() => { setEnvelope(null); setVersion((v) => v + 1); }} onGo={(id) => { setEnvelope(null); location.hash = `#/case/${id}`; }} />}
-    </div>
+    </div></Shell.Provider>
   );
 }

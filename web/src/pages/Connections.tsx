@@ -29,7 +29,7 @@ export function Connections({ status, demo, recheck }: { status: Status | null; 
     <>
       <section className="relative overflow-hidden bg-night text-white"><div className="wrap pb-24 pt-10 sm:pt-14">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <div><h1 className="text-[clamp(2.5rem,5.4vw,4.25rem)]">Connected, <em>without the keys</em></h1><p className="mt-4 max-w-[52ch] text-lg text-[#c3cfcd]">Every cable runs through Fly.io's gateway. It holds the keys, so Postie never has to.</p></div>
+          <div><h1 className="text-[clamp(1.9rem,4vw,3.06rem)]">Connected, <em>without the keys</em></h1><p className="mt-4 max-w-[52ch] text-lg text-[#c3cfcd]">Every cable runs through Fly.io's gateway. It holds the keys, so Postie never has to.</p></div>
           <button type="button" className="btn btn-night" disabled={busy} onClick={async () => { setBusy(true); await recheck(); setBusy(false); }}><RefreshCw size={18} className={busy ? "animate-spin" : ""} />{busy ? "Checking…" : "Check again"}</button>
         </div>
         <div className="mt-12 grid items-center gap-6 lg:grid-cols-[13rem_minmax(0,1fr)_minmax(0,30rem)] lg:gap-0">

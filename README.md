@@ -32,7 +32,7 @@ Give it a confusing letter. It explains the letter in everyday words and opens a
 
 ![The dashboard: what needs you, letters week by week, subjects, the next seven days and a note from Postie](docs/images/dashboard.png)
 
-- **A post office of your own.** Register, and your letters, dates and dashboard are kept until you delete them. Without an account, the demo gives you invented letters for a day.
+- **A post office of your own.** Register, and your letters, dates and private dashboard are kept until you delete them. Without an account, the open demo at `/#/demo` gives you invented letters for a day.
 - **Email becomes letters.** Forward mail from Gmail or anywhere else. Postie sorts bills, bookings, appointments and meetings, sets newsletters aside, and points out what matters to a developer, project manager or founder. It never asks for your email password.
 - **Share from your phone.** Install Postie, then share a photo, PDF or message from WhatsApp (Android), or paste the text.
 - **Talk to it.** Press one button, ask "What needs me today?" and hear the answer.
@@ -180,7 +180,7 @@ server/src/mail.ts         Whose email this is, and what to do with it
 server/src/round.ts        The morning round, told step by step
 server/src/app.ts          HTTP API
 server/src/openapi.ts      Its description, shown at /#/api
-web/src/pages/             Landing, Dashboard, Post office, Case, Connect, Settings, API, Letters, Dates, Diary, Ask, How it works, Safety, Connections
+web/src/pages/             Landing, Demo (Home), Dashboard, Post office (Office), Case, Connect, Settings, API, Letters, Dates, Diary, Ask, How it works, Safety, Connections
 scripts/scene/             The shader that draws the landscapes
 scripts/deploy-sprite.sh   Deploys or updates the Sprite, and undoes a bad release
 scripts/setup-ci.sh        Lets GitHub Actions deploy

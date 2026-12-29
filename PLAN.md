@@ -109,6 +109,7 @@ TypeScript for both frontend and backend.
 - [x] Print a signed one-page letter with your name, address and the date
 - [x] API page in Postie's own design, with examples and "Try it", and a health address
 - [x] Dashboard: counts, weekly chart, subjects, the next seven days, what matters to you
+- [x] Three separate places: the website, an open demo marked "Demo", and a dashboard that opens only after logging in
 - [x] Register, log in, settings and "Delete my account"
 - [x] Connect page: email steps, phone install, paste a message
 - [x] Talk to Postie: one button, spoken question, spoken answer
@@ -179,7 +180,8 @@ A golden coast with a giant stone letterbox, and a small bird in a red postal ca
 - One large stamp shows the state: **Needs you**, **Waiting**, **Overdue**, **Solved** or **Likely scam**.
 - Contradictions show the two quoted sentences side by side.
 - Each helper is a postage stamp, postmarked once it is connected.
-- Large serif headlines, strong contrast, one main action per screen, a clear "Read it to me" button.
+- The website and the demo use the painted landscape and modest serif headlines. Logged-in pages are plain: a sidebar, a search bar, white cards and small sans headings.
+- Strong contrast, one main action per screen, a clear "Read it to me" button.
 
 ## Build schedule
 

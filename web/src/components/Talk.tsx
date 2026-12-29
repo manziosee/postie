@@ -68,7 +68,7 @@ export function Talk({ data, status, onClose }: { data: Overview; status: Status
         <button type="button" aria-label="Close" className="absolute right-3 top-5 grid size-11 place-items-center rounded-xl hover:bg-white/15" onClick={() => dialog.current?.close()}><X /></button>
         <div className="flex flex-col items-center p-6 sm:p-8">
           <Bird className={`w-28 ${stage === "speaking" ? "hop" : "bob"}`} mood={moodOf(data.cases)} />
-          <h2 id="talk-title" className="mt-2 text-[2.1rem]">Talk to Postie</h2>
+          <h2 id="talk-title" className="mt-2 text-[1.512rem]">Talk to Postie</h2>
           {ears && <div className="relative mt-7 grid size-28 place-items-center">
             <i aria-hidden="true" className="absolute inset-0 rounded-full bg-post/35 transition-transform duration-100" style={{ transform: `scale(${1 + level * 0.75})` }} />
             <button type="button" autoFocus disabled={stage === "thinking"} aria-label={stage === "listening" ? "Stop recording" : stage === "speaking" ? "Stop speaking" : "Speak to Postie"} onClick={press} className="relative grid size-24 place-items-center rounded-full bg-post transition-transform hover:scale-105">{stage === "listening" || stage === "speaking" ? <Square size={34} fill="currentColor" /> : <Mic size={40} />}</button>

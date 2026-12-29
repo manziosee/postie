@@ -16,7 +16,7 @@ export function LanguagePicker() {
       <div className="flex w-fit max-w-full flex-wrap gap-1 rounded-2xl bg-ice p-1" role="group" aria-label="Explain letters in">
         {LANGUAGES.map(([id, name]) => <button key={id} type="button" lang={id} aria-pressed={lang === id} onClick={() => choose(id)} className={`min-h-11 rounded-xl px-3.5 font-medium transition-colors ${lang === id ? "bg-night text-white" : "text-soft hover:text-ink"}`}>{name}</button>)}
       </div>
-      {(lang === "sw" || lang === "rw") && <p className="mt-2 text-[0.95rem] text-soft">This translation hasn't been checked by a native speaker yet. Compare important details with the English.</p>}
+      {(lang === "sw" || lang === "rw") && <p className="mt-2 text-[0.875rem] text-soft">This translation hasn't been checked by a native speaker yet. Compare important details with the English.</p>}
     </div>
   );
 }

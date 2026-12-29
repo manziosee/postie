@@ -33,7 +33,7 @@ export function Consent({ mode, reader, onClose, onAgree }: { mode: Mode; reader
   return (
     <dialog ref={dialog} onClose={onClose} aria-labelledby="consent-title" className="m-auto w-[min(40rem,calc(100vw-1.5rem))] max-w-none bg-transparent backdrop:bg-deep/85">
       <div className="paper max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl"><div className="airmail h-3" /><div className="p-5 sm:p-8">
-        <h2 id="consent-title" className="text-[2rem]">Before you add a letter</h2>
+        <h2 id="consent-title" className="text-[1.44rem]">Before you add a letter</h2>
         <ul className="mt-5 grid gap-4">{facts.map(([Icon, title, text]) => (
           <li key={title} className="flex gap-4"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ice"><Icon size={21} aria-hidden="true" /></span><div><h3 className="text-lg">{title}</h3><p className="mt-0.5 text-soft">{text}</p></div></li>))}</ul>
         <div className="mt-7 flex flex-wrap gap-3">

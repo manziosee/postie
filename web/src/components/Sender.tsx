@@ -20,7 +20,7 @@ export function SenderForm({ onSave }: { onSave: (s: Sender) => void }) {
       <input id="sender-name" autoFocus autoComplete="name" maxLength={80} className="field mt-1" value={name} onChange={(e) => setName(e.target.value)} />
       <label className="mt-3 block font-semibold" htmlFor="sender-address">Your address</label>
       <textarea id="sender-address" autoComplete="street-address" maxLength={200} rows={3} className="field mt-1 block resize-y" value={address} onChange={(e) => setAddress(e.target.value)} />
-      <p className="mt-2 text-[0.95rem] text-soft">Remembered in this browser. Your name goes into the letter. Your address is added only when you print.</p>
+      <p className="mt-2 text-[0.875rem] text-soft">Remembered in this browser. Your name goes into the letter. Your address is added only when you print.</p>
       <div className="mt-3 flex flex-wrap gap-3"><button className="btn btn-dark">Save</button><button type="button" className="btn btn-line" onClick={() => setOpen(false)}>Cancel</button></div>
     </form>
   );

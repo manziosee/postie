@@ -30,13 +30,13 @@ export function Movement({ className = "glass absolute bottom-4 right-4 inline-f
 
 export const Top = ({ title, text, night = false, children }: { title: ReactNode; text: string; night?: boolean; children?: ReactNode }) => (
   <section className={`scene ${night ? "scene-night" : ""}`}><Scene eager night={night} at="50% 58%" />
-    <div className="flex flex-col items-center px-5 pb-72 pt-10 text-center sm:pb-48 sm:pt-14"><h1 className="max-w-[20ch] text-[clamp(2.5rem,5.4vw,4.25rem)]">{title}</h1><p className="mt-4 max-w-[46ch] text-lg">{text}</p>{children}</div>
+    <div className="flex flex-col items-center px-5 pb-72 pt-10 text-center sm:pb-48 sm:pt-14"><h1 className="max-w-[20ch] text-[clamp(1.9rem,4vw,3.06rem)]">{title}</h1><p className="mt-4 max-w-[46ch] text-lg">{text}</p>{children}</div>
     <Movement />
   </section>
 );
 
 export const Section = ({ title, text, children }: { title: ReactNode; text?: string; children: ReactNode }) => (
-  <section className="rule"><div className="frame"><div className="wrap py-14 sm:py-20"><h2 className="text-[clamp(2rem,3.6vw,2.9rem)]">{title}</h2>{text && <p className="mt-3 max-w-[56ch] text-lg text-soft">{text}</p>}<div className="mt-9">{children}</div></div></div></section>
+  <section className="rule"><div className="frame"><div className="wrap py-14 sm:py-20"><h2 className="text-[clamp(1.52rem,2.66vw,2.088rem)]">{title}</h2>{text && <p className="mt-3 max-w-[56ch] text-lg text-soft">{text}</p>}<div className="mt-9">{children}</div></div></div></section>
 );
 
 export const Envelope = ({ className = "" }: { className?: string }) => (

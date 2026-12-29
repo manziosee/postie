@@ -1,11 +1,10 @@
 import { Camera, ChevronRight, Mic, Sunrise, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { count, daysBetween, niceDate, type CaseCard, type Overview, type Status } from "../api.ts";
-import { Consent, hasAgreed } from "../components/Consent.tsx";
-import { Pages } from "../components/Pages.tsx";
+import { useAddLetter } from "../components/AddLetter.tsx";
 import { Bird, moodOf, Problem, ReadAloud, Scene, Stamp } from "../components/ui.tsx";
 
-const ORDER = { overdue: 0, needs_you: 1, waiting: 2, noted: 3, scam: 4, solved: 5 };
+export const ORDER = { overdue: 0, needs_you: 1, waiting: 2, noted: 3, scam: 4, solved: 5 };
 
 export function whatNow(c: CaseCard, today: string): string {
   if (c.state === "scam") return "Do not pay or reply";
@@ -27,40 +26,13 @@ function headline(cases: CaseCard[]) {
   return cases.length ? "Nothing needs you today" : "Bring me the letter you're avoiding";
 }
 
+/** The open demo: a post office with invented letters, for anyone. */
 export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatch, incoming, onIncoming }: { onTalk: () => void; onWatch: () => void; incoming: File[] | null; onIncoming: () => void; data: Overview; status: Status | null; onSample: (t: Overview["tray"][number]) => void; onFiles: (files: File[]) => void; onDelete: () => void }) {
-  const picker = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
-  const [photos, setPhotos] = useState<{ files: File[]; more: boolean } | null>(null);
-  const [asking, setAsking] = useState<{ files: File[] } | null>(null);
-  const [opening, setOpening] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [wrong, setWrong] = useState<string | null>(null);
-  // A PDF is a whole letter. Photos may be one page of several, so ask first.
-  const take = async (files: File[]) => {
-    const pdfs = files.filter((f) => f.type === "application/pdf");
-    setWrong(null);
-    if (!files.length) return;
-    if (pdfs.length && files.length > 1) return setWrong("Add one PDF, or several photos of one letter.");
-    if (files.some((f) => !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(f.type))) return setWrong("Postie can read PDF, JPEG, PNG and WebP files.");
-    if (!pdfs.length) return setPhotos({ files, more: false });
-    if (status?.pdf) return onFiles(files);
-    setOpening(true);
-    try { setPhotos(await (await import("../pdf.ts")).pdfToPhotos(files[0]!, most)); }
-    catch { setWrong("That PDF couldn't be opened. If it has a password, take photos of the pages instead."); }
-    finally { setOpening(false); }
-  };
-  // In the demo a visitor first reads where the letter goes.
-  const begin = (files: File[]) => {
-    if (data.mode !== "personal" && !hasAgreed(data.mode)) return setAsking({ files });
-    if (files.length) void take(files); else picker.current?.click();
-  };
-  // Files shared to Postie from another app on the phone
-  useEffect(() => { if (incoming && status) { begin(incoming); onIncoming(); } }, [incoming, status]);
+  const [over, setOver] = useState(false), [deleting, setDeleting] = useState(false);
   const hour = new Date().getHours(), hello = hour < 12 ? "Good morning." : hour < 18 ? "Good afternoon." : "Good evening.";
   const cases = [...data.cases].sort((a, b) => ORDER[a.state] - ORDER[b.state]);
   const spare = (3 - (cases.length % 3)) % 3;
-  const most = status?.pages ?? 6;
-  const canRead = status?.canRead ?? false;
+  const { begin, opening, wrong, most, canRead, windows } = useAddLetter({ mode: data.mode, status, onFiles, incoming, onIncoming });
 
   return (
     <>
@@ -68,11 +40,11 @@ export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatc
         <Scene wide eager at="100% 100%" />
         <div className="frame !border-transparent"><div className="wrap relative pb-44 pt-12 sm:pb-52 sm:pt-16">
           <div>
-            <h1 className="max-w-[15ch] text-[clamp(2.5rem,5.2vw,4.1rem)]">{headline(data.cases)}</h1>
+            <h1 className="max-w-[15ch] text-[clamp(1.9rem,3.85vw,2.952rem)]">{headline(data.cases)}</h1>
             {!data.cases.length && <p className="mt-4 max-w-[48ch] text-lg">Give Postie a confusing letter. It explains it, watches for the reply, and writes to them again if none comes.</p>}
           </div>
           {data.cases.length > 0 && <div className="relative mt-7 max-w-[41rem] rounded-3xl rounded-bl-md bg-[#fffef9] p-5 shadow-[0_30px_50px_-30px_rgb(40_30_10/0.85)] sm:p-7">
-            <p className="text-[1.15rem] leading-relaxed"><strong>{hello}</strong> {data.briefing}</p>
+            <p className="text-[1rem] leading-relaxed"><strong>{hello}</strong> {data.briefing}</p>
             <div className="mt-4 flex flex-wrap gap-2.5"><button type="button" className="btn btn-main" onClick={onTalk}><Mic size={19} />Talk to Postie</button><button type="button" data-tour="watch" className="btn btn-dark" onClick={onWatch}><Sunrise size={19} />Watch Postie work</button><ReadAloud className="btn btn-line" viaDeepgram={status?.canSpeak ?? false} label="Hear it" text={`${hello} ${data.briefing}`} /></div>
           </div>}
           <Bird className="bob absolute bottom-2 left-[7%] w-28 sm:w-36" mood={moodOf(data.cases)} />
@@ -86,11 +58,9 @@ export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatc
               onDrop={(e) => { e.preventDefault(); setOver(false); if (canRead) begin([...e.dataTransfer.files]); }}>
               <h2 id="counter" className="text-3xl">{data.tray.length ? `${count(data.tray.length, "new letter")} on the counter` : "Got another letter?"}</h2>
             <div className="mt-5 grid justify-items-start gap-3">
-              <button type="button" className="btn btn-main" disabled={!canRead || opening} onClick={() => begin([])}><Camera size={22} />{opening ? "Opening the PDF…" : "Add a letter"}</button>
-              <input ref={picker} type="file" multiple className="sr-only" tabIndex={-1} aria-label="Choose a letter" accept="application/pdf,image/jpeg,image/png,image/webp"
-                onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; void take(files); }} />
+              <button type="button" className="btn btn-main" disabled={!canRead || opening} onClick={() => begin()}><Camera size={22} />{opening ? "Opening the PDF…" : "Add a letter"}</button>
               <p className="max-w-[34ch] text-soft">
-                {!canRead && data.mode !== "demo" ? "Postie can't reach the service that reads letters. Look at Services, then try again." : !canRead ? "This demo opens sample letters only, so nobody's private mail is sent to an AI service." : data.mode === "demo" ? `Choose or drop a PDF, or photos of up to ${most} pages. Up to 5 letters each.` : <>Choose or drop a PDF, or photos of each page. You can also <a href="#/connect" className="underline">send emails and messages</a>.</>}
+                {!canRead ? "This demo opens sample letters only, so nobody's private mail is sent to an AI service." : `Choose or drop a PDF, or photos of up to ${most} pages. Up to 5 letters each.`}
               </p>
               {canRead && data.mode === "demo" && data.ownLetters > 0 && (deleting
                 ? <div className="grid gap-3 rounded-2xl bg-ice p-4"><p className="font-medium">Delete every letter you added? This also starts the demo again.</p><div className="flex flex-wrap gap-2"><button type="button" autoFocus className="btn btn-dark" onClick={() => { setDeleting(false); onDelete(); }}>Yes, delete</button><button type="button" className="btn btn-line" onClick={() => setDeleting(false)}>Keep them</button></div></div>
@@ -115,7 +85,7 @@ export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatc
 
       <section className="rule" aria-labelledby="wall">
         <div className="frame"><div className="wrap py-14">
-          <h2 id="wall" className="text-[2.2rem]">Your pigeonholes</h2>
+          <h2 id="wall" className="text-[1.584rem]">Your pigeonholes</h2>
           <p className="mt-2 text-soft">One for each problem. It stays here until you say it's solved.</p>
           {cases.length === 0 ? (
             <p className="mt-6 rounded-2xl bg-ice px-6 py-10 text-lg">Empty for now. Add a letter and Postie will open a case for it.</p>
@@ -125,7 +95,7 @@ export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatc
                 <li key={c.id} className="hole">
                   <a href={`#/case/${c.id}`} className="paper group flex h-full flex-col rounded-md p-5 transition-transform hover:-translate-y-1">
                     <span className="flex min-h-9 items-start justify-between gap-3"><Stamp state={c.state} size="1.05rem" /><span className="text-soft">{count(c.letters, "letter")}</span></span>
-                    <span className="mt-5 block text-[1.4rem] font-semibold leading-tight tracking-tight">{c.title}</span>
+                    <span className="mt-5 block text-[1.2rem] font-semibold leading-tight tracking-tight">{c.title}</span>
                     <span className="block text-soft">{c.sender}</span>
                     <span className="mt-auto flex items-center justify-between gap-2 pt-5 font-semibold">{whatNow(c, data.today)}<ChevronRight size={20} className="shrink-0 transition-transform group-hover:translate-x-1" /></span>
                   </a>
@@ -140,7 +110,7 @@ export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatc
       {data.events.length > 0 && (
         <section className="rule" aria-labelledby="round">
           <div className="frame"><div className="wrap grid gap-6 py-14 md:grid-cols-[13rem_minmax(0,1fr)]">
-            <h2 id="round" className="text-[2.2rem]">What Postie noticed</h2>
+            <h2 id="round" className="text-[1.584rem]">What Postie noticed</h2>
             <ul className="divide-y divide-line">
               {data.events.map((e, i) => (
                 <li key={i} className="grid gap-x-6 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
@@ -153,8 +123,7 @@ export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatc
           </div></div>
         </section>
       )}
-      {asking && <Consent mode={data.mode} reader={status?.brain ?? null} onClose={() => setAsking(null)} onAgree={(practice) => { const files = practice ? [practice] : asking.files; setAsking(null); if (files.length) void take(files); else picker.current?.click(); }} />}
-      {photos && <Pages first={photos.files} more={photos.more} max={most} onClose={() => setPhotos(null)} onRead={(files) => { setPhotos(null); onFiles(files); }} />}
+      {windows}
     </>
   );
 }

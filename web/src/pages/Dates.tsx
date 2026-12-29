@@ -28,14 +28,14 @@ export function Dates({ data }: { data: Overview }) {
 
   return (
     <>
-      <section className="scene"><Scene wide eager at="100% 100%" /><div className="frame !border-transparent"><div className="wrap pb-44 pt-12 sm:pb-52 sm:pt-16"><h1 className="max-w-[16ch] text-[clamp(2.5rem,5.2vw,4.1rem)]">{next ? (next.left === 0 ? "One date is today" : `Next date in ${count(next.left, "day")}`) : items.length ? `${count(items.length, "date")} ${items.length === 1 ? "has" : "have"} passed` : "No dates coming up"}</h1><p className="mt-4 max-w-[46ch] text-lg">Dates you have to meet, and dates other people promised you.</p></div></div></section>
+      <section className="scene"><Scene wide eager at="100% 100%" /><div className="frame !border-transparent"><div className="wrap pb-44 pt-12 sm:pb-52 sm:pt-16"><h1 className="max-w-[16ch] text-[clamp(1.9rem,3.85vw,2.952rem)]">{next ? (next.left === 0 ? "One date is today" : `Next date in ${count(next.left, "day")}`) : items.length ? `${count(items.length, "date")} ${items.length === 1 ? "has" : "have"} passed` : "No dates coming up"}</h1><p className="mt-4 max-w-[46ch] text-lg">Dates you have to meet, and dates other people promised you.</p></div></div></section>
       {items.length === 0 && <div className="rule"><div className="frame"><p className="wrap min-h-60 py-14 text-lg text-soft">When a letter mentions a date, it shows up here.</p></div></div>}
       {groups.filter(([, list]) => list.length).map(([name, list]) => (
         <section key={name} className="rule"><div className="frame"><div className="wrap grid gap-x-10 gap-y-6 py-12 lg:grid-cols-[15rem_minmax(0,1fr)]">
           <h2 className={`text-3xl ${name === "Late" ? "text-post" : ""}`}>{name}</h2>
-          <ul className="divide-y divide-line">
+          <ul className="sheet divide-y divide-line">
             {list.map((i) => (
-              <li key={i.c.id} className="grid items-center gap-x-7 gap-y-3 py-6 first:pt-0 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]">
+              <li key={i.c.id} className="grid items-center gap-x-7 gap-y-3 py-5 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]">
                 <p className="flex items-baseline gap-2 sm:block"><span className="font-title text-6xl leading-none tracking-[-0.04em] tabular-nums">{part(i.date, { day: "numeric" })}</span><span className="block text-soft">{part(i.date, { month: "long" })}</span></p>
                 <div><a href={`#/case/${i.c.id}`} className="text-xl font-semibold tracking-tight underline-offset-4 hover:underline">{i.mine ? (i.c.action ?? i.c.title) : `${i.c.sender} should answer`}</a><p className="mt-1 text-soft">{i.c.title}, {i.left < 0 ? `${count(-i.left, "day")} late` : i.left === 0 ? "today" : `${count(i.left, "day")} left`}</p></div>
                 <div className="flex flex-wrap items-center gap-4"><Stamp state={i.c.state} size="1rem" />{i.left >= 0 && <button type="button" className="btn btn-line" onClick={() => saveToCalendar(i)}><CalendarPlus size={18} />Add to calendar</button>}</div>

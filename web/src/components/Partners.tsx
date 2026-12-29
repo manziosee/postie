@@ -38,11 +38,11 @@ export function Stamps({ status }: { status: Status | null }) {
           <li key={p.id} className={`postage-shadow ${i === 0 ? "sm:max-lg:col-span-2" : ""} ${i < 2 ? "lg:max-xl:col-span-3" : "lg:max-xl:col-span-2"}`}>
             <div className="postage h-full">
               <div className="relative flex h-full min-h-[21rem] flex-col overflow-hidden p-5 max-sm:min-h-[15rem]" style={{ background: p.paper, color: p.ink }}>
-                <p className="font-title text-[1.65rem] leading-none tracking-[-0.03em]">{p.role}</p>
+                <p className="font-title text-[1.2rem] leading-none tracking-[-0.03em]">{p.role}</p>
                 {on && <Postmark color={p.ink} />}
                 <img src={`/logos/${p.logo}`} alt="" className="my-auto size-16 mix-blend-multiply" />
                 <h3 className="text-xl">{p.name}</h3>
-                <p className="mt-2 text-[0.95rem] leading-snug">{p.job}</p>
+                <p className="mt-2 text-[0.875rem] leading-snug">{p.job}</p>
               </div>
             </div>
           </li>
@@ -57,7 +57,7 @@ export function Helpers({ status }: { status: Status | null }) {
   return (
     <section className="rule overflow-hidden" aria-labelledby="helpers"><div className="frame"><div className="wrap py-20 sm:py-28">
       <div className="mb-14 grid items-end gap-6 md:grid-cols-2">
-        <h2 id="helpers" className="text-[clamp(2.1rem,4vw,3.25rem)]">Who helps <em>Postie</em></h2>
+        <h2 id="helpers" className="text-[clamp(1.596rem,2.96vw,2.34rem)]">Who helps <em>Postie</em></h2>
         <div className="md:justify-self-end"><p className="max-w-[42ch] text-lg text-soft">A small bird can't do this alone. Four services lend a hand, and Fly.io keeps their keys out of reach.</p>
           {status && <a href="#/connections" className="mt-4 inline-flex min-h-11 items-center gap-2.5 font-semibold underline decoration-line decoration-2 underline-offset-8 hover:decoration-ink"><i className={`size-2.5 rounded-full ${on ? "bg-leaf" : "bg-sun"}`} />{on === services.length ? "All four are connected" : `${on} of ${services.length} connected`}</a>}
         </div>

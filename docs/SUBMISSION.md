@@ -35,7 +35,7 @@ Submit once, before midnight PST on Friday, January 1. Aim for December 31.
 | Seconds | Show | Say |
 |---|---|---|
 | 0-6 | First page | "Some letters are scary, so we don't open them. Postie does." |
-| 6-18 | Post office, **Talk to Postie**: "What needs me today?", open Riverbend Clinic | "The clinic wants $140. In October they said $80. Postie noticed." |
+| 6-18 | The demo, **Talk to Postie**: "What needs me today?", open Riverbend Clinic | "The clinic wants $140. In October they said $80. Postie noticed." |
 | 18-24 | The same letter in Ikinyarwanda, then Français | "It explains it in the language you think in." |
 | 24-36 | The draft, **I've sent it**, **Skip 15 days** (the screen says it is simulated) | "I send the letter myself. Two weeks later: silence. Postie has already written the follow-up." |
 | 36-44 | **Watch Postie work**, then the diary, "Nobody pressed a button" | "Here is one round, step by step. And the diary isn't simulated: every morning at seven the Sprite wakes up and does its round." |

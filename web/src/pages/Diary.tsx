@@ -2,6 +2,7 @@ import { AlarmClock, FastForward, Hand, MoonStar } from "lucide-react";
 import { useEffect, useState } from "react";
 import { count, get, niceDate, type Diary as DiaryData, type Round } from "../api.ts";
 import { Bird, Problem, Scene } from "../components/ui.tsx";
+import { useShell } from "../shell.ts";
 import { Movement } from "../components/Boxes.tsx";
 
 const did = (r: Round) => [r.checked ? `checked ${count(r.checked, "open case")}` : "found no open cases", r.collected ? `collected ${count(r.collected, "letter")} from Box` : "", r.followUps ? `wrote ${count(r.followUps, "follow-up")}` : ""].filter(Boolean).join(", ");
@@ -25,11 +26,11 @@ function Wakings({ data }: { data: DiaryData }) {
   return (
     <section className="rule"><div className="frame"><div className="wrap py-14">
       <div className="grid gap-8 rounded-[2rem] bg-night p-6 text-white sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:items-center">
-        <div><h2 className="text-[clamp(1.9rem,3.2vw,2.6rem)]">Nobody pressed <em>a button</em></h2>
+        <div><h2 className="text-[clamp(1.444rem,2.37vw,1.872rem)]">Nobody pressed <em>a button</em></h2>
           <p className="mt-4 max-w-[44ch] text-lg text-[#c9d2d0]">{last ? `These are real mornings, not simulated ones. Fly.io's schedule woke this Sprite, and Postie ${demo ? "went through every open mailbox" : "went through your cases"}.` : "Postie's Sprite is set to wake at 07:00 each morning. Real mornings are listed here once they've happened."}</p></div>
         {last ? <ol className="grid gap-2">{data.wakings.map((r, i) => (
           <li key={`${r.date}-${r.time}-${i}`} className={`flex flex-wrap items-center gap-x-5 gap-y-1 rounded-2xl px-5 py-3.5 ${i ? "bg-white/[0.07]" : "bg-[#f7dfa8] text-ink"}`}>
-            <span className="font-title text-[1.9rem] leading-none tabular-nums">{r.time}</span><strong className="font-semibold">{niceDate(r.date)}</strong>
+            <span className="font-title text-[1.368rem] leading-none tabular-nums">{r.time}</span><strong className="font-semibold">{niceDate(r.date)}</strong>
             <span className={`sm:ml-auto ${i ? "text-[#c9d2d0]" : ""}`}>{demo ? `${count(r.checked, "mailbox").replace("mailboxs", "mailboxes")} checked${r.followUps ? `, ${count(r.followUps, "follow-up")} written` : ""}` : did(r)}</span>
           </li>))}</ol>
           : <div className="flex items-center gap-5 rounded-2xl bg-white/[0.07] p-6"><MoonStar size={34} className="shrink-0 text-[#f7dfa8]" aria-hidden="true" /><p>No real morning recorded yet.</p></div>}
@@ -39,19 +40,20 @@ function Wakings({ data }: { data: DiaryData }) {
 }
 
 export function Diary({ version }: { version: number }) {
+  const shell = useShell();
   const [data, setData] = useState<DiaryData | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { get<DiaryData>("/api/diary").then(setData, (e: Error) => setError(e.message)); }, [version]);
   return (
     <>
       <section className="scene"><Scene wide eager at="100% 100%" /><div className="frame !border-transparent"><div className="wrap relative pb-44 pt-12 sm:pb-52 sm:pt-16">
-        <h1 className="text-[clamp(2.5rem,5.2vw,4.1rem)]">Postie's <em>diary</em></h1><p className="mt-4 max-w-[46ch] text-lg">What it did while you were getting on with your day.</p>
-        <Bird className="bob absolute bottom-2 left-[7%] w-28 sm:left-[38%] sm:w-36" /></div></div><Movement /></section>
+        <h1 className="text-[clamp(1.9rem,3.85vw,2.952rem)]">Postie's <em>diary</em></h1><p className="mt-4 max-w-[46ch] text-lg">What it did while you were getting on with your day.</p>
+        {!shell && <Bird className="bob absolute bottom-2 left-[7%] w-28 sm:left-[38%] sm:w-36" />}</div></div>{!shell && <Movement />}</section>
       {error && <div className="wrap py-8"><Problem>{error}</Problem></div>}
       {data && <>
         <Wakings data={data} />
         <section className="rule"><div className="frame"><div className="wrap py-14">
-          <h2 className="text-[clamp(1.9rem,3.2vw,2.6rem)]">Your mail, <em>day by day</em></h2>
+          <h2 className="text-[clamp(1.444rem,2.37vw,1.872rem)]">Your mail, <em>day by day</em></h2>
           {data.days.length === 0 && <p className="mt-6 rounded-2xl bg-ice px-6 py-10 text-lg">Nothing yet. Add a letter and Postie will start writing.</p>}
           <ol className="thread mt-8 max-w-4xl">{fold(data.days).map((d) => "quiet" in d ? (
             <li key={`q${d.quiet[0]!.date}`} className="thread-item"><span className="thread-dot border-[#c3c7bc] bg-snow" />

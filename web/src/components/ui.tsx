@@ -1,3 +1,4 @@
+import { useShell } from "../shell.ts";
 import { Loader2, Square, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { CaseState } from "../api.ts";
@@ -62,6 +63,7 @@ const Snow = () => <div className="snow motion-reduce:hidden" aria-hidden="true"
 export function Scene({ night = false, wide = false, at = "50% 50%", eager = false }: { night?: boolean; wide?: boolean; at?: string; eager?: boolean }) {
   const name = night ? "night" : wide ? "wide" : "day";
   const festive = useFestive();
+  if (useShell()) return null; // The logged-in pages stay plain.
   return (<>
     <picture>
       <source media="(max-width: 700px)" srcSet={`/scene/${name}-phone.webp`} />
