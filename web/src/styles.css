@@ -142,7 +142,9 @@
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 @media print {
-  body * { visibility: hidden; }
-  #letter-to-print, #letter-to-print * { visibility: visible; }
-  #letter-to-print { position: absolute; inset: 0; box-shadow: none; }
+  @page { margin: 22mm; }
+  body { background: #fff; color: #000; font-size: 12pt; }
+  /* Only the letter is printed, when there is one on the page. */
+  body:has(> #letter-to-print) > :not(#letter-to-print) { display: none; }
+  body > #letter-to-print { display: block; }
 }

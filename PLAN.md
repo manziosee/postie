@@ -100,7 +100,9 @@ TypeScript for both frontend and backend.
 - [x] Nav that stays in place, footer, phone layouts, calendar files, read aloud
 - [x] Add a letter by PDF or up to 6 photos, reorder pages, and try again if reading fails
 - [ ] Take a photo with a real phone
-- [ ] Ask by voice, checked on a real phone
+- [x] Ask by voice, checked in a browser at phone size with a recorded question
+- [ ] Ask by voice on a real phone
+- [x] Print a signed one-page letter with your name, address and the date
 - [x] API docs (Swagger) and health address
 - [x] First page with a clickable story panel, a navbar with a phone menu, and a postcard footer
 - [x] Moving boxes on How it works, Safety, Connections and Ask, with a "Pause movement" button
@@ -138,15 +140,14 @@ TypeScript for both frontend and backend.
 - **Model choice.** Gemini 3.5 Flash-Lite took 3 to 6 seconds. 3.8 Flash took 16 seconds to over 2 minutes on the free plan, so we don't use it.
 - **Visitors can't try the AI.** On the free plan the public demo shows samples only. A small paid Gemini budget would let judges add a letter, which would make the demo much stronger.
 - **Connectors in the public demo.** Only Deepgram works for visitors. Box and Pinecone need the private Sprite and must be filmed.
-- **Accessibility.** Test with a screen reader and at 200% zoom.
+- **Accessibility.** An automatic check (axe) finds no problems on any page. Still try a real screen reader.
 - **Sleeping Sprite.** One visit after a long pause answered in 2.6 seconds on Dec 29.
 
 ## Features to add, in this order
 
 1. **Reminders by email**, only when something is due. Needs a sender such as the Resend connector.
-2. **Print-ready letter** with address and date in the right place.
-3. **A trusted helper**: share one case, read only, with a relative.
-4. **Family sign-in** with WorkOS.
+2. **A trusted helper**: share one case, read only, with a relative.
+3. **Family sign-in** with WorkOS.
 
 These are for after Hack-mas.
 

@@ -1,7 +1,9 @@
 import { ArrowLeft, Check, Copy, Printer } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { count, daysBetween, get, niceDate, send, type Conflict, type Detail, type Draft, type Letter, type Status } from "../api.ts";
+import { createPortal } from "react-dom";
+import { count, daysBetween, fullDate, get, niceDate, send, type Conflict, type Detail, type Draft, type Letter, type Status } from "../api.ts";
 import { LanguagePicker, useExplained } from "../components/Language.tsx";
+import { SenderForm, signed, useSender } from "../components/Sender.tsx";
 import { Problem, ReadAloud, Stamp } from "../components/ui.tsx";
 
 type Act = (work: () => Promise<unknown>) => Promise<boolean>;
@@ -71,7 +73,7 @@ export function CasePage({ id, status, version, refresh }: { id: string; status:
           )}
           {c.state === "scam" && latest ? <Scam letter={latest} status={status} /> : (
             <>
-              {draft && <DraftBox key={draft.id} draft={draft} busy={busy} act={act} />}
+              {draft && <DraftBox key={draft.id} draft={draft} today={today} busy={busy} act={act} />}
               {!draft && c.state !== "solved" && (
                 <section className="rounded-2xl bg-ice p-6">
                   <h2 className="text-[2rem]">{c.action ?? (c.replyExpectedBy ? "Nothing to do but wait" : "Nothing to do for now")}</h2>
@@ -179,8 +181,9 @@ function Mismatch({ conflict: x, letters }: { conflict: Conflict; letters: Lette
   );
 }
 
-function DraftBox({ draft, busy, act }: { draft: Draft; busy: boolean; act: Act }) {
-  const [text, setText] = useState(draft.body);
+function DraftBox({ draft, today, busy, act }: { draft: Draft; today: string; busy: boolean; act: Act }) {
+  const sender = useSender();
+  const [text, setText] = useState(() => signed(draft.body, sender.name));
   const [copied, setCopied] = useState(false);
   const [asking, setAsking] = useState(false);
   const save = () => { if (text.trim() && text !== draft.body) void send(`/api/drafts/${draft.id}`, { body: text }, "PUT").catch(() => {}); };
@@ -190,7 +193,13 @@ function DraftBox({ draft, busy, act }: { draft: Draft; busy: boolean; act: Act 
       <p className="mt-1">{draft.reason}</p>
       <label className="sr-only" htmlFor="draft">Your letter</label>
       <textarea id="draft" value={text} maxLength={6000} onChange={(e) => setText(e.target.value)} onBlur={save} rows={14} className="paper mt-4 block w-full resize-y rounded-lg p-5 font-type text-[1.12rem] leading-relaxed" />
-      <div id="letter-to-print" className="hidden whitespace-pre-wrap font-type print:block">{text}</div>
+      {createPortal(
+        <div id="letter-to-print" className="hidden font-type">
+          {(sender.name || sender.address) && <p className="whitespace-pre-wrap text-right">{[sender.name, sender.address].filter(Boolean).join("\n")}</p>}
+          <p className="my-8">{fullDate(today).replace(/^\w+,? /, "")}</p>
+          <div className="whitespace-pre-wrap">{text}</div>
+        </div>, document.body)}
+      <SenderForm onSave={(s) => setText((t) => signed(sender.name ? t.replaceAll(sender.name, s.name || "[Your name]") : t, s.name))} />
       <div className="mt-4 flex flex-wrap gap-3">
         <button type="button" className="btn btn-line" onClick={() => navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => {})}><Copy size={18} />{copied ? "Copied" : "Copy"}</button>
         <button type="button" className="btn btn-line" onClick={() => window.print()}><Printer size={18} />Print</button>

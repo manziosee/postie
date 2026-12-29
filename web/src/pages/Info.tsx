@@ -37,7 +37,7 @@ export function How({ status }: { status: Status | null }) {
   return (
     <>
       <Top title={<>From envelope <em>to solved</em></>} text="Six steps. You do the deciding, and Postie does the reading and remembering." />
-      <section className="rule"><div className="frame"><div className="wrap grid gap-4 py-14 sm:py-20 md:grid-cols-2 lg:grid-cols-6">
+      <section className="rule" aria-labelledby="steps"><h2 id="steps" className="sr-only">The six steps</h2><div className="frame"><div className="wrap grid gap-4 py-14 sm:py-20 md:grid-cols-2 lg:grid-cols-6">
         <Box paper="sand" className="lg:col-span-3" title="Add a letter" art={<Drop />}>Take a photo of each page, or choose a PDF. Postie also collects letters you drop into its Box folder.</Box>
         <Box paper="lilac" className="lg:col-span-3" title="Hear what it says" art={<Voice />}>A few plain sentences, read aloud if you like. Every date and amount shows the line it came from.</Box>
         <Box paper="sky" className="lg:col-span-2" title="See where it belongs" art={<Holes />}>It joins the right case. If Postie isn't sure, it asks you.</Box>
@@ -84,7 +84,7 @@ export function Safety({ status }: { status: Status | null }) {
   return (
     <>
       <Top night title={<>Built for letters <em>that lie</em></>} text="Anyone can post you anything. Postie treats every letter as something to read, never as something to obey." />
-      <section className="rule"><div className="frame"><div className="wrap grid gap-4 py-14 sm:py-20 md:grid-cols-2 lg:grid-cols-6">
+      <section className="rule" aria-labelledby="layers"><h2 id="layers" className="sr-only">How Postie protects you</h2><div className="frame"><div className="wrap grid gap-4 py-14 sm:py-20 md:grid-cols-2 lg:grid-cols-6">
         <Box paper="night" className="lg:col-span-3" title="Orders in a letter are only words" art={<Scan />}>The model that reads letters has no tools. All it can do is fill in a form, so it reports the order and doesn't follow it.</Box>
         <Box paper="sand" className="lg:col-span-3" title={!status ? "Counting the keys…" : status.keysHere ? `${status.keysHere} partner key${status.keysHere === 1 ? "" : "s"} on this computer` : "No partner keys to steal"} art={<Hooks names={[model, "Deepgram", "Box", "Pinecone"].filter((_, i) => i < 4)} />}>{status?.keysHere ? "That's for local development only. On a Sprite, Fly.io holds the keys instead." : "Fly.io's gateway holds them and adds the right one after a request has left. Checked just now on this computer."}</Box>
         <Box paper="mint" className="lg:col-span-3" title="Every quote is checked" art={<Quotes />}>Ordinary code looks for each quoted line in the letter. Anything it can't find is marked for you to check.</Box>
