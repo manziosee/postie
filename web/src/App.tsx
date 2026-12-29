@@ -52,6 +52,8 @@ export function App() {
   const [incoming, setIncoming] = useState<File[] | null>(null), [pasted, setPasted] = useState("");
   const [panel, setPanel] = useState<"talk" | "watch" | null>(null);
   const [envelope, setEnvelope] = useState<{ sender: string; load: () => Promise<Opened> } | null>(null);
+  // The Back button leaves an open window behind, so close it with the page it belongs to.
+  useEffect(() => { setPanel(null); setEnvelope(null); }, [route]);
 
   const refresh = useCallback(() => get<Overview>("/api/state").then((d) => { setData(d); setError(null); }, (e: Error) => setError(e.message)), []);
   const recheck = useCallback(() => get<Status>("/api/status").then(setStatus, () => {}), []);
