@@ -123,7 +123,8 @@ TypeScript for both frontend and backend.
 
 **Email**
 - [x] Proves an address before accepting its mail; sorts, limits and reads it; catches Gmail's confirmation code (tested with a stand-in inbox)
-- [ ] AgentMail connector added in Fly.io, then tested with a real email
+- [x] AgentMail connector added in Fly.io, with its own neutral address
+- [ ] Forwarding from a real Gmail account
 
 **Connectors**
 

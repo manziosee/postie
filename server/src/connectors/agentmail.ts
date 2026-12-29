@@ -17,8 +17,9 @@ let address: string | null = null;
 export async function inbox(): Promise<string> {
   if (address) return address;
   if (config.inbox) return (address = config.inbox);
-  const { inboxes = [] } = await request<{ inboxes?: { inbox_id: string }[] }>("/inboxes");
-  return (address = inboxes[0]?.inbox_id ?? (await request<{ inbox_id: string }>("/inboxes", { client_id: "postie", display_name: "Postie" })).inbox_id);
+  // Never borrow another inbox of the owner's: its address may hold their name, and everyone who registers sees this one.
+  const { inboxes = [] } = await request<{ inboxes?: { inbox_id: string; client_id?: string }[] }>("/inboxes");
+  return (address = inboxes.find((i) => i.client_id === "postie")?.inbox_id ?? (await request<{ inbox_id: string }>("/inboxes", { client_id: "postie", display_name: "Postie" })).inbox_id);
 }
 
 const messages = async () => `/inboxes/${encodeURIComponent(await inbox())}/messages`;
