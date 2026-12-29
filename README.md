@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="web/public/logos/flydotio.svg" height="34" alt="Fly.io" title="Fly.io Sprites" />&nbsp;&nbsp;&nbsp;
-  <img src="web/public/logos/gemini.svg" height="34" alt="Google Gemini" title="Google Gemini" />&nbsp;&nbsp;&nbsp;
+  <img src="web/public/logos/groq.svg" height="34" alt="Groq" title="Groq" />&nbsp;&nbsp;&nbsp;
   <img src="web/public/logos/box.svg" height="34" alt="Box" title="Box" />&nbsp;&nbsp;&nbsp;
   <img src="web/public/logos/deepgram.svg" height="34" alt="Deepgram" title="Deepgram" />&nbsp;&nbsp;&nbsp;
   <img src="web/public/logos/pinecone.png" height="34" alt="Pinecone" title="Pinecone" />
@@ -15,7 +15,7 @@
 | Frontend | <https://postie-demo-bq36i.sprites.app> |
 | Backend API | `https://postie-demo-bq36i.sprites.app/api` |
 | Health | <https://postie-demo-bq36i.sprites.app/api/health> |
-| Swagger docs | <https://postie-demo-bq36i.sprites.app/api/docs> |
+| API guide | <https://postie-demo-bq36i.sprites.app/#/api> |
 | OpenAPI file | <https://postie-demo-bq36i.sprites.app/api/openapi.json> |
 
 The frontend and the backend are one app on one Fly.io Sprite. The first visit can take a moment while the Sprite wakes up.
@@ -30,6 +30,15 @@ Give it a confusing letter. It explains the letter in everyday words and opens a
 
 ## What it does
 
+![The dashboard: what needs you, letters week by week, subjects, the next seven days and a note from Postie](docs/images/dashboard.png)
+
+- **A post office of your own.** Register, and your letters, dates and dashboard are kept until you delete them. Without an account, the demo gives you invented letters for a day.
+- **Email becomes letters.** Forward mail from Gmail or anywhere else. Postie sorts bills, bookings, appointments and meetings, sets newsletters aside, and points out what matters to a developer, project manager or founder. It never asks for your email password.
+- **Share from your phone.** Install Postie, then share a photo, PDF or message from WhatsApp (Android), or paste the text.
+- **Talk to it.** Press one button, ask "What needs me today?" and hear the answer.
+- **Watch it work.** One button does a morning round and shows each step.
+- **Remembers.** It tells you when the same sender has overcharged you or answered late before.
+- **Lets someone help.** Share one case by a read-only link for 14 days, or save a proof folder with every letter and date.
 - **Follows the whole problem.** Their letters and yours stay together on one timeline.
 - **Notices silence.** When a promised reply doesn't come, Postie drafts a follow-up.
 - **Spots letters that don't match.** It shows both sentences side by side and drafts a question about them.
@@ -104,7 +113,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173> and choose **Try the demo**. If port 8080 is taken, use `PORT=8090 npm run dev`. No accounts are needed. The sample letters are invented and their explanations are written by hand.
+Open <http://localhost:5173> and choose **Open the mailbag**. If port 8080 is taken, use `PORT=8090 npm run dev`. No accounts are needed. The sample letters are invented and their explanations are written by hand.
 
 1. Open the **Riverbend Clinic** envelope. The bill doesn't match an earlier letter.
 2. Check the draft, then choose **I've sent it**.
@@ -165,10 +174,13 @@ Expired demo mailboxes are deleted the next time anyone opens the site, or on th
 server/src/logic.ts        Rules: late, matching, mismatched
 server/src/postoffice.ts   What happens to a mailbox
 server/src/agent/          Reading, drafting and answering with Gemini, Groq or Claude
-server/src/connectors/     Gateway, Box, Deepgram, Pinecone
+server/src/connectors/     Gateway, Box, Deepgram, Pinecone, AgentMail
+server/src/accounts.ts     Register, log in, sessions
+server/src/mail.ts         Whose email this is, and what to do with it
+server/src/round.ts        The morning round, told step by step
 server/src/app.ts          HTTP API
-server/src/openapi.ts      Its description, shown at /api/docs
-web/src/pages/             Landing, Post office, Case, Letters, Dates, Diary, Ask, How it works, Safety, Connections
+server/src/openapi.ts      Its description, shown at /#/api
+web/src/pages/             Landing, Dashboard, Post office, Case, Connect, Settings, API, Letters, Dates, Diary, Ask, How it works, Safety, Connections
 scripts/scene/             The shader that draws the landscapes
 scripts/deploy-sprite.sh   Deploys or updates the Sprite, and undoes a bad release
 scripts/setup-ci.sh        Lets GitHub Actions deploy
@@ -180,6 +192,8 @@ PLAN.md                    What we are building, and what is left
 - Postie can be wrong. Check important dates and amounts against the letter.
 - It only knows about letters it has been given, so it asks before assuming nobody replied.
 - It doesn't give legal, medical or financial advice.
+- A forgotten password can't be reset yet.
+- Email needs the AgentMail connector. Please leave out health records, and bank account or card numbers.
 - The interface and the letters it writes are in English. There is no voice for Swahili or Kinyarwanda.
 - Groq's free plan allows about 100 requests a day, so reading can be slow or run out at busy times.
 

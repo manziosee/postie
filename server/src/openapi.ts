@@ -1,4 +1,5 @@
 import { config } from "./config.ts";
+import { ROLES } from "./types.ts";
 
 /** Describes the HTTP API. A test checks that every route in app.ts is listed here. */
 type Schema = Record<string, unknown>;
@@ -14,7 +15,7 @@ function route(tag: string, summary: string, ok: Schema | string, extra: { body?
   const body = extra.bodyType ? { required: true, content: { [extra.bodyType]: { schema: extra.body } } } : extra.body && { required: true, ...json(extra.body) };
   return {
     tags: [tag], summary, ...(extra.description && { description: extra.description }),
-    ...(extra.id && { parameters: [{ name: "id", in: "path", required: true, description: extra.id, schema: string }] }),
+    ...(extra.id && { parameters: [{ name: extra.id.startsWith("The token") ? "token" : "id", in: "path", required: true, description: extra.id, schema: string }] }),
     ...(body && { requestBody: body }),
     responses: {
       200: { description: "Done", ...(typeof ok === "string" ? { content: { [ok]: { schema: { type: "string", format: "binary" } } } } : json(ok)) },
@@ -24,28 +25,52 @@ function route(tag: string, summary: string, ok: Schema | string, extra: { body?
 }
 
 const CASE = "Case id, from /api/state", DRAFT = "Draft id, from /api/cases/{id}", LETTER = "Letter id, from /api/letters";
-const ok = ref("Ok");
+const ok = ref("Ok"), ROLE = { enum: [...ROLES] }, MODE = { enum: ["demo", "account", "personal"] };
 
 export const openapi = {
   openapi: "3.1.0",
   info: {
     title: "Postie API",
     version: config.version,
-    description: "Follows a letter until the problem is solved. In the demo, a cookie gives each visitor a private sample mailbox for 24 hours. Postie never sends a letter or pays a bill.",
+    description: "Follows a letter until the problem is solved. Without an account, a cookie gives each visitor a private sample mailbox for 24 hours. With one, a session cookie opens your own. Postie never sends a letter or pays a bill.",
   },
   servers: [{ url: "/" }],
-  tags: [{ name: "Health" }, { name: "Mailbox" }, { name: "Cases" }, { name: "Drafts" }, { name: "Letters" }, { name: "Ask and listen" }, { name: "Demo" }],
+  tags: [{ name: "Health" }, { name: "Account" }, { name: "Email" }, { name: "Mailbox" }, { name: "Cases" }, { name: "Drafts" }, { name: "Letters" }, { name: "Ask and listen" }, { name: "Demo" }],
   paths: {
     "/api/health": { get: route("Health", "Is Postie running, and which version?", object({ ok: boolean, version: string })) },
     "/api/status": { get: route("Health", "Which services are connected?", ref("Status")) },
     "/api/openapi.json": { get: route("Health", "This description, for tools", { type: "object" }) },
     "/api/state": { get: route("Mailbox", "Everything the post office shows", ref("State")) },
     "/api/diary": { get: route("Mailbox", "What Postie did, day by day", ref("Diary")) },
+    "/api/account": {
+      post: route("Account", "Make an account and log in", ok, { body: object({ name: string, email: string, password: { type: "string", minLength: 10 }, role: ROLE }), errors: [400] }),
+      put: route("Account", "Change your name or what Postie looks out for", ok, { body: object({ name: string, role: ROLE }), errors: [400] }),
+      delete: route("Account", "Delete the account and every letter in it", ok, { body: object({ password: string }), errors: [400] }),
+    },
+    "/api/session": {
+      post: route("Account", "Log in", ok, { body: object({ email: string, password: string }), errors: [400] }),
+      delete: route("Account", "Log out", ok),
+    },
+    "/api/mail": {
+      get: route("Email", "Postie's address, your connection and the latest emails", ref("Mail")),
+      post: route("Email", "Start connecting an address", ref("Mail"), { body: object({ email: string }), errors: [400], description: "The answer holds a code. Email it to Postie from that address to prove it is yours." }),
+      put: route("Email", "Turn morning reminders on or off", ref("Mail"), { body: object({ reminders: boolean }), errors: [400] }),
+      delete: route("Email", "Disconnect your email", ok),
+    },
+    "/api/mail/check": { post: route("Email", "Look for new email now", ref("Mail"), { errors: [400, 503] }) },
+    "/api/dashboard": { get: route("Mailbox", "Counts, weeks, subjects and the plan ahead", ref("Dashboard")) },
+    "/api/round": { post: route("Mailbox", "Do the morning round now, and say each step", ref("RoundSteps"), { description: "In the demo, the clock first moves to the next morning with work to do." }) },
     "/api/samples/{id}/open": { post: route("Mailbox", "Open a sample envelope", ref("Received"), { id: "Sample id, from /api/state", errors: [400, 404] }) },
     "/api/cases/{id}": { get: route("Cases", "One case with its letters, draft and mismatches", { type: "object" }, { id: CASE, errors: [404] }) },
     "/api/cases/{id}/done": { post: route("Cases", "You have done what the letter asked", ok, { id: CASE, errors: [404] }) },
     "/api/cases/{id}/solve": { post: route("Cases", "Mark the case solved", ok, { id: CASE, errors: [404] }) },
     "/api/cases/{id}/reopen": { post: route("Cases", "Open a solved case again", ok, { id: CASE, errors: [404] }) },
+    "/api/cases/{id}/memory": { get: route("Cases", "Has Postie seen something like this before?", list(object({ caseId: string, title: string, sender: string, date: string, note: string, warning: boolean })), { id: CASE, errors: [404] }) },
+    "/api/cases/{id}/share": {
+      post: route("Cases", "Make a link that lets someone read this case for 14 days", object({ path: string, expires: string }), { id: CASE, errors: [404] }),
+      delete: route("Cases", "Stop sharing this case", ok, { id: CASE, errors: [404] }),
+    },
+    "/api/shared/{token}": { get: route("Cases", "Read a shared case", object({ today: string, case: { type: "object" }, letters: list({ type: "object" }), draft: { type: ["string", "null"] } }), { id: "The token from the link", errors: [404] }) },
     "/api/cases/{id}/reply": { post: route("Cases", "Ask for a new draft letter", ok, { id: CASE, body: object({ purpose: { type: "string", maxLength: 500 } }), errors: [400, 404, 503] }) },
     "/api/drafts/{id}": { put: route("Drafts", "Save your changes to a draft", ok, { id: DRAFT, body: object({ body: { type: "string", maxLength: 6000 } }), errors: [400, 404] }) },
     "/api/drafts/{id}/sent": { post: route("Drafts", "Record that you sent the letter", ok, { id: DRAFT, body: object({ body: { type: "string", maxLength: 6000 } }), errors: [400, 404], description: "Postie sends nothing. This starts the wait for a reply." }) },
@@ -54,6 +79,7 @@ export const openapi = {
       get: route("Letters", "Every letter, newest first", list(ref("Letter"))),
       post: route("Letters", "Add a letter", ref("Received"), { bodyType: "multipart/form-data", body: object({ letter: { type: "array", maxItems: 6, items: { type: "string", format: "binary" }, description: "One PDF, or photos (JPEG, PNG, WebP) of one letter in page order. /api/status gives the most `pages`, and whether a `pdf` is accepted. 10 MB in all." }, consent: { const: "yes", description: "Needed in the demo: the visitor accepted how the letter is handled." } }), errors: [400, 413, 503] }),
     },
+    "/api/letters/text": { post: route("Letters", "Add an email or a message as text", ref("Received"), { body: object({ text: { type: "string", maxLength: 9000 }, consent: { const: "yes" } }), errors: [400, 503] }) },
     "/api/letters/{id}/file": { get: route("Letters", "The original photo or PDF", "application/octet-stream", { id: LETTER, description: "For a letter with several photos, add ?page=2 and so on.", errors: [404] }) },
     "/api/letters/{id}/translate": { post: route("Letters", "The explanation in another language", object({ explanation: string, nextStep: { type: ["string", "null"] } }), { id: LETTER, body: object({ language: { enum: ["fr", "sw", "rw"] } }), errors: [400, 404, 503] }) },
     "/api/letters/{id}/belongs": { post: route("Letters", "Answer: does this letter belong to the suggested case?", object({ caseId: string }), { id: LETTER, body: object({ yes: boolean }), errors: [400, 404] }) },
@@ -72,25 +98,21 @@ export const openapi = {
         connectors: list(object({ provider: string, status: { enum: ["connected", "restricted", "available", "none", "not_on_sprite"] } })),
         brain: { enum: ["claude", "gemini", "groq", null] }, canRead: boolean, pages: integer, pdf: boolean, canSpeak: boolean, keysHere: integer,
       }),
-      State: object({ today: { type: "string", format: "date" }, mode: { enum: ["demo", "personal"] }, briefing: string, skipped: integer, cases: list({ type: "object" }) }),
+      State: object({ today: { type: "string", format: "date" }, mode: MODE, briefing: string, skipped: integer, cases: list({ type: "object" }), account: { type: ["object", "null"] } }),
+      Mail: object({ available: boolean, address: { type: ["string", "null"] }, link: { type: ["object", "null"] }, read: integer, setAside: integer, waiting: integer, items: list({ type: "object" }) }),
+      Dashboard: object({ today: string, weeks: list(object({ from: string, received: integer, sent: integer })), categories: list(object({ category: string, count: integer })), plan: list({ type: "object" }), matters: list({ type: "object" }), saved: { type: "object" }, mail: { type: "object" } }),
+      RoundSteps: object({ date: string, simulated: boolean, steps: list(object({ kind: { enum: ["wake", "mail", "case", "letter", "sleep"] }, text: string, caseId: { type: ["string", "null"] } })) }),
       Diary: object({
-        today: { type: "string", format: "date" }, mode: { enum: ["demo", "personal"] },
+        today: { type: "string", format: "date" }, mode: MODE,
         days: list(object({ date: { type: "string", format: "date" }, rounds: list(ref("Round")), events: list(object({ caseId: { type: ["string", "null"] }, text: string })) })),
         wakings: { ...list(ref("Round")), description: "The last mornings on which the Sprite woke by itself" },
       }),
       Round: object({ kind: { enum: ["automation", "manual", "simulated"] }, time: { type: ["string", "null"] }, checked: integer, collected: integer, followUps: integer, note: { type: ["string", "null"] } }),
       Letter: object({
         id: string, caseId: string, caseTitle: string, sender: string, direction: { enum: ["in", "out"] }, date: { type: "string", format: "date" },
-        title: string, summary: string, body: string, state: { enum: ["needs_you", "overdue", "waiting", "solved", "scam"] },
+        title: string, summary: string, body: string, state: { enum: ["needs_you", "overdue", "waiting", "noted", "solved", "scam"] },
       }),
       Answer: object({ mode: { enum: ["answer", "search"] }, answer: string, sources: list(object({ caseId: string, title: string, date: string, quote: string })) }),
     },
   },
 };
-
-export const docsPage = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Postie API</title>
-<link rel="icon" href="/postie.svg"><link rel="stylesheet" href="/api/docs/swagger-ui.css"></head>
-<body style="margin:0"><div id="docs"></div><script src="/api/docs/swagger-ui-bundle.js"></script><script src="/api/docs/start.js"></script></body></html>`;
-
-export const docsScript = `SwaggerUIBundle({ url: "/api/openapi.json", dom_id: "#docs", deepLinking: true, defaultModelsExpandDepth: 0 });`;

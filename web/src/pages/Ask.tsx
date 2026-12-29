@@ -1,6 +1,7 @@
 import { Mic, Search, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { count, get, niceDate, send, transcribe, type Answer, type ListedLetter, type Status } from "../api.ts";
+import { listen, type Recording } from "../voice.ts";
 import { Envelope, Movement, PAPER } from "../components/Boxes.tsx";
 import { Bird, Problem, ReadAloud, Scene } from "../components/ui.tsx";
 
@@ -14,7 +15,7 @@ function Belt({ letters }: { letters: ListedLetter[] }) {
   return <div className="-mx-1 overflow-hidden px-1 py-3 motion-reduce:overflow-x-auto"><ul className="strip">{row(false)}{row(true)}</ul></div>;
 }
 
-export function Ask({ status, version }: { status: Status | null; version: number }) {
+export function Ask({ status, version, first }: { status: Status | null; version: number; first: string }) {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -22,8 +23,9 @@ export function Ask({ status, version }: { status: Status | null; version: numbe
   const [recording, setRecording] = useState(false);
   const [letters, setLetters] = useState<ListedLetter[]>([]);
   useEffect(() => { get<ListedLetter[]>("/api/letters").then(setLetters, () => {}); }, [version]);
-  const recorder = useRef<MediaRecorder | null>(null);
-  useEffect(() => () => recorder.current?.stop(), []);
+  const recorder = useRef<Recording | null>(null);
+  useEffect(() => () => recorder.current?.cancel(), []);
+  useEffect(() => { if (first) void ask(first); }, [first]);
 
   async function ask(q: string) {
     if (!q.trim() || busy) return;
@@ -37,23 +39,13 @@ export function Ask({ status, version }: { status: Status | null; version: numbe
   async function record() {
     if (recording) return recorder.current?.stop();
     setError(null);
-    let stream: MediaStream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return setError("Postie can't use the microphone. Allow it in your browser, or type your question."); }
-    const parts: Blob[] = [];
-    const rec = (recorder.current = new MediaRecorder(stream));
-    const limit = setTimeout(() => rec.state === "recording" && rec.stop(), 30_000);
-    rec.ondataavailable = (e) => parts.push(e.data);
-    rec.onstop = async () => {
-      clearTimeout(limit);
-      stream.getTracks().forEach((t) => t.stop());
-      setRecording(false);
-      try {
-        const { text } = await transcribe(new Blob(parts, { type: rec.mimeType.split(";")[0] }));
-        if (text) await ask(text); else setError("Postie didn't hear anything. Please try again.");
-      } catch (e) { setError((e as Error).message); }
-    };
-    rec.start();
-    setRecording(true);
+    try {
+      recorder.current = await listen({ done: async (audio) => {
+        setRecording(false);
+        try { const { text } = await transcribe(audio); if (text) await ask(text); else setError("Postie didn't hear anything. Please try again."); } catch (e) { setError((e as Error).message); }
+      } });
+      setRecording(true);
+    } catch (e) { setError((e as Error).message); }
   }
 
   return (

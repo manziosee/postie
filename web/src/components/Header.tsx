@@ -1,4 +1,5 @@
-import { CalendarDays, CircleHelp, Mail, Menu, MessageCircleQuestion, NotebookPen, Plug, ShieldCheck, Store, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, CircleHelp, Inbox, LayoutDashboard, LogIn, Mail, Menu, MessageCircleQuestion, NotebookPen, Plug, Settings, ShieldCheck, Store, X, type LucideIcon } from "lucide-react";
+import type { Mode } from "../api.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Item = { id: string; label: string; hint: string; icon: LucideIcon };
@@ -10,15 +11,20 @@ const DIARY: Item = { id: "diary", label: "Diary", hint: "What Postie did while 
 const HOW: Item = { id: "how", label: "How it works", hint: "From envelope to solved", icon: CircleHelp };
 const SAFETY: Item = { id: "safety", label: "Safety", hint: "Scams, keys and your privacy", icon: ShieldCheck };
 const CONNECTIONS: Item = { id: "connections", label: "Connections", hint: "The services that help", icon: Plug };
-const GROUPS = [["Your mail", [OFFICE, LETTERS, DATES, DIARY, ASK]], ["About Postie", [HOW, SAFETY, CONNECTIONS]]] as const;
+const DASHBOARD: Item = { id: "dashboard", label: "Dashboard", hint: "Everything at a glance", icon: LayoutDashboard };
+const CONNECT: Item = { id: "connect", label: "Connect email", hint: "Gmail, WhatsApp and pasted messages", icon: Inbox };
+const SETTINGS: Item = { id: "settings", label: "Settings", hint: "Your name, your work and the look", icon: Settings };
+const LOGIN: Item = { id: "login", label: "Log in", hint: "Open your own post office", icon: LogIn };
 
-export function Header({ page, inApp, waiting, personal }: { page: string; inApp: boolean; waiting: number; personal: boolean }) {
+export function Header({ page, inApp, waiting, mode }: { page: string; inApp: boolean; waiting: number; mode: Mode | undefined }) {
   const [menu, setMenu] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
   const bar = useRef<HTMLElement>(null), row = useRef<HTMLElement>(null), stripe = useRef<HTMLElement>(null), toggle = useRef<HTMLButtonElement>(null);
   const current = page === "case" ? "office" : page;
-  const links = inApp ? [OFFICE, LETTERS, DATES, DIARY, ASK, HOW] : [OFFICE, HOW, SAFETY, CONNECTIONS, ASK];
+  const mine = mode === "account" || mode === "personal";
+  const links = inApp ? [DASHBOARD, OFFICE, LETTERS, DATES, DIARY, ASK] : [OFFICE, HOW, SAFETY, CONNECTIONS, ...(mode === "demo" ? [LOGIN] : [ASK])];
+  const groups = [["Your mail", [DASHBOARD, OFFICE, LETTERS, DATES, DIARY, ASK, CONNECT]], ["About Postie", [...(mode === "demo" ? [LOGIN] : []), SETTINGS, HOW, SAFETY, CONNECTIONS]]] as const;
 
   useEffect(() => setMenu(false), [page]);
   useEffect(() => {
@@ -55,15 +61,15 @@ export function Header({ page, inApp, waiting, personal }: { page: string; inApp
             {pill && <i aria-hidden="true" className="absolute inset-y-0 left-0 rounded-xl bg-ink/[0.08] transition-[transform,width] duration-300 ease-out" style={{ width: pill.width, transform: `translateX(${pill.left}px)` }} />}
             {links.map((l) => <a key={l.id} data-id={l.id} href={`#/${l.id}`} aria-current={current === l.id ? "page" : undefined} onPointerEnter={() => setHover(l.id)} className={`relative inline-flex min-h-11 items-center rounded-xl px-4 font-medium transition-colors ${current === l.id ? "text-ink" : "text-soft hover:text-ink"}`}>{l.label}</a>)}
           </nav>
-          <a href="#/office" className="btn btn-main ml-auto !min-h-12 whitespace-nowrap !rounded-xl !px-4 sm:!px-5">
-            {inApp ? (waiting ? <><span className="grid size-6 place-items-center rounded-full bg-white text-[0.9rem] font-bold text-postdark">{waiting}</span>{waiting === 1 ? "needs you" : "need you"}</> : "All calm") : personal ? "Open my mail" : "Try the demo"}
+          <a href={mine && !inApp ? "#/dashboard" : "#/office"} className="btn btn-main ml-auto !min-h-12 whitespace-nowrap !rounded-xl !px-4 sm:!px-5">
+            {inApp ? (waiting ? <><span className="grid size-6 place-items-center rounded-full bg-white text-[0.9rem] font-bold text-postdark">{waiting}</span>{waiting === 1 ? "needs you" : "need you"}</> : "All calm") : mine ? "My dashboard" : "Open the mailbag"}
           </a>
           <button ref={toggle} type="button" className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-ink/5 lg:hidden" aria-expanded={menu} aria-controls="menu" aria-label={menu ? "Close menu" : "Open menu"} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
           <i ref={stripe} aria-hidden="true" className="airmail absolute inset-x-0 bottom-0 h-[3px] origin-left" style={{ transform: "scaleX(0)" }} />
         </div>
         {menu && (
           <nav id="menu" aria-label="Menu" className="drop absolute inset-x-0 top-[calc(100%+0.5rem)] max-h-[calc(100dvh-6.5rem)] overflow-y-auto rounded-2xl bg-[#fffef9] p-3 shadow-[0_0_0_1px_rgb(23_32_31/0.1),0_30px_50px_-20px_rgb(23_32_31/0.5)] lg:hidden">
-            <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">{GROUPS.map(([title, items]) => (
+            <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">{groups.map(([title, items]) => (
               <div key={title}><p className="px-3 pb-1 pt-2 text-[0.95rem] text-soft">{title}</p>
                 <ul>{items.map((l) => <li key={l.id}><a href={`#/${l.id}`} onClick={() => setMenu(false)} aria-current={current === l.id ? "page" : undefined} className={`flex min-h-14 items-center gap-3.5 rounded-xl px-3 py-1.5 ${current === l.id ? "bg-ink/[0.08]" : "hover:bg-ink/5"}`}><l.icon size={22} className="shrink-0 text-post" aria-hidden="true" /><span className="leading-tight"><strong className="block font-semibold">{l.label}</strong><span className="text-[0.95rem] text-soft">{l.hint}</span></span></a></li>)}</ul></div>
             ))}</div>

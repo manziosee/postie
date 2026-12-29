@@ -65,9 +65,11 @@ export async function remember(mailbox: string, letterId: string, text: string) 
 }
 
 /** Returns letter ids, closest first. The letters themselves stay in SQLite. */
-export async function recall(mailbox: string, question: string, topK = 8): Promise<string[]> {
+export const recall = async (mailbox: string, question: string) => (await similar(mailbox, question)).map((m) => m.id);
+
+export async function similar(mailbox: string, question: string, topK = 8): Promise<{ id: string; score: number }[]> {
   await ensureIndex();
   const [vector] = await embed([question], "query");
-  const result = await vectors<{ matches?: { id: string }[] }>("/query", { namespace: mailbox, vector, topK });
-  return (result.matches ?? []).map((m) => m.id);
+  const result = await vectors<{ matches?: { id: string; score?: number }[] }>("/query", { namespace: mailbox, vector, topK });
+  return (result.matches ?? []).map((m) => ({ id: m.id, score: m.score ?? 0 }));
 }

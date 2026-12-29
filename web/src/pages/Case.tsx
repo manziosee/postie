@@ -1,17 +1,20 @@
-import { ArrowLeft, Check, Copy, Printer } from "lucide-react";
+import { ArrowLeft, Check, Copy, FolderDown, History, Printer, Share2, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { count, daysBetween, fullDate, get, niceDate, send, type Conflict, type Detail, type Draft, type Letter, type Status } from "../api.ts";
+import { createPortal, flushSync } from "react-dom";
+import { count, daysBetween, fullDate, get, niceDate, send, type Conflict, type Detail, type Draft, type Letter, type Mode, type Remembered, type Status } from "../api.ts";
 import { LanguagePicker, useExplained } from "../components/Language.tsx";
 import { SenderForm, signed, useSender } from "../components/Sender.tsx";
+import { SolvedParty } from "../components/Solved.tsx";
 import { Problem, ReadAloud, Stamp } from "../components/ui.tsx";
 
 type Act = (work: () => Promise<unknown>) => Promise<boolean>;
 
-export function CasePage({ id, status, version, refresh }: { id: string; status: Status | null; version: number; refresh: () => Promise<void> }) {
+export function CasePage({ id, mode, status, version, refresh }: { mode: Mode; id: string; status: Status | null; version: number; refresh: () => Promise<void> }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [party, setParty] = useState(false);
+  const endParty = useCallback(() => setParty(false), []);
   const load = useCallback(() => get<Detail>(`/api/cases/${id}`).then(setDetail, (e: Error) => setError(e.message)), [id]);
   useEffect(() => { void load(); }, [load, version]);
 
@@ -71,6 +74,7 @@ export function CasePage({ id, status, version, refresh }: { id: string; status:
               </div>
             </section>
           )}
+          <Memory id={id} version={letters.length} />
           {c.state === "scam" && latest ? <Scam letter={latest} status={status} /> : (
             <>
               {draft && <DraftBox key={draft.id} draft={draft} today={today} busy={busy} act={act} />}
@@ -90,8 +94,9 @@ export function CasePage({ id, status, version, refresh }: { id: string; status:
           <div className="flex flex-wrap gap-3">
             {c.state !== "scam" && latest && <Listen letter={latest} canSpeak={status?.canSpeak ?? false} />}
             {c.state === "solved" ? <button type="button" className="btn btn-line" disabled={busy} onClick={() => act(() => send(`/api/cases/${id}/reopen`))}>Open this again</button>
-              : c.state !== "scam" && <button type="button" className="btn btn-line" disabled={busy} onClick={() => act(() => send(`/api/cases/${id}/solve`))}><Check size={20} />This is solved</button>}
+              : c.state !== "scam" && <button type="button" className="btn btn-line" disabled={busy} onClick={async () => { if (await act(() => send(`/api/cases/${id}/solve`))) setParty(true); }}><Check size={20} />This is solved</button>}
           </div>
+          <Keep detail={detail} mode={mode} onError={setError} />
           {status?.canRead && !draft && c.state !== "scam" && c.state !== "solved" && <Write busy={busy} onWrite={(purpose) => act(() => send(`/api/cases/${id}/reply`, { purpose }))} />}
         </div>
 
@@ -101,7 +106,36 @@ export function CasePage({ id, status, version, refresh }: { id: string; status:
           <Timeline detail={detail} />
         </section>
       </div></div></div>
+      {party && <SolvedParty title={c.title} onEnd={endParty} />}
     </>
+  );
+}
+
+/** "Have I seen this before?" Other problems with the same sender, and similar ones when Pinecone is in use. */
+function Memory({ id, version }: { id: string; version: number }) {
+  const [known, setKnown] = useState<Remembered[]>([]);
+  useEffect(() => { get<Remembered[]>(`/api/cases/${id}/memory`).then(setKnown, () => {}); }, [id, version]);
+  if (!known.length) return null;
+  return (
+    <section className="rounded-2xl p-5" style={{ background: "#e2d8f7" }}><h2 className="flex items-center gap-2.5 text-[1.7rem]"><History size={24} aria-hidden="true" />Postie has seen this before</h2>
+      <ul className="mt-3 grid gap-2">{known.map((k) => <li key={k.caseId}><a href={`#/case/${k.caseId}`} className="block rounded-xl bg-white/80 p-3.5 hover:bg-white"><strong className="flex items-center gap-2 font-semibold">{k.warning && <TriangleAlert size={18} className="shrink-0 text-post" aria-hidden="true" />}{k.title}</strong><span className="text-soft">{k.sender}, {niceDate(k.date)}. {k.note}</span></a></li>)}</ul></section>
+  );
+}
+
+/** Take the case out of Postie: a link for someone you trust, or a folder of proof on paper. */
+function Keep({ detail, mode, onError }: { detail: Detail; mode: Mode; onError: (e: string) => void }) {
+  const { case: c, letters, today } = detail, sender = useSender();
+  const [link, setLink] = useState<{ url: string; expires: string } | null>(null), [copied, setCopied] = useState(false), [folder, setFolder] = useState(false);
+  const share = async () => { try { const { path, expires } = await send<{ path: string; expires: string }>(`/api/cases/${c.id}/share`); setLink({ url: location.origin + path, expires: expires.slice(0, 10) }); } catch (e) { onError((e as Error).message); } };
+  const print = () => { flushSync(() => setFolder(true)); document.body.classList.add("folder"); addEventListener("afterprint", () => { document.body.classList.remove("folder"); setFolder(false); }, { once: true }); window.print(); };
+  return (
+    <section className="rounded-2xl bg-white p-5 shadow-[inset_0_0_0_1px_var(--color-line)]"><h2 className="text-[1.7rem]">Need some help with this?</h2>
+      <div className="mt-3 flex flex-wrap gap-2.5">{mode !== "personal" && !link && <button type="button" className="btn btn-line" onClick={share}><Share2 size={18} />Share with someone I trust</button>}<button type="button" className="btn btn-line" onClick={print}><FolderDown size={18} />Save a proof folder</button></div>
+      {link && <div className="mt-4 rounded-xl bg-ice p-4"><p>Anyone with this link can read this case until {niceDate(link.expires)}{mode === "demo" ? ", or until the demo is deleted" : ""}. They can't change it.</p><input readOnly aria-label="Link to this case" className="field mt-3" value={link.url} onFocus={(e) => e.target.select()} /><div className="mt-3 flex flex-wrap gap-2.5"><button type="button" className="btn btn-dark !min-h-11" onClick={() => navigator.clipboard.writeText(link.url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => {})}><Copy size={17} />{copied ? "Copied" : "Copy the link"}</button><a className="btn btn-line !min-h-11" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Can you help me with this letter? ${link.url}`)}`}>Send by WhatsApp</a><button type="button" className="btn text-soft hover:underline !min-h-11" onClick={() => send(`/api/cases/${c.id}/share`, {}, "DELETE").then(() => setLink(null), (e: Error) => onError(e.message))}>Stop sharing</button></div></div>}
+      {folder && createPortal(<div id="folder-to-print" className="hidden font-type"><h1 className="text-4xl">{c.title}</h1><p className="mt-2">{c.sender}{c.reference && `, reference ${c.reference}`}</p>{sender.name && <p>Prepared by {sender.name}</p>}<p>{fullDate(today)}</p>
+        <h2 className="mt-8 text-2xl">What happened</h2><table className="mt-2 w-full text-left"><tbody>{letters.map((l) => <tr key={l.id} className="border-t border-[#999] align-top"><td className="whitespace-nowrap py-1.5 pr-5">{niceDate(l.date)}</td><td className="py-1.5"><strong>{l.direction === "in" ? `${c.sender} wrote` : "I wrote"}: {l.title}</strong>{l.direction === "in" && <span className="block">{l.explanation}</span>}</td></tr>)}{c.state === "overdue" && c.replyExpectedBy && <tr className="border-t border-[#999]"><td className="py-1.5">{niceDate(c.replyExpectedBy)}</td><td><strong>Their answer was due, and none came.</strong></td></tr>}</tbody></table>
+        <h2 className="mt-8 text-2xl">The letters</h2>{letters.map((l) => <article key={l.id}><h3 className="text-lg">{niceDate(l.date)}: {l.title}</h3><p className="mt-3 whitespace-pre-wrap">{l.body}</p></article>)}<p className="mt-8">Text as read by Postie. Keep the original letters with this folder.</p></div>, document.body)}
+    </section>
   );
 }
 

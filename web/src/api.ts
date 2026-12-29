@@ -1,6 +1,6 @@
-import type { CaseState, Facts } from "../../server/src/types.ts";
+import type { CaseState, Category, Facts, Mode, Role } from "../../server/src/types.ts";
 
-export type { CaseState, Facts };
+export type { CaseState, Category, Facts, Mode, Role };
 
 export interface CaseCard {
   id: string; title: string; sender: string; reference: string | null; state: CaseState;
@@ -8,7 +8,7 @@ export interface CaseCard {
   letters: number; hasDraft: boolean; mismatch: boolean;
 }
 export interface Overview {
-  today: string; mode: "demo" | "personal"; briefing: string; skipped: number; ownLetters: number; lastReview: string | null; cases: CaseCard[];
+  today: string; mode: Mode; account: { name: string; email: string; role: Role } | null; briefing: string; skipped: number; ownLetters: number; lastReview: string | null; cases: CaseCard[];
   tray: { id: string; sender: string; hint: string }[];
   events: { case_id: string | null; on_date: string; text: string }[];
 }
@@ -18,7 +18,7 @@ export interface Letter {
 }
 export interface Round { kind: "automation" | "manual" | "simulated"; time: string | null; checked: number; collected: number; followUps: number; note: string | null }
 export interface Diary {
-  today: string; mode: "demo" | "personal"; wakings: (Round & { date: string })[];
+  today: string; mode: Mode; wakings: (Round & { date: string })[];
   days: { date: string; rounds: Round[]; events: { caseId: string | null; text: string }[] }[];
 }
 export interface ListedLetter {
@@ -33,6 +33,21 @@ export interface Detail { today: string; case: CaseCard; letters: Letter[]; draf
 export interface Status {
   connectors: { provider: string; status: string }[]; brain: "claude" | "gemini" | "groq" | null; canRead: boolean; pages: number; pdf: boolean; canSpeak: boolean; keysHere: number;
 }
+export interface Planned { date: string; time: string | null; what: string; sender: string; caseId: string; kind: "due" | "reply" | "event" }
+export interface Dash {
+  today: string; weeks: { from: string; received: number; sent: number }[]; categories: { category: Category; count: number }[]; plan: Planned[];
+  matters: { caseId: string; title: string; sender: string; why: string; category: Category }[];
+  saved: { questioned: { currency: string; value: number }[]; lateReplies: number; scams: number; explained: number; solved: number };
+  mail: { read: number; setAside: number; waiting: number };
+}
+export interface MailState {
+  available: boolean; address: string | null; link: { email: string; code: string; verified: boolean; reminders: boolean; gmailCode: string | null } | null;
+  read: number; setAside: number; waiting: number; items: { date: string; sender: string; subject: string; status: string; reason: string | null; caseId: string | null }[];
+}
+export interface Step { kind: "wake" | "mail" | "case" | "letter" | "sleep"; text: string; caseId: string | null; tone?: "good" | "late" }
+export interface RoundTold { date: string; simulated: boolean; steps: Step[] }
+export interface Remembered { caseId: string; title: string; sender: string; date: string; state: CaseState; note: string; warning: boolean }
+export interface SharedCase { today: string; case: CaseCard; draft: string | null; letters: { direction: "in" | "out"; date: string; title: string; text: string }[] }
 export interface Answer { mode: "answer" | "search"; answer: string; sources: { caseId: string; title: string; date: string; quote: string }[] }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -63,4 +78,7 @@ const at = (iso: string) => new Date(`${iso}T00:00:00Z`);
 export const niceDate = (iso: string) => at(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 export const fullDate = (iso: string) => at(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 export const daysBetween = (a: string, b: string) => Math.round((at(b).getTime() - at(a).getTime()) / 86_400_000);
+export const cash = (value: number, currency: string) => { try { return new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: value % 1 ? 2 : 0 }).format(value); } catch { return `${value} ${currency}`; } };
+export const later = (iso: string, days: number) => new Date(at(iso).getTime() + days * 86_400_000).toISOString().slice(0, 10);
+export const part = (iso: string, o: Intl.DateTimeFormatOptions) => at(iso).toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
 export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;

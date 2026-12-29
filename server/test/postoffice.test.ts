@@ -17,7 +17,7 @@ beforeEach(() => {
 
 describe("following a case", () => {
   it("runs from mismatch to silence to solved", () => {
-    expect(find("Clinic bill").state).toBe("waiting");
+    expect(find("Clinic bill").state).toBe("noted");
 
     const { caseId } = office.openSample(box, "clinicSecond");
     expect(find("Clinic bill")).toMatchObject({ id: caseId, state: "needs_you", mismatch: true, letters: 2 });
@@ -105,7 +105,7 @@ describe("the diary", () => {
 });
 
 it("sums up the morning in words", () => {
-  expect(office.overview(box).briefing).toBe("One problem needs you, and two are waiting for an answer. City Residents Office: send one photo and one proof of address, by 6 January. Two new letters are on the counter.");
+  expect(office.overview(box).briefing).toBe("One problem needs you, and one is waiting for an answer. City Residents Office: send one photo and one proof of address, by 6 January. Two new letters are on the counter.");
   office.openSample(box, "clinicSecond");
   office.skip(box, 6);
   expect(office.overview(box).briefing).toContain("Maple Court Lettings is one day late, so I wrote a follow-up for you to check.");

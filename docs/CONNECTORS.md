@@ -15,6 +15,14 @@ In the Fly.io dashboard, choose your organization, then **Sprites → Connectors
 | Deepgram | An API key | Saving the key runs a short billed test transcription. |
 | Pinecone | An API key that can list, describe and create indexes, use vectors, and run inference | Postie creates an index called `postie-letters`. Indexes can only be deleted in the Pinecone console. |
 
+### AgentMail, for email
+
+1. Make a free account at [agentmail.to](https://agentmail.to) and create an API key.
+2. Add the **AgentMail** connector with that key, and give it the same access prefix as the others.
+3. Open **Connect email** in Postie. It makes its own address the first time.
+
+The free plan allows 3 inboxes and 3,000 emails a month, 100 a day. Postie uses one inbox for everyone and accepts mail only for an address whose owner has written from it with a code. AgentMail's terms don't allow health records or bank account and card data, and ask for users aged 18 or over, so Postie says so when people register.
+
 ## 2. Give your Sprite access
 
 A connector with no access policy refuses every Sprite. On each one, open the access settings, turn off **Allow all sprites**, set the name prefix to your Sprite's name (`postie-demo` or `postie-personal`), and save.

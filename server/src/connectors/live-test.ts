@@ -3,6 +3,7 @@ import path from "node:path";
 import { readLetter } from "../agent/letters.ts";
 import { brain } from "../agent/model.ts";
 import { ROOT } from "../config.ts";
+import * as agentmail from "./agentmail.ts";
 import * as box from "./box.ts";
 import * as deepgram from "./deepgram.ts";
 import { isConnected, type Provider } from "./gateway.ts";
@@ -58,6 +59,10 @@ const CHECKS: Record<Provider, () => Promise<string>> = {
     await box.inboxFolder();
     await box.archive("Connection test", "postie-connection-test.pdf", LETTER, "application/pdf");
     return `found the "Postie inbox" folder and saved a test file under "Postie archive / Connection test"`;
+  },
+  async agentmail() {
+    const address = await agentmail.inbox();
+    return `Postie's address is ${address}, with ${(await agentmail.recent(new Date(Date.now() - 86_400_000))).length} messages since yesterday`;
   },
   async pinecone() {
     await pinecone.remember("connection-test", "test-letter", "Riverbend Clinic says the balance is $80.00.");

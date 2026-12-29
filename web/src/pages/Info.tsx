@@ -77,8 +77,11 @@ const Rule = () => (
 
 export function Safety({ status }: { status: Status | null }) {
   const model = reader(status).name;
-  const [mine, setMine] = useState(false);
-  const facts = mine
+  const [which, setWhich] = useState<"demo" | "account" | "mine">("demo");
+  const groq = status?.brain === "groq" ? " By default Groq keeps no copy and doesn't train on it, but it may log requests for up to 30 days to fix faults or look into abuse." : "";
+  const facts = which === "account"
+    ? [["Who can open it", "Only you, with your email and password. The password is stored scrambled, so nobody can read it back. If you share a case, anyone with that link can read that case for 14 days."], ["How long it lasts", "Until you delete your account under Settings. That removes every letter, date and email at once."], ["Who reads letters", `${model} reads each letter or email.${groq} Nothing is copied to Box or Pinecone.`], ["Your email", "Postie never asks for your email password. Mail you forward passes through AgentMail, a mail service, to reach Postie. Please leave out health records, and bank account or card numbers."]]
+    : which === "mine"
     ? [["Who can open it", "Only people in your Fly.io organization."], ["Where letters are kept", "On your Sprite, with a copy in your Box account."], ["Who reads them", `${model} reads each letter and Pinecone helps to search them. ${status?.brain === "gemini" ? "On Gemini's free plan, Google staff may read what is sent, so use invented letters or a paid plan. " : status?.brain === "groq" ? "By default Groq keeps no copy and doesn't train on them, but it may log requests for up to 30 days to fix faults or look into abuse. " : ""}Likely scams are left out of search.`], ["What you control", "You choose which services to connect."]]
     : [["Who can open it", "Only you. Every visitor gets a separate mailbox."], ["How long it lasts", "24 hours. After that it's deleted the next time anyone opens the site, or on the next morning round. You can delete it yourself at any time."], ["Who reads letters", `${status?.canRead ? `A letter you add goes to ${model}${status.brain === "groq" ? ", in the United States. By default Groq keeps no copy and doesn't train on it, but it may log requests for up to 30 days to fix faults or look into abuse" : ""}.` : "Adding your own letters is off, so no visitor's letter reaches an AI service."} Nothing is copied to Box or Pinecone.`], ["Voice", "Text and recordings go to Deepgram only when you use the voice buttons. Please don't add real private letters."]];
   return (
@@ -91,7 +94,7 @@ export function Safety({ status }: { status: Status | null }) {
         <Box paper="peach" className="lg:col-span-3" title="Rules decide, not the AI" art={<Rule />}>Late dates, matching letters and different amounts are worked out by code that a letter can't talk to.</Box>
       </div></div></section>
       <Section title={<>What happens <em>to a letter</em></>}>
-        <div className="inline-flex max-w-full flex-wrap rounded-3xl bg-ice p-1" role="group" aria-label="Which Postie">{[["In this demo", false], ["On your own Sprite", true]].map(([label, value]) => <button key={String(label)} type="button" aria-pressed={mine === value} onClick={() => setMine(value as boolean)} className={`min-h-11 whitespace-nowrap rounded-full px-3.5 font-medium sm:px-5 transition-colors ${mine === value ? "bg-ink text-white" : "text-soft hover:text-ink"}`}>{label}</button>)}</div>
+        <div className="inline-flex max-w-full flex-wrap rounded-3xl bg-ice p-1" role="group" aria-label="Which Postie">{([["In the demo", "demo"], ["In your own post office", "account"], ["On your own Sprite", "mine"]] as const).map(([label, value]) => <button key={value} type="button" aria-pressed={which === value} onClick={() => setWhich(value)} className={`min-h-11 whitespace-nowrap rounded-full px-3.5 font-medium sm:px-5 transition-colors ${which === value ? "bg-ink text-white" : "text-soft hover:text-ink"}`}>{label}</button>)}</div>
         <dl className="mt-5 grid gap-4 sm:grid-cols-2">{facts.map(([t, d]) => <div key={t} className="rounded-2xl bg-white p-6 shadow-[inset_0_0_0_1px_var(--color-line)]"><dt className="text-lg font-semibold tracking-tight">{t}</dt><dd className="mt-1.5 text-soft">{d}</dd></div>)}</dl>
       </Section>
       <Section title={<>If a letter <em>looks wrong</em></>}>

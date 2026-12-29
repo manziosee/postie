@@ -1,5 +1,16 @@
 export type Direction = "in" | "out";
-export type CaseState = "needs_you" | "overdue" | "waiting" | "solved" | "scam";
+export type CaseState = "needs_you" | "overdue" | "waiting" | "noted" | "solved" | "scam";
+
+/** What a letter is about. */
+export const CATEGORIES = ["bill", "appointment", "meeting", "reservation", "delivery", "official", "work", "personal", "news", "other"] as const;
+export type Category = (typeof CATEGORIES)[number] | "scam";
+
+/** What someone wants Postie to look out for. */
+export const ROLES = ["everyday", "developer", "manager", "founder"] as const;
+export type Role = (typeof ROLES)[number];
+
+/** demo: samples and a movable clock. account: someone's own post office. personal: the owner's private Sprite. */
+export type Mode = "demo" | "account" | "personal";
 
 export interface Amount {
   kind: "amount_due" | "refund" | "fee" | "paid" | "other";
@@ -29,6 +40,10 @@ export interface Extraction {
   scam: { likely: boolean; reasons: { reason: string; quote: string }[] };
   orders_to_ai: string[];
   unreadable: string[];
+  /** Missing on letters read before Postie sorted by subject. */
+  category?: (typeof CATEGORIES)[number];
+  events?: { what: string; date: string; time: string | null; place: string | null }[];
+  matters?: { yes: boolean; why: string };
 }
 
 /** Extraction plus what our own code worked out about it. */

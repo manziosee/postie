@@ -8,7 +8,7 @@ import { quoteIsInLetter } from "../logic.ts";
 import type { PostOffice } from "../postoffice.ts";
 import type { DraftRow, LetterRow } from "../types.ts";
 import { LANGUAGES, SAMPLE_TRANSLATIONS, type Language } from "../translations.ts";
-import { answer, readLetter, translate, writeDraft, type Page } from "./letters.ts";
+import { answer, readLetter, readText, translate, writeDraft, type Page } from "./letters.ts";
 import { modelReady } from "./model.ts";
 
 const EXTENSIONS: Record<string, string> = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
@@ -36,7 +36,7 @@ const attempt = async (what: string, work: () => Promise<unknown>) => {
 
 /** Reads a real letter, files it, and tidies up around it. */
 export async function takeIn(office: PostOffice, mailboxId: string, pages: Page[], fileName: string, externalId?: string) {
-  const extraction = await readLetter(pages);
+  const extraction = await readLetter(pages, office.role(mailboxId));
   const result = office.receive(mailboxId, extraction, { source: "claude", fileName, mime: pages[0]!.mime, externalId });
   const letter = office.letter(mailboxId, result.letterId);
   await fs.mkdir(mailboxDir(mailboxId), { recursive: true });
@@ -63,6 +63,35 @@ export async function takeIn(office: PostOffice, mailboxId: string, pages: Page[
     }
   }
   return result;
+}
+
+/** Reads an email or a pasted message. Newsletters and adverts come back without a case. */
+export async function takeInText(office: PostOffice, mailboxId: string, text: string, meta: { externalId?: string; skipNews?: boolean } = {}) {
+  const facts = await readText(text, office.today(mailboxId), office.role(mailboxId));
+  // Quotes are checked against what really arrived, not against the model's own copy of it.
+  const extraction = { ...facts, transcript: text };
+  if (meta.skipNews && facts.category === "news" && !facts.scam.likely) return { setAside: true as const, title: facts.title };
+  const result = office.receive(mailboxId, extraction, { source: "claude", externalId: meta.externalId });
+  const row = office.caseRow(result.caseId), letter = office.letter(mailboxId, result.letterId);
+  if (config.mode === "personal" && !row.is_scam && (await isConnected("pinecone"))) {
+    await attempt("Pinecone index", () => pinecone.remember(mailboxId, letter.id, `${letter.title}\n${letter.explanation}\n${letter.body}`));
+  }
+  return { setAside: false as const, ...result };
+}
+
+/** "Have I seen this before?": the same sender in other cases, then letters that mean something similar. */
+export async function seenBefore(office: PostOffice, mailboxId: string, caseId: string) {
+  const known = office.knownSender(mailboxId, caseId), row = office.ownCase(mailboxId, caseId);
+  if (config.mode !== "personal" || row.is_scam || known.length >= 3 || !(await isConnected("pinecone"))) return known;
+  const latest = office.lettersOf(caseId).findLast((l) => l.direction === "in");
+  if (latest) await attempt("Pinecone memory", async () => {
+    for (const { id, score } of await pinecone.similar(mailboxId, `${latest.title}\n${latest.explanation}`)) {
+      const letter = office.searchable(mailboxId).find((l) => l.id === id);
+      if (score < 0.84 || !letter || letter.case_id === caseId || known.some((k) => k.caseId === letter.case_id) || known.length >= 3) continue;
+      known.push(office.memory(office.caseRow(letter.case_id), office.today(mailboxId)));
+    }
+  });
+  return known;
 }
 
 /** The explanation in the reader's own language, translated once and then remembered. */

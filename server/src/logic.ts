@@ -1,5 +1,5 @@
 import { dayAndMonth, daysBetween, isDate, longDate } from "./dates.ts";
-import type { Amount, CaseRow, CaseState, Extraction, Facts } from "./types.ts";
+import type { Amount, CaseRow, CaseState, Category, Extraction, Facts } from "./types.ts";
 
 /**
  * Pure rules. The model reads letters; this file decides what is late,
@@ -24,6 +24,7 @@ export function verify(extraction: Extraction): Facts {
     ...extraction,
     letter_date: isDate(extraction.letter_date) ? extraction.letter_date : null,
     deadlines: extraction.deadlines.filter((d) => isDate(d.date)),
+    ...(extraction.events && { events: extraction.events.filter((e) => isDate(e.date)).map((e) => ({ ...e, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time ?? "") ? e.time : null })) }),
     unverified: [...new Set(quotes.filter((q) => !quoteIsInLetter(q, extraction.transcript)))],
   };
 }
@@ -33,8 +34,18 @@ export const caseState = (row: CaseRow, today: string, hasPendingDraft: boolean)
   if (row.solved_at) return "solved";
   if (row.reply_expected_by) return daysBetween(row.reply_expected_by, today) > 0 ? "overdue" : "waiting";
   if (hasPendingDraft || row.respond_by || row.action) return "needs_you";
-  return "waiting";
+  return "noted";
 };
+
+/** The model names the subject. Letters read before it did, and the samples, are sorted by their words. */
+export function categoryOf(facts: Facts): Exclude<Category, "scam"> {
+  if (facts.category) return facts.category;
+  const words = `${facts.title} ${facts.sender}`.toLowerCase();
+  if (/card|permit|licen[cs]e|council|office|tax|visa/.test(words)) return "official";
+  if (facts.amounts.some((a) => a.kind === "amount_due") || /bill|invoice|deposit|payment/.test(words)) return "bill";
+  if (/appointment|check-?up/.test(words)) return "appointment";
+  return "other";
+}
 
 const key = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 

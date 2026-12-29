@@ -47,6 +47,28 @@ CREATE TABLE IF NOT EXISTS rounds (
   kind TEXT NOT NULL, on_date TEXT NOT NULL, at_time TEXT, checked INTEGER NOT NULL, collected INTEGER NOT NULL DEFAULT 0,
   follow_ups INTEGER NOT NULL, note TEXT
 );
+-- People with their own post office. Deleting the mailbox deletes the account.
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL, password TEXT NOT NULL,
+  mailbox_id TEXT UNIQUE NOT NULL REFERENCES mailboxes(id) ON DELETE CASCADE, created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS shares (
+  token TEXT PRIMARY KEY, case_id TEXT UNIQUE NOT NULL REFERENCES cases(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL
+);
+-- An email address that forwards to Postie. It counts only once its owner has written from it with the code.
+CREATE TABLE IF NOT EXISTS mail_links (
+  mailbox_id TEXT PRIMARY KEY REFERENCES mailboxes(id) ON DELETE CASCADE, email TEXT NOT NULL, code TEXT NOT NULL,
+  verified_at INTEGER, reminders INTEGER NOT NULL DEFAULT 0, reminded_on TEXT, gmail_code TEXT
+);
+-- Every message seen, so none is read twice. The text is kept only until it has been read.
+CREATE TABLE IF NOT EXISTS mail (
+  id TEXT PRIMARY KEY, mailbox_id TEXT REFERENCES mailboxes(id) ON DELETE CASCADE, status TEXT NOT NULL, seen_at INTEGER NOT NULL,
+  on_date TEXT, sender TEXT, subject TEXT, body TEXT, reason TEXT, case_id TEXT, tries INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS mail_mailbox ON mail(mailbox_id, status);
 CREATE INDEX IF NOT EXISTS rounds_mailbox ON rounds(mailbox_id);
 CREATE INDEX IF NOT EXISTS cases_mailbox ON cases(mailbox_id);
 CREATE INDEX IF NOT EXISTS letters_case ON letters(case_id);

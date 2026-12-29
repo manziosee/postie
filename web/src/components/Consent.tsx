@@ -1,10 +1,10 @@
 import { Clock, EyeOff, Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { Status } from "../api.ts";
+import type { Mode, Status } from "../api.ts";
 import { Problem } from "./ui.tsx";
 
 const KEY = "postie-consent";
-export const hasAgreed = () => { try { return sessionStorage.getItem(KEY) === "yes"; } catch { return false; } };
+export const hasAgreed = (mode: Mode) => { try { return sessionStorage.getItem(KEY) === mode; } catch { return false; } };
 
 const READERS = {
   groq: "Groq, an AI service in the United States, reads it. By default it keeps no copy and doesn't train on it, but it may log requests for up to 30 days to fix faults or look into abuse.",
@@ -13,11 +13,11 @@ const READERS = {
 };
 
 /** Says where a visitor's letter goes, before they choose one. */
-export function Consent({ reader, onClose, onAgree }: { reader: Status["brain"]; onClose: () => void; onAgree: (practice?: File) => void }) {
+export function Consent({ mode, reader, onClose, onAgree }: { mode: Mode; reader: Status["brain"]; onClose: () => void; onAgree: (practice?: File) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
-  const agree = (practice?: File) => { try { sessionStorage.setItem(KEY, "yes"); } catch { /* asks again next time */ } onAgree(practice); };
+  const agree = (practice?: File) => { try { sessionStorage.setItem(KEY, mode); } catch { /* asks again next time */ } onAgree(practice); };
   const practise = async () => {
     try {
       const response = await fetch("/practice-letter.jpg");
@@ -27,8 +27,8 @@ export function Consent({ reader, onClose, onAgree }: { reader: Status["brain"];
   };
   const facts = [
     [Send, "Who reads it", READERS[reader ?? "groq"]],
-    [Clock, "How long it stays", "Postie keeps it for about a day, and only this browser can open it. You can delete it at any time."],
-    [EyeOff, "What to hide", "This is a public demo. Cover names, addresses and account numbers, and only add a letter you're allowed to share."],
+    [Clock, "How long it stays", mode === "demo" ? "Postie keeps it for about a day, and only this browser can open it. You can delete it at any time." : "Postie keeps it until you delete your account. Only you can open it, unless you share a case."],
+    [EyeOff, "What to hide", `${mode === "demo" ? "This is a public demo" : "This is a hackathon project"}. Cover account and card numbers, leave out health records, and only add a letter you're allowed to share.`],
   ] as const;
   return (
     <dialog ref={dialog} onClose={onClose} aria-labelledby="consent-title" className="m-auto w-[min(40rem,calc(100vw-1.5rem))] max-w-none bg-transparent backdrop:bg-deep/85">

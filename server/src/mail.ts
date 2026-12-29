@@ -1,0 +1,163 @@
+import { randomBytes } from "node:crypto";
+import { NotConnected } from "./agent/model.ts";
+import { sniff, takeIn, takeInText } from "./agent/tasks.ts";
+import { cleanEmail } from "./accounts.ts";
+import { config } from "./config.ts";
+import * as agentmail from "./connectors/agentmail.ts";
+import { ConnectorError, isConnected } from "./connectors/gateway.ts";
+import { realToday } from "./dates.ts";
+import { Refused, type PostOffice } from "./postoffice.ts";
+
+interface Link { mailbox_id: string; email: string; code: string; verified_at: number | null; reminders: number; reminded_on: string | null; gmail_code: string | null }
+interface Queued { id: string; mailbox_id: string; body: string; tries: number; subject: string }
+
+const DAY = 86_400_000, LONGEST = 9_000;
+const bare = (from: string) => (/<([^>]+)>/.exec(from)?.[1] ?? from).trim().toLowerCase();
+const plain = (html: string) => html.replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, " ").replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d)[^>]*>/gi, "\n").replace(/<[^>]+>/g, " ")
+  .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*/g, "\n\n").trim();
+
+/** Words that make a bulk message worth reading anyway. Everything else sent in bulk is set aside without an AI call. */
+const WORTH_READING = /invoice|receipt|bill|payment|booking|reservation|itinerary|ticket|appointment|due|overdue|meeting|invit|failed|security|incident|review|contract|deliver/i;
+
+export class Mail {
+  private running: Promise<number> | null = null;
+  private last = 0;
+  constructor(private readonly office: PostOffice) {}
+  private get db() { return this.office.db; }
+
+  link(mailboxId: string) {
+    return this.db.get<Link>("SELECT * FROM mail_links WHERE mailbox_id = ?", mailboxId);
+  }
+
+  async status(mailboxId: string) {
+    const available = await isConnected("agentmail"), link = this.link(mailboxId);
+    const address = available ? await agentmail.inbox().catch(() => null) : null;
+    return {
+      available: Boolean(address), address,
+      link: link ? { email: link.email, code: link.code, verified: Boolean(link.verified_at), reminders: Boolean(link.reminders), gmailCode: link.verified_at ? link.gmail_code : null } : null,
+      ...this.office.mailCounts(mailboxId),
+      items: this.db.all<Record<string, string | null>>("SELECT on_date AS date, sender, subject, status, reason, case_id AS caseId FROM mail WHERE mailbox_id = ? ORDER BY seen_at DESC LIMIT 12", mailboxId),
+    };
+  }
+
+  /** Nothing is accepted for an address until its owner has written from it with this code. */
+  start(mailboxId: string, email: unknown) {
+    const address = cleanEmail(email), code = `POSTIE-${randomBytes(4).toString("hex").toUpperCase()}`;
+    this.db.run("INSERT OR REPLACE INTO mail_links (mailbox_id, email, code) VALUES (?, ?, ?)", mailboxId, address, code);
+  }
+
+  stop(mailboxId: string) {
+    this.db.run("DELETE FROM mail_links WHERE mailbox_id = ?", mailboxId);
+    this.db.run("DELETE FROM mail WHERE mailbox_id = ? AND status = 'queued'", mailboxId);
+  }
+
+  setReminders(mailboxId: string, on: boolean) {
+    if (!this.link(mailboxId)?.verified_at) throw new Refused("Connect your email first.");
+    this.db.run("UPDATE mail_links SET reminders = ? WHERE mailbox_id = ?", on ? 1 : 0, mailboxId);
+  }
+
+  /** Looks in the inbox, at most once in `gap` milliseconds. Returns how many letters were read. */
+  check(gap = 60_000): Promise<number> {
+    if (this.running) return this.running;
+    if (Date.now() - this.last < gap || !this.db.get("SELECT 1 FROM mail_links")) return Promise.resolve(0);
+    this.last = Date.now();
+    this.running = this.collect().then(() => this.readQueue()).finally(() => { this.running = null; });
+    return this.running;
+  }
+
+  private async collect() {
+    if (!(await isConnected("agentmail"))) return;
+    this.db.run("DELETE FROM mail WHERE mailbox_id IS NULL AND seen_at < ?", Date.now() - 30 * DAY);
+    const found = await agentmail.recent(new Date(Date.now() - 3 * DAY));
+    for (const { message_id: id } of found.reverse()) {
+      if (this.db.get("SELECT 1 FROM mail WHERE id = ?", id)) continue;
+      this.sort(await agentmail.read(id));
+    }
+  }
+
+  /** Decides whose message this is. Mail for nobody known is remembered by its id only. */
+  sort(m: agentmail.Message) {
+    const put = (mailbox: string | null, status: string, extra: { body?: string; reason?: string } = {}) =>
+      this.db.run("INSERT OR IGNORE INTO mail (id, mailbox_id, status, seen_at, on_date, sender, subject, body, reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        m.message_id, mailbox, status, Date.now(), mailbox && m.timestamp.slice(0, 10), mailbox && m.from.slice(0, 200), mailbox && (m.subject ?? "").slice(0, 200), extra.body ?? null, extra.reason ?? null);
+    if (m.labels?.some((l) => l === "unauthenticated" || l === "spam" || l === "blocked")) return put(null, "ignored");
+    const from = bare(m.from), subject = m.subject ?? "";
+    const code = /POSTIE-[0-9A-F]{8}/.exec(subject)?.[0];
+    if (code) {
+      const link = this.db.get<Link>("SELECT * FROM mail_links WHERE code = ? AND email = ? AND verified_at IS NULL", code, from);
+      if (link) {
+        this.db.run("DELETE FROM mail_links WHERE email = ? AND mailbox_id <> ?", from, link.mailbox_id);
+        this.db.run("UPDATE mail_links SET verified_at = ? WHERE mailbox_id = ?", Date.now(), link.mailbox_id);
+      }
+      return put(null, "ignored");
+    }
+    if (from === "forwarding-noreply@google.com") {
+      const owner = /from\s+(\S+@\S+)/i.exec(subject)?.[1]?.toLowerCase(), number = /#(\d{6,12})/.exec(subject)?.[1];
+      if (owner && number) this.db.run("UPDATE mail_links SET gmail_code = ? WHERE email = ? AND verified_at IS NOT NULL", number, owner);
+      return put(null, "ignored");
+    }
+    const header = (name: string) => Object.entries(m.headers ?? {}).find(([k]) => k.toLowerCase() === name)?.[1] ?? "";
+    const people = [from, ...header("x-forwarded-for").split(/[\s,]+/), ...(m.to ?? []), ...(m.cc ?? [])].map(bare).filter((a) => a.includes("@"));
+    const link = people.map((a) => this.db.get<Link>("SELECT * FROM mail_links WHERE email = ? AND verified_at IS NOT NULL", a)).find(Boolean);
+    if (!link) return put(null, "ignored");
+    if (from !== link.email && (header("list-unsubscribe") || /bulk|list/i.test(header("precedence"))) && !WORTH_READING.test(subject)) return put(link.mailbox_id, "set_aside", { reason: "Sent to many people" });
+    const files = (m.attachments ?? []).filter((a) => a.content_disposition !== "inline" && a.size <= config.maxUploadBytes && /pdf|jpe?g|png|webp/i.test(a.content_type ?? ""));
+    const text = (m.text?.trim() || plain(m.html ?? "")).slice(0, LONGEST);
+    put(link.mailbox_id, "queued", { body: JSON.stringify({ text: `From: ${m.from}\nSubject: ${subject}\nDate: ${m.timestamp.slice(0, 10)}\n\n${text}`, file: files[0] && { id: files[0].attachment_id, name: files[0].filename ?? "attachment" } }) });
+  }
+
+  private readToday(mailboxId?: string) {
+    const since = Date.parse(`${realToday()}T00:00:00`);
+    return this.db.get<{ n: number }>(`SELECT count(*) AS n FROM mail WHERE tries > 0 AND seen_at >= ? ${mailboxId ? "AND mailbox_id = ?" : ""}`, ...(mailboxId ? [since, mailboxId] : [since]))!.n;
+  }
+
+  /** Reads what is waiting, within a daily limit for each person and for everyone. The rest waits for tomorrow. */
+  async readQueue(): Promise<number> {
+    let count = 0;
+    // The website and the morning round are two programs, so each message is claimed before it is read.
+    this.db.run("UPDATE mail SET status = 'queued' WHERE status = 'reading' AND seen_at < ?", Date.now() - 600_000);
+    for (const m of this.db.all<Queued>("SELECT id, mailbox_id, body, tries, subject FROM mail WHERE status = 'queued' ORDER BY seen_at LIMIT 100")) {
+      if (this.readToday() >= config.emailsPerDay) break;
+      if (this.readToday(m.mailbox_id) >= config.emailsPerPerson) continue;
+      if (!this.db.run("UPDATE mail SET status = 'reading', seen_at = ? WHERE id = ? AND status = 'queued'", Date.now(), m.id).changes) continue;
+      try {
+        const { text, file } = JSON.parse(m.body) as { text: string; file?: { id: string; name: string } }, externalId = `mail:${m.id}`;
+        const done = (status: string, caseId: string | null, reason: string | null) =>
+          this.db.run("UPDATE mail SET status = ?, case_id = ?, reason = ?, body = NULL, tries = tries + 1, seen_at = ? WHERE id = ?", status, caseId, reason, Date.now(), m.id);
+        const bytes = file && (await agentmail.attachment(m.id, file.id, config.maxUploadBytes).catch(() => null)), mime = bytes && sniff(bytes);
+        if (bytes && mime) {
+          const { caseId } = await takeIn(this.office, m.mailbox_id, [{ bytes, mime }], file.name, externalId);
+          done("read", caseId, null);
+        } else {
+          const result = await takeInText(this.office, m.mailbox_id, text, { externalId, skipNews: true });
+          if (result.setAside) { done("set_aside", null, "A newsletter or notice"); continue; }
+          done("read", result.caseId, null);
+        }
+        count++;
+      } catch (error) {
+        console.error("An email could not be read:", error instanceof Error ? error.message.slice(0, 200) : error);
+        if (error instanceof NotConnected || (error instanceof ConnectorError && error.status === 429)) {
+          this.db.run("UPDATE mail SET status = 'queued' WHERE id = ?", m.id); // nothing wrong with the email
+          break;
+        }
+        this.db.run("UPDATE mail SET tries = tries + 1, seen_at = ?, status = CASE WHEN tries >= 2 THEN 'failed' ELSE 'queued' END, body = CASE WHEN tries >= 2 THEN NULL ELSE body END, reason = CASE WHEN tries >= 2 THEN 'Postie could not read this one' END WHERE id = ?", Date.now(), m.id);
+      }
+    }
+    return count;
+  }
+
+  /** One short email in the morning, only to a proven address, only when something needs its owner. */
+  async remind() {
+    if (!(await isConnected("agentmail"))) return 0;
+    let sent = 0;
+    for (const link of this.db.all<Link>("SELECT * FROM mail_links WHERE reminders = 1 AND verified_at IS NOT NULL")) {
+      const today = realToday(), view = this.office.overview(link.mailbox_id);
+      const n = view.cases.filter((c) => c.state === "needs_you" || c.state === "overdue").length;
+      if (!n || link.reminded_on === today) continue;
+      this.db.run("UPDATE mail_links SET reminded_on = ? WHERE mailbox_id = ?", today, link.mailbox_id);
+      await agentmail.sendMail(link.email, `Postie: ${n === 1 ? "one thing needs" : `${n} things need`} you`, `Good morning.\n\n${view.briefing}\n\nOpen Postie to see each one. You can turn these reminders off under Connect.\n\nPostie`)
+        .then(() => sent++, (error: unknown) => console.error("A reminder failed:", error instanceof Error ? error.message.slice(0, 200) : error));
+    }
+    return sent;
+  }
+}

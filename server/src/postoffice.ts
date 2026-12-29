@@ -4,7 +4,7 @@ import { addDays, clockTime, dayAndMonth, daysBetween, longDate, realToday } fro
 import type { Db } from "./db.ts";
 import { briefing, caseState, draftDispute, draftFollowUp, findMismatch, matchCase, money, verify } from "./logic.ts";
 import { depositRequest, samples, trayLabels, type SampleId } from "./samples.ts";
-import type { CaseRow, ConflictRow, DraftRow, Extraction, Facts, LetterRow, RoundKind, RoundRow } from "./types.ts";
+import type { CaseRow, ConflictRow, DraftRow, Extraction, Facts, LetterRow, Mode, Role, RoundKind, RoundRow } from "./types.ts";
 
 export class NotFound extends Error {}
 export class Refused extends Error {}
@@ -25,6 +25,8 @@ interface Incoming {
 }
 
 const REPLY_DAYS = { dispute: 14, reply: 14, follow_up: 7 } as const;
+
+const sameName = (a: string, b: string) => matchCase({ sender: a, reference: null }, [{ id: "x", sender: b, is_scam: 0, solved_at: null } as CaseRow]).type === "ask";
 
 /** Everything that happens to a mailbox. One instance, one database. */
 export class PostOffice {
@@ -50,8 +52,16 @@ export class PostOffice {
 
   expiredMailboxes(maxAgeHours: number) {
     return this.db
-      .all<{ id: string }>("SELECT id FROM mailboxes WHERE created_at < ?", this.now().getTime() - maxAgeHours * 3_600_000)
+      .all<{ id: string }>("SELECT id FROM mailboxes WHERE created_at < ? AND id NOT IN (SELECT mailbox_id FROM users)", this.now().getTime() - maxAgeHours * 3_600_000)
       .map((m) => m.id);
+  }
+
+  role(mailboxId: string): Role {
+    return this.db.get<{ role: Role }>("SELECT role FROM users WHERE mailbox_id = ?", mailboxId)?.role ?? "everyday";
+  }
+
+  mode(mailboxId: string): Mode {
+    return config.mode === "personal" ? "personal" : this.db.get("SELECT 1 FROM users WHERE mailbox_id = ?", mailboxId) ? "account" : "demo";
   }
 
   today(mailboxId: string) {
@@ -64,6 +74,15 @@ export class PostOffice {
       this.db.run("UPDATE mailboxes SET day_offset = day_offset + 1 WHERE id = ?", mailboxId);
       this.review(mailboxId, { kind: "simulated" });
     }
+  }
+
+  /** The next morning on which there is something to do, so a demo round has work to show. */
+  daysUntilWork(mailboxId: string) {
+    const today = this.today(mailboxId);
+    const days = this.db.all<CaseRow>("SELECT * FROM cases WHERE mailbox_id = ? AND solved_at IS NULL AND is_scam = 0", mailboxId)
+      .filter((c) => c.reply_expected_by && !this.pendingDraft(c.id))
+      .map((c) => Math.max(1, daysBetween(today, c.reply_expected_by!) + 1));
+    return Math.min(45, ...(days.length ? days : [1]));
   }
 
   countUpload(mailboxId: string) {
@@ -276,7 +295,7 @@ export class PostOffice {
       "SELECT * FROM rounds WHERE kind = 'automation' AND mailbox_id IS ? ORDER BY seq DESC LIMIT 7", config.mode === "demo" ? null : mailboxId);
     return {
       today: this.today(mailboxId),
-      mode: config.mode,
+      mode: this.mode(mailboxId),
       days: dates.map((date) => ({
         date,
         rounds: rounds.filter((r) => r.on_date === date).map(show),
@@ -289,7 +308,7 @@ export class PostOffice {
   // Sample envelopes waiting on the counter
 
   tray(mailboxId: string): SampleId[] {
-    if (config.mode !== "demo") return [];
+    if (this.mode(mailboxId) !== "demo") return [];
     const has = (id: SampleId) => Boolean(this.db.get("SELECT 1 FROM letters WHERE mailbox_id = ? AND external_id = ?", mailboxId, `sample:${id}`));
     const tray: SampleId[] = [];
     if (!has("clinicSecond")) tray.push("clinicSecond");
@@ -306,6 +325,51 @@ export class PostOffice {
     return this.receive(mailboxId, samples[known](this.today(mailboxId)), { source: "sample", externalId: `sample:${known}` });
   }
 
+  // Sharing one case with someone you trust. They can read it; they can't change it.
+
+  share(mailboxId: string, caseId: string, token: string, days: number) {
+    this.ownCase(mailboxId, caseId);
+    const expires = this.now().getTime() + days * 86_400_000;
+    this.db.run("INSERT OR REPLACE INTO shares VALUES (?, ?, ?)", token, caseId, expires);
+    return expires;
+  }
+
+  unshare(mailboxId: string, caseId: string) {
+    this.ownCase(mailboxId, caseId);
+    this.db.run("DELETE FROM shares WHERE case_id = ?", caseId);
+  }
+
+  shared(token: string) {
+    const row = this.db.get<CaseRow>("SELECT c.* FROM cases c JOIN shares s ON s.case_id = c.id WHERE s.token = ? AND s.expires_at > ?", token, this.now().getTime());
+    if (!row) throw new NotFound();
+    const { today, case: card, letters, draft } = this.caseDetail(row.mailbox_id, row.id);
+    return {
+      today, case: card, draft: draft?.body ?? null,
+      letters: letters.map((l) => ({ direction: l.direction, date: l.date, title: l.title, text: l.direction === "in" ? l.explanation : l.body })),
+    };
+  }
+
+  /** What Postie already knows about this sender from other cases. */
+  knownSender(mailboxId: string, caseId: string) {
+    const c = this.ownCase(mailboxId, caseId), today = this.today(mailboxId);
+    if (c.is_scam) return [];
+    return this.db.all<CaseRow>("SELECT * FROM cases WHERE mailbox_id = ? AND id <> ? AND is_scam = 0 ORDER BY created_on DESC", mailboxId, caseId)
+      .filter((o) => sameName(o.sender, c.sender)).slice(0, 3).map((o) => this.memory(o, today));
+  }
+
+  memory(c: CaseRow, today: string) {
+    const conflict = this.db.get<ConflictRow>("SELECT * FROM conflicts WHERE case_id = ? LIMIT 1", c.id);
+    const chased = this.db.get("SELECT 1 FROM drafts WHERE case_id = ? AND kind = 'follow_up'", c.id);
+    const note = conflict ? `They wrote ${conflict.earlier_value}, then ${conflict.later_value}.` : chased ? "They were late to answer." : c.solved_at ? `Solved on ${dayAndMonth(c.solved_at)}.` : "Still open.";
+    return { caseId: c.id, title: c.title, sender: c.sender, date: c.created_on, state: this.present(c, today).state, note, warning: Boolean(conflict || chased) };
+  }
+
+  mailCounts(mailboxId: string) {
+    const rows = this.db.all<{ status: string; n: number }>("SELECT status, count(*) AS n FROM mail WHERE mailbox_id = ? GROUP BY status", mailboxId);
+    const of = (s: string) => rows.find((r) => r.status === s)?.n ?? 0;
+    return { read: of("read"), setAside: of("set_aside"), waiting: of("queued") };
+  }
+
   // Views
 
   overview(mailboxId: string) {
@@ -315,7 +379,7 @@ export class PostOffice {
     const tray = this.tray(mailboxId);
     return {
       today,
-      mode: config.mode,
+      mode: this.mode(mailboxId),
       briefing: briefing(cases, tray.length, today),
       skipped: box.day_offset,
       ownLetters: this.db.get<{ n: number }>("SELECT count(*) AS n FROM letters WHERE mailbox_id = ? AND direction = 'in' AND source <> 'sample'", mailboxId)!.n,

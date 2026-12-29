@@ -21,12 +21,12 @@ function fold(days: Day[]) {
 }
 
 function Wakings({ data }: { data: DiaryData }) {
-  const demo = data.mode === "demo", last = data.wakings[0];
+  const demo = data.mode !== "personal", last = data.wakings[0];
   return (
     <section className="rule"><div className="frame"><div className="wrap py-14">
       <div className="grid gap-8 rounded-[2rem] bg-night p-6 text-white sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:items-center">
         <div><h2 className="text-[clamp(1.9rem,3.2vw,2.6rem)]">Nobody pressed <em>a button</em></h2>
-          <p className="mt-4 max-w-[44ch] text-lg text-[#c9d2d0]">{last ? `These are real mornings, not simulated ones. Fly.io's schedule woke this Sprite, and Postie ${demo ? "went through every open demo mailbox" : "went through your cases"}.` : "Postie's Sprite is set to wake at 07:00 each morning. Real mornings are listed here once they've happened."}</p></div>
+          <p className="mt-4 max-w-[44ch] text-lg text-[#c9d2d0]">{last ? `These are real mornings, not simulated ones. Fly.io's schedule woke this Sprite, and Postie ${demo ? "went through every open mailbox" : "went through your cases"}.` : "Postie's Sprite is set to wake at 07:00 each morning. Real mornings are listed here once they've happened."}</p></div>
         {last ? <ol className="grid gap-2">{data.wakings.map((r, i) => (
           <li key={`${r.date}-${r.time}-${i}`} className={`flex flex-wrap items-center gap-x-5 gap-y-1 rounded-2xl px-5 py-3.5 ${i ? "bg-white/[0.07]" : "bg-[#f7dfa8] text-ink"}`}>
             <span className="font-title text-[1.9rem] leading-none tabular-nums">{r.time}</span><strong className="font-semibold">{niceDate(r.date)}</strong>

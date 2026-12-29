@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-export const PROVIDERS = ["anthropic", "gemini", "groq", "box", "deepgram", "pinecone"] as const;
+export const PROVIDERS = ["anthropic", "gemini", "groq", "box", "deepgram", "pinecone", "agentmail"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export interface Connection {
@@ -81,6 +81,7 @@ const DIRECT: Partial<Record<Provider, { url: string; key: string; header: strin
   gemini: { url: "https://generativelanguage.googleapis.com", key: "GEMINI_API_KEY", header: "x-goog-api-key" },
   groq: { url: "https://api.groq.com/openai/v1", key: "GROQ_API_KEY", header: "authorization", prefix: "Bearer " },
   deepgram: { url: "https://api.deepgram.com", key: "DEEPGRAM_API_KEY", header: "authorization", prefix: "Token " },
+  agentmail: { url: "https://api.agentmail.to", key: "AGENTMAIL_API_KEY", header: "authorization", prefix: "Bearer " },
   pinecone: { url: "https://api.pinecone.io", key: "PINECONE_API_KEY", header: "api-key" },
 };
 

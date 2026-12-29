@@ -40,6 +40,12 @@ export const config = {
   boxFolderId: env.BOX_FOLDER_ID ?? "0",
   demoUploadsPerDay: Number(env.DEMO_UPLOADS_PER_DAY ?? 40),
   uploadsPerMailbox: 5,
+  /** For people with an account. */
+  uploadsPerPersonPerDay: 10,
+  emailsPerPerson: Number(env.EMAILS_PER_PERSON ?? 10),
+  emailsPerDay: Number(env.EMAILS_PER_DAY ?? 40),
+  /** Postie's email address. Empty: the first inbox in the AgentMail account. */
+  inbox: env.POSTIE_INBOX,
   /** Clearing the cookie gives a new mailbox, so tries are also counted for each internet address. Many people can share one. */
   uploadsPerAddress: 15,
   maxUploadBytes: 10 * 1024 * 1024,
@@ -48,7 +54,7 @@ export const config = {
   visitorAi: env.POSTIE_VISITOR_AI === "on",
 };
 
-const KEY_NAMES = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "GEMINI_API_KEY", "GROQ_API_KEY", "DEEPGRAM_API_KEY", "PINECONE_API_KEY", "BOX_ACCESS_TOKEN"];
+const KEY_NAMES = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "GEMINI_API_KEY", "GROQ_API_KEY", "DEEPGRAM_API_KEY", "PINECONE_API_KEY", "BOX_ACCESS_TOKEN", "AGENTMAIL_API_KEY"];
 
 /** Names of any partner keys present on this machine. On a Sprite this should be empty. */
 export const keysOnThisMachine = () => KEY_NAMES.filter((name) => Boolean(process.env[name]));

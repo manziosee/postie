@@ -1,17 +1,18 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Snowflake } from "lucide-react";
 import type { Status } from "../api.ts";
+import { setFestive, useFestive, useNow } from "../festive.ts";
 import { Movement } from "./Boxes.tsx";
 import { partners } from "./Partners.tsx";
 import { Bird, Scene } from "./ui.tsx";
 
 const COLUMNS = [
-  ["Your mail", [["#/office", "Post office"], ["#/letters", "Letters"], ["#/dates", "Dates"], ["#/diary", "Diary"], ["#/ask", "Ask Postie"]]],
-  ["About", [["#/", "Meet Postie"], ["#/how", "How it works"], ["#/safety", "Safety"], ["#/connections", "Connections"], ["/api/docs", "API docs"]]],
+  ["Your mail", [["#/dashboard", "Dashboard"], ["#/office", "Post office"], ["#/ask", "Ask Postie"], ["#/connect", "Connect email"], ["#/register", "Make your own"]]],
+  ["About", [["#/", "Meet Postie"], ["#/how", "How it works"], ["#/safety", "Safety"], ["#/connections", "Connections"], ["#/api", "API"]]],
 ] as const;
 const SITES: Record<string, string> = { sprite: "https://fly.io/sprites", gemini: "https://ai.google.dev", groq: "https://groq.com", anthropic: "https://claude.com", box: "https://box.com", deepgram: "https://deepgram.com", pinecone: "https://pinecone.io" };
 
 /** A postcard from Postie, standing in the night landscape. */
-const Postcard = () => (
+const Postcard = ({ now }: { now: Date }) => (
   <div className="airmail mx-auto w-full max-w-4xl -rotate-1 rounded-xl p-2.5 text-ink shadow-[0_40px_60px_-30px_rgb(0_0_0/0.8)]">
     <div className="grid rounded-md bg-[#fffdf6] sm:grid-cols-[1.25fr_1fr]">
       <div className="flex flex-col items-start p-7 sm:p-10">
@@ -20,18 +21,24 @@ const Postcard = () => (
       </div>
       <div className="relative m-7 mt-0 flex flex-col border-line max-sm:border-t max-sm:pt-6 sm:my-9 sm:ml-0 sm:mr-9 sm:border-l sm:pl-8" aria-hidden="true">
         <div className="postage-shadow absolute right-0 top-4 w-28 rotate-3 sm:top-0"><div className="postage"><div className="grid h-24 place-items-center bg-[#cbdff8]"><Bird className="w-16" /></div></div></div>
-        <svg viewBox="0 0 150 84" className="absolute right-14 top-12 w-32 -rotate-12 opacity-75" fill="none" stroke="#17201f" strokeWidth="2"><circle cx="42" cy="42" r="36" /><circle cx="42" cy="42" r="27" strokeWidth="1.2" /><text x="42" y="46" textAnchor="middle" fill="#17201f" stroke="none" fontSize="10.5" fontWeight="700">DEC 2026</text>{[22, 34, 46, 58].map((y) => <path key={y} d={`M80 ${y}c10-7 16 7 26 0s16 7 26 0 12 3 16 1`} />)}</svg>
+        <svg viewBox="0 0 150 84" className="absolute right-14 top-12 w-32 -rotate-12 opacity-75" fill="none" stroke="#17201f" strokeWidth="2"><circle cx="42" cy="42" r="36" /><circle cx="42" cy="42" r="27" strokeWidth="1.2" /><text x="42" y="40" textAnchor="middle" fill="#17201f" stroke="none" fontSize="10.5" fontWeight="700">{now.toLocaleDateString("en-GB", { day: "numeric", month: "short" }).toUpperCase()}<tspan x="42" dy="12">{now.getFullYear()}</tspan></text>{[22, 34, 46, 58].map((y) => <path key={y} d={`M80 ${y}c10-7 16 7 26 0s16 7 26 0 12 3 16 1`} />)}</svg>
         <ul className="mt-32 grid gap-1 font-title text-[1.35rem] italic sm:mt-auto sm:pt-36">{["You", "The kitchen table", "Under all that mail"].map((x) => <li key={x} className="border-b border-ink/25 pb-1">{x}</li>)}</ul>
       </div>
     </div>
   </div>
 );
 
-export function Footer({ status }: { status: Status | null }) {
+const STARTED = 2026;
+/** Today's date and the copyright year, both read from the clock. */
+const Small = ({ now }: { now: Date }) => <><span>© {now.getFullYear() > STARTED ? `${STARTED}–${now.getFullYear()}` : STARTED} Postie</span><time dateTime={now.toLocaleDateString("en-CA")}>{now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</time></>;
+
+export function Footer({ status, slim }: { status: Status | null; slim: boolean }) {
+  const now = useNow(), festive = useFestive();
+  if (slim) return <footer className="mt-auto border-t border-line px-4 pb-24 pt-5 text-[0.95rem] text-soft sm:px-6"><div className="flex flex-wrap items-center gap-x-6 gap-y-2"><Small now={now} /><span className="sm:ml-auto">Postie can be wrong. Check important dates and amounts.</span><a className="underline" href="#/safety">Safety</a><a className="underline" href="#/api">API</a></div></footer>;
   return (
     <footer className="bg-deep text-white">
       <div className="scene scene-night"><Scene night at="50% 100%" />
-        <div className="px-4 pb-28 pt-20 sm:pb-36 sm:pt-28"><Postcard /></div>
+        <div className="px-4 pb-28 pt-20 sm:pb-36 sm:pt-28"><Postcard now={now} /></div>
         <div className="walk" aria-hidden="true"><Bird className="hop w-16" /></div>
       </div>
       <div className="wrap pb-28 pt-14 sm:pt-16">
@@ -46,8 +53,9 @@ export function Footer({ status }: { status: Status | null }) {
         <div className="mt-14 flex flex-wrap items-center justify-between gap-6 border-t border-white/15 pt-7">
           <a href="#/" aria-label="Postie, first page" className="logo flex items-center gap-2.5 font-title text-[1.75rem] leading-none tracking-[-0.035em]"><img src="/postie.svg" alt="" className="size-9 rounded-[0.65rem] ring-1 ring-white/20" />Postie</a>
           <p className="max-w-[68ch] flex-[1_1_20rem] text-[0.95rem] text-[#a9b7b5]">Postie can be wrong, so check important dates and amounts. It doesn't give legal, medical or financial advice, and it never sends or pays anything for you.</p>
-          <Movement className="btn btn-night" />
+          <div className="flex flex-wrap gap-2.5"><button type="button" aria-pressed={festive} className="btn btn-night" onClick={() => setFestive(!festive)}><Snowflake size={17} />{festive ? "Stop the snow" : "Let it snow"}</button><Movement className="btn btn-night" /></div>
         </div>
+        <p className="mt-7 flex flex-wrap justify-between gap-x-8 gap-y-1 text-[0.95rem] text-[#a9b7b5]"><Small now={now} /></p>
       </div>
     </footer>
   );

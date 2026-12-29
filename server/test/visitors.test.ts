@@ -14,7 +14,7 @@ let sent: { url: string; headers: Headers; body: Record<string, unknown> }[] = [
 let reply: unknown;
 
 describe("Groq, for visitors' letters", () => {
-  const facts = { transcript: "The plumber will come.", sender: "Birch House", reference: null, letter_date: "2026-12-18", title: "Tap repair", explanation: "A note.", next_step: null, amounts: [], deadlines: [], scam: { likely: false, reasons: [] }, orders_to_ai: [], unreadable: [] };
+  const facts = { transcript: "The plumber will come.", sender: "Birch House", reference: null, letter_date: "2026-12-18", title: "Tap repair", explanation: "A note.", next_step: null, amounts: [], deadlines: [], scam: { likely: false, reasons: [] }, orders_to_ai: [], unreadable: [], category: "other", events: [], matters: { yes: false, why: "" } };
   const jpg = () => new File([new Uint8Array([0xff, 0xd8, 0xff, 1])], "a.jpg");
   const add = (files: File[], headers: Record<string, string> = {}, consent = true) => {
     const form = new FormData();

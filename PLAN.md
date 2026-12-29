@@ -67,7 +67,8 @@ TypeScript for both frontend and backend.
 | Groq, free plan: qwen3.8-27b copies the photo, gpt-oss-120b understands it (Gemini or Claude can be chosen instead) | Reading letter photos and PDFs, comparing letters, drafting replies |
 | Zod | Checking the structure of the AI's answers before saving them |
 | Plain TypeScript code | Deadlines and overdue checks |
-| OpenAPI + Swagger UI | API docs at `/api/docs` |
+| OpenAPI | Our own API page at `/#/api` |
+| AgentMail (connector) | Postie's own email address: receives forwarded mail, sends reminders |
 
 **Fly.io and partners:** Sprite, Sprites automation, and the Box, Deepgram, Pinecone and WorkOS tools listed with their priorities under "How it works".
 
@@ -106,9 +107,22 @@ TypeScript for both frontend and backend.
 - [x] Ask by voice, checked in a browser at phone size with a recorded question
 - [ ] Ask by voice on a real phone
 - [x] Print a signed one-page letter with your name, address and the date
-- [x] API docs (Swagger) and health address
+- [x] API page in Postie's own design, with examples and "Try it", and a health address
+- [x] Dashboard: counts, weekly chart, subjects, the next seven days, what matters to you
+- [x] Register, log in, settings and "Delete my account"
+- [x] Connect page: email steps, phone install, paste a message
+- [x] Talk to Postie: one button, spoken question, spoken answer
+- [x] Watch Postie work: a real round told step by step
+- [x] Solved celebration, bird moods, snow and scarf with a switch, three-tip tour
+- [x] Footer date and copyright year that update themselves
+- [x] Share one case by link; proof folder to print or save as PDF
+- [x] Installs on a phone; Android's share menu can send letters and messages
 - [x] First page with a clickable story panel, a navbar with a phone menu, and a postcard footer
 - [x] Moving boxes on How it works, Safety, Connections and Ask, with a "Pause movement" button
+
+**Email**
+- [x] Proves an address before accepting its mail; sorts, limits and reads it; catches Gmail's confirmation code (tested with a stand-in inbox)
+- [ ] AgentMail connector added in Fly.io, then tested with a real email
 
 **Connectors**
 
@@ -149,9 +163,9 @@ TypeScript for both frontend and backend.
 
 ## Features to add, in this order
 
-1. **Reminders by email**, only when something is due. Needs a sender such as the Resend connector.
-2. **A trusted helper**: share one case, read only, with a relative.
-3. **Family sign-in** with WorkOS.
+1. **Password reset** by email, once AgentMail is connected.
+2. **The whole interface** in French, Swahili and Kinyarwanda, with native speakers to check it.
+3. **Sign-in** with WorkOS.
 
 These are for after Hack-mas.
 

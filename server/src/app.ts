@@ -4,21 +4,26 @@ import path from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { getCookie, setCookie } from "hono/cookie";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { secureHeaders } from "hono/secure-headers";
 import { writeDraft } from "./agent/letters.ts";
 import { brain, limits, modelReady, NotConnected } from "./agent/model.ts";
-import { ask, explainIn, filePath, improveDraft, mailboxDir, sniff, takeIn } from "./agent/tasks.ts";
+import { Accounts, digest, newToken, type User } from "./accounts.ts";
+import { ask, explainIn, filePath, improveDraft, mailboxDir, seenBefore, sniff, takeIn, takeInText } from "./agent/tasks.ts";
 import { config, keysOnThisMachine, ROOT } from "./config.ts";
 import * as deepgram from "./connectors/deepgram.ts";
 import { connection, ConnectorError, isConnected, PROVIDERS } from "./connectors/gateway.ts";
+import { dashboard } from "./dashboard.ts";
 import { realToday } from "./dates.ts";
-import { docsPage, docsScript, openapi } from "./openapi.ts";
+import { Mail } from "./mail.ts";
+import { openapi } from "./openapi.ts";
+import { morningRound } from "./round.ts";
 import { NotFound, PostOffice, Refused } from "./postoffice.ts";
 import { isLanguage } from "./translations.ts";
 import type { DraftRow } from "./types.ts";
 
-type Env = { Variables: { mailbox: string } };
+type Env = { Variables: { mailbox: string; user: User | undefined } };
+const SESSION = "postie-session", SHARED_FOR_DAYS = 14;
 
 /** A daily ceiling on calls that cost money, shared by all demo visitors. */
 class DailyBudget {
@@ -33,15 +38,16 @@ class DailyBudget {
   }
 }
 
-/** Counts tries from one internet address in a day. Kept in memory only, never written down. */
-class PerAddress {
+/** Counts tries by one person or internet address in a day. Kept in memory only, never written down. */
+class PerDay {
   private day = "";
   private readonly seen = new Map<string, number>();
+  constructor(private readonly most: number, private readonly refusal: string) {}
   take(address: string) {
     const today = realToday();
     if (today !== this.day) { this.day = today; this.seen.clear(); }
     const used = this.seen.get(address) ?? 0;
-    if (used >= config.uploadsPerAddress) throw new Refused("Too many letters have come from your internet connection today. Please try again tomorrow.");
+    if (used >= this.most) throw new Refused(this.refusal);
     this.seen.set(address, used + 1);
   }
 }
@@ -60,7 +66,12 @@ const body = async (c: Context) => ((await c.req.json().catch(() => ({}))) ?? {}
 export function createApp(office: PostOffice) {
   const app = new Hono<Env>();
   const uploads = new DailyBudget(config.demoUploadsPerDay);
-  const addresses = new PerAddress();
+  const addresses = new PerDay(config.uploadsPerAddress, "Too many letters have come from your internet connection today. Please try again tomorrow.");
+  const perPerson = new PerDay(config.uploadsPerPersonPerDay, `Postie can read ${config.uploadsPerPersonPerDay} letters a day for you. Please try again tomorrow.`);
+  const signUps = new PerDay(8, "Too many accounts were made from your internet connection today. Please try again tomorrow.");
+  const logIns = new PerDay(40, "Too many tries. Please try again tomorrow.");
+  const perEmail = new PerDay(15, "Too many tries for this email today. Please try again tomorrow.");
+  const accounts = new Accounts(office), mail = new Mail(office);
   const thinking = new DailyBudget(200);
   const voice = new DailyBudget(300);
 
@@ -93,12 +104,10 @@ export function createApp(office: PostOffice) {
   app.get("/api/health", (c) => c.json({ ok: true, version: config.version }));
 
   app.get("/api/openapi.json", (c) => c.json(openapi));
-  app.get("/api/docs", (c) => c.html(docsPage));
-  app.get("/api/docs/start.js", (c) => c.body(docsScript, 200, { "content-type": "text/javascript" }));
-  const swagger = path.dirname(createRequire(import.meta.url).resolve("swagger-ui-dist/package.json"));
-  for (const [file, type] of [["swagger-ui.css", "text/css"], ["swagger-ui-bundle.js", "text/javascript"]] as const) {
-    app.get(`/api/docs/${file}`, async (c) => c.body(await fs.readFile(path.join(swagger, file), "utf8"), 200, { "content-type": type, "cache-control": "public, max-age=86400" }));
-  }
+  app.get("/api/docs", (c) => c.redirect("/#/api"));
+
+  // A shared case is opened without a mailbox: the link itself is the key.
+  app.get("/api/shared/:token", (c) => c.json(office.shared(digest(c.req.param("token")))));
 
   app.use("/api/*", bodyLimit({ maxSize: config.maxUploadBytes + 100_000, onError: (c) => c.json({ error: "That is larger than 10 MB." }, 413) }));
 
@@ -115,7 +124,14 @@ export function createApp(office: PostOffice) {
       c.set("mailbox", "me");
     } else {
       await clearExpired();
+      const user = accounts.who(getCookie(c, SESSION));
+      if (user) {
+        c.set("user", user);
+        c.set("mailbox", user.mailbox_id);
+        return next();
+      }
       let box = office.mailbox(getCookie(c, "postie"));
+      if (box && office.mode(box.id) !== "demo") box = undefined; // an account opens with its session only
       if (!box) {
         box = office.createMailbox();
         setCookie(c, "postie", box.id, {
@@ -128,7 +144,73 @@ export function createApp(office: PostOffice) {
     await next();
   });
 
-  app.get("/api/state", (c) => c.json(office.overview(c.var.mailbox)));
+  const isDemo = (c: Context<Env>) => office.mode(c.var.mailbox) === "demo";
+  const view = (c: Context<Env>) => ({ ...office.overview(c.var.mailbox), account: c.var.user ? { name: c.var.user.name, email: c.var.user.email, role: c.var.user.role } : null });
+  const signIn = (c: Context, { token, maxAge }: { token: string; maxAge: number }) =>
+    setCookie(c, SESSION, token, { httpOnly: true, sameSite: "Lax", path: "/", maxAge, secure: c.req.header("x-forwarded-proto") === "https" });
+  const needsAccount = (c: Context<Env>) => { if (isDemo(c)) throw new Refused("Make your own post office first. The demo keeps nothing."); };
+  const publicOnly = () => { if (config.mode === "personal") throw new Refused("This Postie is private already: Fly.io signs you in."); };
+
+  app.get("/api/state", (c) => {
+    // Mail is fetched while someone is looking, without making them wait for it.
+    if (!isDemo(c)) mail.check().catch((error: Error) => console.error("Mail:", error.message.slice(0, 200)));
+    return c.json(view(c));
+  });
+
+  app.post("/api/account", async (c) => {
+    publicOnly();
+    signUps.take(addressOf(c));
+    signIn(c, await accounts.register(await body(c)));
+    return c.json({ ok: true });
+  });
+  app.put("/api/account", async (c) => {
+    if (!c.var.user) throw new Refused("Log in first.");
+    accounts.update(c.var.user, await body(c));
+    return c.json({ ok: true });
+  });
+  app.delete("/api/account", async (c) => {
+    if (!c.var.user) throw new Refused("Log in first.");
+    perEmail.take(c.var.user.email);
+    await accounts.remove(c.var.user, (await body(c)).password);
+    await fs.rm(mailboxDir(c.var.user.mailbox_id), { recursive: true, force: true });
+    deleteCookie(c, SESSION, { path: "/" });
+    return c.json({ ok: true });
+  });
+  app.post("/api/session", async (c) => {
+    publicOnly();
+    const given = await body(c);
+    logIns.take(addressOf(c));
+    perEmail.take(String(given.email).trim().toLowerCase().slice(0, 200));
+    signIn(c, await accounts.login(given));
+    return c.json({ ok: true });
+  });
+  app.delete("/api/session", (c) => {
+    accounts.logout(getCookie(c, SESSION));
+    deleteCookie(c, SESSION, { path: "/" });
+    return c.json({ ok: true });
+  });
+
+  app.get("/api/dashboard", (c) => c.json(dashboard(office, c.var.mailbox)));
+
+  app.get("/api/mail", async (c) => c.json(await mail.status(c.var.mailbox)));
+  app.post("/api/mail", async (c) => {
+    needsAccount(c);
+    if (!(await isConnected("agentmail"))) throw new Refused("Email isn't switched on here yet.");
+    mail.start(c.var.mailbox, (await body(c)).email);
+    return c.json(await mail.status(c.var.mailbox));
+  });
+  app.put("/api/mail", async (c) => {
+    mail.setReminders(c.var.mailbox, (await body(c)).reminders === true);
+    return c.json(await mail.status(c.var.mailbox));
+  });
+  app.delete("/api/mail", (c) => (mail.stop(c.var.mailbox), c.json({ ok: true })));
+  app.post("/api/mail/check", async (c) => {
+    needsAccount(c);
+    await mail.check(8_000);
+    return c.json(await mail.status(c.var.mailbox));
+  });
+
+  app.post("/api/round", async (c) => c.json(await morningRound(office, mail, c.var.mailbox)));
 
   app.get("/api/diary", (c) => c.json(office.diary(c.var.mailbox)));
 
@@ -148,6 +230,13 @@ export function createApp(office: PostOffice) {
   app.post("/api/cases/:id/done", (c) => (office.markDone(c.var.mailbox, c.req.param("id")), c.json({ ok: true })));
   app.post("/api/cases/:id/solve", (c) => (office.setSolved(c.var.mailbox, c.req.param("id"), true), c.json({ ok: true })));
   app.post("/api/cases/:id/reopen", (c) => (office.setSolved(c.var.mailbox, c.req.param("id"), false), c.json({ ok: true })));
+
+  app.get("/api/cases/:id/memory", async (c) => c.json(await seenBefore(office, c.var.mailbox, c.req.param("id"))));
+  app.post("/api/cases/:id/share", (c) => {
+    const token = newToken(), expires = office.share(c.var.mailbox, c.req.param("id"), digest(token), SHARED_FOR_DAYS);
+    return c.json({ path: `/#/shared/${token}`, expires: new Date(expires).toISOString() });
+  });
+  app.delete("/api/cases/:id/share", (c) => (office.unshare(c.var.mailbox, c.req.param("id")), c.json({ ok: true })));
 
   app.post("/api/cases/:id/reply", async (c) => {
     const row = office.ownCase(c.var.mailbox, c.req.param("id"));
@@ -171,6 +260,24 @@ export function createApp(office: PostOffice) {
 
   app.post("/api/samples/:id/open", (c) => c.json(office.openSample(c.var.mailbox, c.req.param("id"))));
 
+  /** Who may still have something read today. */
+  const allow = (c: Context<Env>) => {
+    if (c.var.user) perPerson.take(c.var.user.id);
+    else if (config.mode === "demo") addresses.take(addressOf(c));
+  };
+
+  app.post("/api/letters/text", async (c) => {
+    if (!(await modelReady())) throw new NotConnected();
+    const given = await body(c), message = text(given.text, 9_000, "The message");
+    if (config.mode === "demo" && given.consent !== "yes") throw new Refused("Please read and accept how your letter is handled first.");
+    if (isDemo(c) && office.mailbox(c.var.mailbox)!.uploads >= config.uploadsPerMailbox) throw new Refused(`The demo reads up to ${config.uploadsPerMailbox} of your own letters.`);
+    allow(c);
+    uploads.take();
+    const { caseId, letterId } = (await takeInText(office, c.var.mailbox, message)) as { caseId: string; letterId: string };
+    office.countUpload(c.var.mailbox);
+    return c.json({ caseId, letterId });
+  });
+
   app.post("/api/letters", async (c) => {
     if (!(await modelReady())) throw new NotConnected();
     const { pages: most, pdf } = await limits();
@@ -186,10 +293,10 @@ export function createApp(office: PostOffice) {
     }));
     if (!pdf && pages.some((p) => p.mime === "application/pdf")) throw new Refused("Here Postie reads photos. Its website turns a PDF into photos for you.");
     if (pages.length > 1 && pages.some((p) => p.mime === "application/pdf")) throw new Refused("Add one PDF, or several photos of one letter.");
-    if (config.mode === "demo" && office.mailbox(c.var.mailbox)!.uploads >= config.uploadsPerMailbox) {
+    if (isDemo(c) && office.mailbox(c.var.mailbox)!.uploads >= config.uploadsPerMailbox) {
       throw new Refused(`The demo reads up to ${config.uploadsPerMailbox} of your own letters.`);
     }
-    if (config.mode === "demo") addresses.take(addressOf(c));
+    allow(c);
     uploads.take();
     const result = await takeIn(office, c.var.mailbox, pages, files[0]!.name);
     office.countUpload(c.var.mailbox); // a letter that could not be read doesn't count against the visitor
@@ -243,7 +350,7 @@ export function createApp(office: PostOffice) {
 
   // Demo only: a clock you can move, and a clean start.
   app.post("/api/skip", async (c) => {
-    if (config.mode !== "demo") throw new Refused("Dates are real in personal mode.");
+    if (!isDemo(c)) throw new Refused("Dates are real in your own post office.");
     const days = Number((await body(c)).days);
     if (!Number.isInteger(days) || days < 1 || days > 60) throw new Refused("Skip between 1 and 60 days.");
     office.skip(c.var.mailbox, days);
@@ -252,17 +359,20 @@ export function createApp(office: PostOffice) {
       thinking.take();
       await Promise.all(drafts.map((d) => improveDraft(office, d)));
     }
-    return c.json(office.overview(c.var.mailbox));
+    return c.json(view(c));
   });
 
   app.post("/api/reset", async (c) => {
-    if (config.mode !== "demo") throw new Refused("Only the demo can be reset.");
+    if (!isDemo(c)) throw new Refused("Only the demo can be reset.");
     office.resetMailbox(c.var.mailbox);
     await fs.rm(mailboxDir(c.var.mailbox), { recursive: true, force: true });
-    return c.json(office.overview(c.var.mailbox));
+    return c.json(view(c));
   });
 
   app.all("/api/*", (c) => c.json({ error: "Not found." }, 404));
+
+  // Reached only when a phone shares something before its service worker is ready.
+  app.post("/share", (c) => c.redirect("/#/connect", 303));
 
   const pdfjs = path.dirname(createRequire(import.meta.url).resolve("pdfjs-dist/package.json"));
   app.use("/pdfjs/*", serveStatic({ root: path.relative(process.cwd(), pdfjs), rewriteRequestPath: (p) => p.replace(/^\/pdfjs/, "") }));

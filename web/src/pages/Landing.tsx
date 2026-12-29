@@ -41,7 +41,8 @@ export function Landing({ status }: { status: Status | null }) {
         <div className="relative flex flex-col items-center px-5 pt-10 text-center sm:pt-14">
           <h1 className="text-[clamp(2.7rem,6.2vw,5rem)] leading-[0.95]">Scary letters, <em className="block">finally settled.</em></h1>
           <p className="mt-5 max-w-[44ch] text-[clamp(1.08rem,1.5vw,1.25rem)] leading-snug">Postie explains confusing mail, notices when nobody replies, and has your next letter ready.</p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3"><a href="#/office" className="btn btn-main text-lg">Try the demo</a><a href="#/how" className="btn bg-[#fffef9] text-lg hover:bg-white">How it works</a></div>
+          <div className="mt-7 flex flex-wrap justify-center gap-3"><a href="#/office" className="btn btn-main cta-mail text-lg"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M3 14 24 1l21 13v22a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3Z" fill="#8f2410" /><g className="note"><rect x="9" y="10" width="30" height="26" rx="2" fill="#fffef9" /><path d="M14 17h20M14 22h14" stroke="#17201f" strokeOpacity=".45" strokeWidth="2" /></g><path d="M3 15 24 28l21-13v21a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3Z" fill="#f6d3c1" /><path className="flap" d="M3 14.500h42L24 28Z" fill="#e9b9a3" /></svg>Open the mailbag</a><a href="#/register" className="btn bg-[#fffef9] text-lg hover:bg-white">Make your own post office</a></div>
+          <p className="mt-3 rounded-full bg-[#fffef9]/75 px-4 py-1 text-[0.95rem]">The mailbag holds invented letters. No account needed.</p>
         </div>
         <div className="px-3 pb-24 pt-12 sm:px-5 sm:pb-28 sm:pt-14"><Stage /></div>
         <Movement />

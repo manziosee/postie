@@ -36,7 +36,7 @@ it("documents every API route, and nothing else", () => {
 });
 
 it("serves the API docs without creating a mailbox", async () => {
-  for (const path of ["/api/docs", "/api/docs/start.js", "/api/docs/swagger-ui.css", "/api/docs/swagger-ui-bundle.js", "/api/openapi.json", "/api/health"]) {
+  for (const path of ["/api/openapi.json", "/api/health"]) {
     const response = await app.request(path);
     expect(response.status, path).toBe(200);
     expect(response.headers.get("set-cookie")).toBeNull();
@@ -57,7 +57,7 @@ it("reads several photos as one letter and keeps every page", async () => {
   const dataDir = config.dataDir;
   config.dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "postie-test-"));
   try {
-    const facts = { transcript: "Page one. Page two.", sender: "Harbour Council", reference: null, letter_date: null, title: "Parking", explanation: "A note.", next_step: null, amounts: [], deadlines: [], scam: { likely: false, reasons: [] }, orders_to_ai: [], unreadable: [] };
+    const facts = { transcript: "Page one. Page two.", sender: "Harbour Council", reference: null, letter_date: null, title: "Parking", explanation: "A note.", next_step: null, amounts: [], deadlines: [], scam: { likely: false, reasons: [] }, orders_to_ai: [], unreadable: [], category: "other", events: [], matters: { yes: false, why: "" } };
     reply = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(facts) }] } }] };
     const jpg = (n: number) => new File([new Uint8Array([0xff, 0xd8, 0xff, n])], `${n}.jpg`);
     const add = (files: File[], cookie = "") => { const form = new FormData(); for (const f of files) form.append("letter", f); form.append("consent", "yes"); return app.request("/api/letters", { method: "POST", body: form, headers: { cookie } }); };
