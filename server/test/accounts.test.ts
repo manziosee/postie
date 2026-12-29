@@ -119,6 +119,11 @@ it("reads mail only for an address whose owner has proved it", async () => {
   mail.sort(message({ from: "forwarding-noreply@google.com", subject: "(#123456789) Gmail Forwarding Confirmation - Receive Mail from ada@example.com" }));
   expect(office.mailCounts(box)).toEqual({ read: 0, setAside: 1, waiting: 2 });
   expect(mail.link(box)!.gmail_code).toBe("123456789");
+  const gmail = { from: "Gmail Team <forwarding-noreply@google.com>", subject: "(Gmail Forwarding Confirmation - Receive Mail from ada@example.com" };
+  mail.sort(message({ ...gmail, text: "please click the link below to confirm the request:\n\nhttps://mail-settings.google.com/mail/vf-%5BAbc%5D-x_1\n\nTo cancel:\nhttps://mail-settings.google.com/mail/uf-%5BAbc%5D-x_1" }));
+  expect(mail.link(box)!.gmail_code).toBe("https://mail-settings.google.com/mail/vf-%5BAbc%5D-x_1"); // the link to confirm, never the one to cancel
+  mail.sort(message({ ...gmail, text: "https://example.org/mail/vf-1" }));
+  expect(mail.link(box)!.gmail_code).toContain("google.com");
   expect(await mail.readQueue()).toBe(2);
   expect((await state(cookie)).cases).toHaveLength(1); // same sender and reference
   expect(office.db.get("SELECT 1 FROM mail WHERE body IS NOT NULL")).toBeUndefined();

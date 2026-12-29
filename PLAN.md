@@ -122,7 +122,7 @@ TypeScript for both frontend and backend.
 - [x] Moving boxes on How it works, Safety, Connections and Ask, with a "Pause movement" button
 
 **Email**
-- [x] Proves an address before accepting its mail; sorts, limits and reads it; catches Gmail's confirmation code (tested with a stand-in inbox)
+- [x] Proves an address before accepting its mail; sorts, limits and reads it; shows Gmail's confirmation link or code
 - [x] AgentMail connector added in Fly.io, with its own neutral address
 - [x] Forwarding by hand from a real Gmail account
 - [ ] Automatic forwarding with a Gmail filter

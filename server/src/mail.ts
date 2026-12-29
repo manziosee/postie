@@ -111,7 +111,9 @@ export class Mail {
     }
     if (from === "forwarding-noreply@google.com") {
       const owner = /from\s+(\S+@\S+)/i.exec(subject)?.[1]?.toLowerCase(), number = /#(\d{6,12})/.exec(subject)?.[1];
-      if (owner && number) this.db.run("UPDATE mail_links SET gmail_code = ? WHERE email = ? AND verified_at IS NOT NULL", number, owner);
+      // Gmail sends a link to press, or in older messages a number to type. Only the owner may press it, so Postie just shows it.
+      const proof = /https:\/\/mail(?:-settings)?\.google\.com\/mail\/vf-[^\s<>"']+/.exec(m.text?.trim() || plain(m.html ?? ""))?.[0] ?? number;
+      if (owner && proof) this.db.run("UPDATE mail_links SET gmail_code = ? WHERE email = ? AND verified_at IS NOT NULL", proof, owner);
       return put(null, "ignored");
     }
     const header = (name: string) => Object.entries(m.headers ?? {}).find(([k]) => k.toLowerCase() === name)?.[1] ?? "";
