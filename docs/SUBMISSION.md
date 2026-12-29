@@ -32,8 +32,8 @@ Submit once, before midnight PST on Friday, January 1. Aim for December 31.
 
 ## Full video
 
-[docs/video/postie-demo.mp4](video/postie-demo.mp4) shows every feature, with voice and captions (8 minutes 37 seconds). Link to it in the entry, or upload it to YouTube and use that link.
+[docs/video/postie-demo.mp4](video/postie-demo.mp4) shows every feature, with voice and captions (11 minutes 17 seconds). Link to it in the entry, or upload it to YouTube and use that link.
 
 ## Short version for social posts
 
-[docs/video/postie-short.mp4](video/postie-short.mp4): 63 seconds, with voice and captions, so it also works with the sound off. It tells one story: a scary bill, nobody replies, Postie writes the follow-up and $60 is saved. Then the scam letter and the ugly sweater. Upload the file itself to the post instead of linking to it.
+[docs/video/postie-short.mp4](video/postie-short.mp4): 82 seconds, with voice and captions, so it also works with the sound off. It tells one story: a scary bill, a practice call to the clinic, nobody replies, Postie writes the follow-up and $60 is saved. Then the scam letter, the "Real or scam?" game and the ugly sweater. Upload the file itself to the post instead of linking to it.

@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="docs/video/postie-demo.mp4"><img src="docs/video/preview.gif" width="860" alt="Scenes from the Postie video. Select to open the full video with sound" /></a><br />
-  <sub>Select the picture to open the full video, 8 minutes 37 seconds, with voice and captions (MP4). In a hurry? <a href="docs/video/postie-short.mp4">Watch the one-minute version</a>.</sub>
+  <sub>Select the picture to open the full video, 11 minutes 17 seconds, with voice and captions (MP4). In a hurry? <a href="docs/video/postie-short.mp4">Watch the short version, 82 seconds</a>.</sub>
 </p>
 
 <details>
@@ -31,23 +31,28 @@
 | 0:00 | The idea, in one clinic bill |
 | 0:37 | A letter explained in plain words, aloud and in four languages |
 | 1:14 | Two letters that don't match, and the question to send |
-| 1:41 | Nobody answers: Postie notices and writes the follow-up |
-| 2:18 | A scam letter that tries to give the AI orders |
-| 2:38 | Adding your own letter |
-| 3:09 | Watch Postie work: one morning round, step by step |
-| 3:29 | Talk to Postie: a spoken question, a spoken answer |
-| 3:53 | Ask Postie in writing |
-| 4:05 | Ten emails become jobs, services and money boards, and a clash is spotted |
-| 4:33 | Answer an interview in one tap |
-| 4:47 | Dates, all your letters and the Sunday letter |
-| 5:06 | Postie Radio |
-| 5:41 | The ugly sweater |
-| 5:58 | Search, the bell, sharing a case and the proof folder |
-| 6:20 | Your own account, and emails that arrive by themselves |
-| 7:19 | The dashboard and settings |
-| 7:38 | On a phone |
-| 7:49 | How it stays safe |
-| 8:08 | The services behind it |
+| 1:41 | Practise the call: Postie plays the clinic's receptionist |
+| 2:41 | Nobody answers: Postie notices and writes the follow-up |
+| 3:18 | A scam letter that tries to give the AI orders |
+| 3:38 | Scam check: paste one suspicious message |
+| 3:58 | "Real or scam?", the one-minute game |
+| 4:32 | Adding your own letter |
+| 5:03 | Watch Postie work: one morning round, step by step |
+| 5:22 | Awake or asleep: the alarm nobody has to press |
+| 5:39 | Talk to Postie: a spoken question, a spoken answer |
+| 6:03 | Ask Postie in writing |
+| 6:15 | Ten emails become jobs, services and money boards, and a clash is spotted |
+| 6:44 | Answer an interview in one tap |
+| 6:58 | Dates, all your letters and the Sunday letter |
+| 7:16 | Postie Radio |
+| 7:52 | The ugly sweater |
+| 8:08 | Postie's terrible carol |
+| 8:39 | Search, the bell, sharing a case and the proof folder |
+| 9:00 | Your own account, and emails that arrive by themselves |
+| 9:59 | The dashboard and settings |
+| 10:19 | On a phone |
+| 10:30 | How it stays safe |
+| 10:49 | The services behind it |
 
 </details>
 

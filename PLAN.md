@@ -178,7 +178,7 @@ TypeScript for both frontend and backend.
 - [x] Practise the call: Postie plays the receptionist, decided by code (`server/src/practice.ts`)
 - [x] Awake or asleep: real automatic mornings, open to everyone (`/api/awake`)
 - [x] Postie's terrible carol, on the Ugly sweater page
-- [ ] The five features added to the long and the short video
+- [x] All five are in the long video; the call and the game are also in the short one
 
 ## What still needs improving
 
