@@ -21,7 +21,7 @@ const ALSO: Record<Role, string> = {
   founder: `contract investor "board meeting" signature proposal payroll "page views"`,
 };
 /** A Gmail search that finds what Postie should see, but never codes and links that open an account. */
-const filterFor = (role: Role) => `{${ALWAYS} ${ALSO[role]}} -"verification code" -"one-time" -"reset your password"`;
+const filterFor = (role: Role) => `{${ALWAYS} ${ALSO[role]}} -"verification code" -"security code" -"login code" -"code expires" -"one-time" -"reset your password"`;
 
 const STATUS: Record<string, string> = { queued: "Waiting to be read", reading: "Being read", read: "Read", set_aside: "Set aside", failed: "Couldn't be read" };
 

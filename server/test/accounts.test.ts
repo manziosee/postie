@@ -173,6 +173,15 @@ it("files outages at once, and keeps a report that looks like a newsletter", asy
   mail.sort(message({ ...sent, from: "GitHub <notifications@github.com>", subject: "[ada/shop] Run failed: CI - main (1a2b3c4)" }));
   expect(office.mailCounts(box)).toEqual({ read: 2, setAside: 0, waiting: 0 });
   expect(office.overview(box).cases.map((c) => c.state)).toEqual(["needs_you", "needs_you"]);
+  for (const [subject, text] of [["Your Vercel security code: 358582", "x"], ["358582 is your Example code", "x"], ["Reset your password", "x"], ["Action needed", "Use this code: 358582. This code expires in 5 minutes."]]) {
+    const secret = message({ ...sent, from: "Example <hi@example.net>", subject, text });
+    mail.sort(secret);
+    expect(office.db.get("SELECT mailbox_id, status, subject, body FROM mail WHERE id = ?", secret.message_id)).toEqual({ mailbox_id: null, status: "ignored", subject: null, body: null });
+  }
+  const hotel = message({ ...sent, from: "Hotel <hi@example.net>", subject: "Your booking confirmation code: 482913" });
+  mail.sort(hotel); // a booking's code opens nothing
+  expect(office.db.get<{ status: string }>("SELECT status FROM mail WHERE id = ?", hotel.message_id)!.status).toBe("queued");
+  office.db.run("DELETE FROM mail WHERE id = ?", hotel.message_id);
   mail.sort(message({ ...sent, from: "Jobs <hi@example.net>", subject: "30 new jobs for you this week" }));
   expect(office.mailCounts(box).setAside).toBe(1);
   mail.sort(message({ ...sent, from: "Afterhours <hi@example.org>", subject: "📊 Your Afterhours week: 17 visitors" }));

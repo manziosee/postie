@@ -21,6 +21,9 @@ const plain = (html: string) => html.replace(/<(style|script|head)[\s\S]*?<\/\1>
 
 /** Words that make a bulk message worth reading anyway. Everything else sent in bulk is set aside without an AI call. */
 const WORTH_READING = /invoice|receipt|\bbill|payment|refund|statement|renew|expir|booking|booked|reservation|itinerary|ticket|flight|check-?in|appointment|\bdue\b|overdue|deadline|reminder|meeting|stand-?up|\bsync\b|\bcall\b|interview|calendar|invit|resched|cancel|zoom|\bmeet\b|deliver|contract|application|applied|candidate|recruit|hiring|job offer|offer letter|opportunit|collaborat|freelance|weekly (summary|report)|monthly (summary|report)|your .*\b(week|month)\b|visitors|usage|allowance|quota|limit|\bis (down|up)\b|outage|incident|fail/i;
+/** Codes and links that open an account. Postie never keeps or reads these, whoever forwards them. */
+const OPENS_ACCOUNT = /\b(verification|security|log-?in|sign-?in|authentication|one-time|2fa) (pass)?code\b.{0,12}\d{4,8}\b|\b\d{4,8} is your\b.{0,40}\bcode\b|\b(verification|security|log-?in|sign-?in|authentication|one-time) (pass)?(code|word)\b|\botp\b|\b(reset|forgot|change) your password\b|\bpassword reset\b|\b(magic|sign-?in|log-?in) link\b/i;
+const CODE_INSIDE = /\b(code|otp|passcode)\b[^\n]{0,60}\b(expires?|valid)\b[^\n]{0,20}\b(minutes?|mins?|hour)\b/i;
 /** Lists of adverts for jobs, not an answer about one. */
 const JOB_ADVERTS = /\bjob alerts?\b|\bnew jobs?\b|\bjobs? (for you|you may|match)/i;
 /** Each role adds its own words. They never take any away. */
@@ -124,6 +127,8 @@ export class Mail {
     const link = people.map((a) => this.db.get<Link>("SELECT * FROM mail_links WHERE email = ? AND verified_at IS NOT NULL", a)).find(Boolean);
     if (!link) return put(null, "ignored");
     const text = (m.text?.trim() || plain(m.html ?? "")).slice(0, LONGEST), date = m.timestamp.slice(0, 10), whole = `From: ${m.from}\nSubject: ${subject}\nDate: ${date}\n\n${text}`;
+    // Kept by its id only: not even the subject, because the code is often in it.
+    if (OPENS_ACCOUNT.test(subject) || CODE_INSIDE.test(text)) return put(null, "ignored");
     const notice = readNotice(from, subject, whole, date);
     if (notice) {
       // Only the program that writes the line first may open the case.
