@@ -10,52 +10,98 @@
   <img src="web/public/logos/pinecone.png" height="34" alt="Pinecone" title="Pinecone" />
 </p>
 
-| Live | Address |
+<p align="center">
+  <a href="https://postie-demo-bq36i.sprites.app"><strong>Try it live</strong></a> (no account needed) &nbsp;·&nbsp;
+  <a href="docs/video/postie-demo.mp4"><strong>Watch the video</strong></a> &nbsp;·&nbsp;
+  <a href="https://postie-demo-bq36i.sprites.app/#/api"><strong>API guide</strong></a>
+</p>
+
+## Watch it work
+
+<p align="center">
+  <a href="docs/video/postie-demo.mp4"><img src="docs/video/preview.gif" width="860" alt="Scenes from the Postie video. Select to open the full video with sound" /></a><br />
+  <sub>Select the picture to open the full video, 8 minutes 37 seconds, with voice and captions (MP4).</sub>
+</p>
+
+<details>
+<summary><strong>What the video shows, minute by minute</strong></summary>
+
+| Time | Part |
 |---|---|
-| Frontend | <https://postie-demo-bq36i.sprites.app> |
-| Backend API | `https://postie-demo-bq36i.sprites.app/api` |
-| Health | <https://postie-demo-bq36i.sprites.app/api/health> |
-| API guide | <https://postie-demo-bq36i.sprites.app/#/api> |
-| OpenAPI file | <https://postie-demo-bq36i.sprites.app/api/openapi.json> |
+| 0:00 | The idea, in one clinic bill |
+| 0:37 | A letter explained in plain words, aloud and in four languages |
+| 1:14 | Two letters that don't match, and the question to send |
+| 1:41 | Nobody answers: Postie notices and writes the follow-up |
+| 2:18 | A scam letter that tries to give the AI orders |
+| 2:38 | Adding your own letter |
+| 3:09 | Watch Postie work: one morning round, step by step |
+| 3:29 | Talk to Postie: a spoken question, a spoken answer |
+| 3:53 | Ask Postie in writing |
+| 4:05 | Ten emails become jobs, services and money boards, and a clash is spotted |
+| 4:33 | Answer an interview in one tap |
+| 4:47 | Dates, all your letters and the Sunday letter |
+| 5:06 | Postie Radio |
+| 5:41 | The ugly sweater |
+| 5:58 | Search, the bell, sharing a case and the proof folder |
+| 6:20 | Your own account, and emails that arrive by themselves |
+| 7:19 | The dashboard and settings |
+| 7:38 | On a phone |
+| 7:49 | How it stays safe |
+| 8:08 | The services behind it |
 
-The frontend and the backend are one app on one Fly.io Sprite. The first visit can take a moment while the Sprite wakes up.
+</details>
 
-![Postie's landing page: Scary letters, finally settled](docs/images/home.png)
+Everything on screen is the real app. The letters, people and companies are invented, the demo's clock says when time is simulated, and some waiting is cut.
 
-Postie is a personal agent for people who find official mail hard: older people, people who struggle with reading, newcomers handling letters in a second language, and the relatives who help them.
+## Why Postie
 
-Give it a confusing letter. It explains the letter in everyday words and opens a case. Then it keeps watching. If an answer is late, or two letters disagree, Postie notices and has the next letter ready for you to check.
+A clinic writes that you owe $80. Two months later, a bill says $140. You could write to them, then remember to check whether they answered. Most of us put the letter on the kitchen table instead.
+
+Postie is a personal agent for people who find official mail hard: older people, people who struggle with reading, newcomers handling letters in a second language, and the relatives who help them. It explains the letter in everyday words and opens a case. **Then it keeps watching.** If an answer is late, or two letters disagree, Postie notices and has the next letter ready for you to check.
 
 ![A case in Postie: two letters with different amounts, the user's letter, and a gap where the reply should be](docs/images/case.png)
 
 ## What it does
 
-![The dashboard: what needs you, letters week by week, subjects, the next seven days and a note from Postie](docs/images/dashboard.png)
+### Understands a letter
+| Feature | What it does |
+|---|---|
+| **Plain words** | Says what they want, how much and by when. Takes one PDF, or a photo of each page. |
+| **Evidence** | Dates, amounts and scam warnings come with the sentence they came from. Code checks that each sentence is really in the letter, and flags any that isn't. |
+| **Two letters that disagree** | Shows both sentences side by side and drafts a question about them. |
+| **Your language** | Explanations, menus and the dashboard in English, French, Swahili and Kinyarwanda. No native speaker has checked the translations yet. |
+| **Voice** | Reads letters aloud in English or French, and answers spoken questions: "What needs me today?" |
 
-- **A post office of your own.** Register, and your letters, dates and private dashboard are kept until you delete them. Without an account, the open demo at `/#/demo` gives you invented letters for a day.
-- **Email becomes letters.** Set up one Gmail filter, and mail arrives by itself. AgentMail wakes the sleeping Sprite the moment an email lands, so the case is ready before you open the page. Postie sorts bills, bookings, appointments, meetings, job replies and weekly reports, closes an outage by itself when the "up again" email comes, sets newsletters aside, and points out what matters to a developer, project manager or founder. It never asks for your email password.
-- **Never misses a meeting.** Meetings, stand-ups, appointments and bookings are caught for everyone. Calendar invites are read by code, including time zones, repeats, changes and cancellations.
-- **Answer in one tap.** For an interview, a meeting, an offer or a bill, Postie writes the reply and opens it in Gmail, filled in. You press Send there.
-- **Postie Radio.** One minute of news about your own mail, read aloud by Deepgram.
-- **Boards that fill themselves.** Job applications by stage, green and red lights for your websites and builds, what you owe, paid and are about to renew, and a warning when two appointments may overlap. They are counted by code, so they use no AI requests.
-- **The ugly sweater.** Knitted from your mail: bills make stripes, meetings make reindeer, solved cases flash. Wear it on every page, or save the picture.
-- **A Sunday letter.** Your week on one page, and by email if you want it.
-- **Finds anything.** Press Ctrl+K to search pages, cases, dates and letters. The bell shows what changed.
-- **Easy to connect.** Forward one email like you would to a friend, let Gmail do it with a ready-made filter, or send a picture guide to someone who can help.
-- **Share from your phone.** Install Postie, then share a photo, PDF or message from WhatsApp (Android), or paste the text.
-- **Talk to it.** Press one button, ask "What needs me today?" and hear the answer.
-- **Watch it work.** One button does a morning round and shows each step.
-- **Remembers.** It tells you when the same sender has overcharged you or answered late before.
-- **Lets someone help.** Share one case by a read-only link for 14 days, or save a proof folder with every letter and date.
-- **Follows the whole problem.** Their letters and yours stay together on one timeline.
-- **Notices silence.** When a promised reply doesn't come, Postie drafts a follow-up.
-- **Spots letters that don't match.** It shows both sentences side by side and drafts a question about them.
-- **Shows its evidence.** Dates, amounts and scam warnings come with the sentence they came from. Code checks that each sentence is really in the letter, and flags any that aren't.
-- **Keeps a diary.** It shows what Postie did each morning, and lists the mornings on which the Sprite really woke by itself.
-- **Speaks your language.** Explanations, the menu, the dashboard and the email choices come in English, French, Swahili and Kinyarwanda. No native speaker has checked the translations yet.
-- **Reads aloud and listens.** Hear a summary of the day or a letter, in English or French, and ask questions by voice.
-- **Takes letters as they are.** One PDF, or a photo of each page. If reading fails, "Try again" keeps the photos.
-- **Leaves you in charge.** Postie never sends a letter, pays a bill or closes a case by itself.
+### Stays on it
+| Feature | What it does |
+|---|---|
+| **Notices silence** | When a promised reply doesn't come, the follow-up is already written. |
+| **Wakes by itself** | The Sprite sleeps, wakes for a morning round, and writes down what it did in a diary. **Watch Postie work** plays one round, step by step. |
+| **Remembers** | Tells you when the same sender has overcharged you or answered late before. |
+| **Keeps the dates** | Meetings, bookings and deadlines on one page, with a calendar file for each. |
+| **Gets you help** | Share one case by a read-only link for 14 days, or save a proof folder with every letter and date. |
+
+### Handles your email
+| Feature | What it does |
+|---|---|
+| **Easy to connect** | Forward one email like you would to a friend, let Gmail do it with a filter, or send a picture guide to someone who can help. Postie never asks for your email password. |
+| **Arrives by itself** | AgentMail wakes the sleeping Sprite when an email lands, so the case is ready before you open the page. |
+| **Sorted for you** | Bills, bookings, appointments, stand-ups, job replies and alerts. Newsletters are set aside. Calendar invites are read by code, with time zones, repeats and changes. |
+| **Answer in one tap** | Postie writes the reply and opens it in Gmail, filled in. You press Send there. |
+
+### Makes your day lighter
+| Feature | What it does |
+|---|---|
+| **A desk of your own** | Register for a private dashboard. Without an account, the open demo gives you invented letters for a day. |
+| **Boards** | Job applications by stage, green and red lights for your websites and builds, what you owe and what renews soon, and a warning when two appointments may overlap. Counted by code, without AI requests. |
+| **Postie Radio** | About a minute of news about your own mail, spoken by Deepgram. |
+| **Sunday letter** | Your week on one page, and by email if you want it. |
+| **Ugly sweater** | Knitted from your mail: bills make stripes, meetings make reindeer, solved cases flash. |
+| **Find anything** | Ctrl+K searches pages, cases, dates and letters. The bell shows what changed. |
+
+**You stay in charge.** Postie never sends a letter, pays a bill or closes a case by itself.
+
+![The dashboard: what needs you, letters week by week, subjects, the next seven days and a note from Postie](docs/images/dashboard.png)
 
 ![Postie's diary after a simulated two weeks: quiet mornings, and the day it noticed that no answer had come](docs/images/diary.png)
 
@@ -75,7 +121,9 @@ Postie is built so that this has nothing to work with:
 
 ## Built with
 
-![Who helps Postie: five postage stamps for Fly.io Sprites, Claude, Box, Deepgram and Pinecone](docs/images/helpers.png)
+Partner services are called through **Sprites connectors**, so their keys never touch the Sprite.
+
+![Who helps Postie: five postage stamps for Fly.io Sprites, Groq, Box, Deepgram and Pinecone](docs/images/helpers.png)
 
 | | Tool | What it does here |
 |:-:|---|---|
@@ -85,6 +133,7 @@ Postie is built so that this has nothing to work with:
 | <img src="web/public/logos/box.svg" width="26" alt="" /> | [Box](https://box.com) | Letter inbox, and an archive with one folder per case |
 | <img src="web/public/logos/deepgram.svg" width="26" alt="" /> | [Deepgram](https://deepgram.com) | Reads letters aloud and transcribes spoken questions |
 | <img src="web/public/logos/pinecone.png" width="26" alt="" /> | [Pinecone](https://pinecone.io) | Finds the right old letter by meaning |
+| | [AgentMail](https://agentmail.to) | Gives Postie its own email address, and wakes the Sprite when an email lands |
 | <img src="web/public/logos/react.svg" width="26" alt="" /> | [React](https://react.dev) | The interface |
 | <img src="web/public/logos/vite.svg" width="26" alt="" /> | [Vite](https://vite.dev) | Builds the frontend |
 | <img src="web/public/logos/tailwindcss.svg" width="26" alt="" /> | [Tailwind CSS](https://tailwindcss.com) | Styling |
@@ -106,12 +155,15 @@ flowchart LR
     rules --> db[(SQLite)]
     cron[Morning round] --> rules
   end
+  mail([Email]) --> agentmail[AgentMail]
+  agentmail -->|wakes it| app
   app --> gate[Sprites gateway, adds the keys]
   cron --> gate
-  gate --> model[Gemini, Groq or Claude]
+  gate --> model[Groq, or Gemini or Claude]
   gate --> box[Box]
   gate --> deepgram[Deepgram]
   gate --> pinecone[Pinecone]
+  gate --> agentmail
 ```
 
 ## Try it on your computer
@@ -133,7 +185,18 @@ Open <http://localhost:5173> and choose **Open the mailbag**. If port 8080 is ta
 6. Choose **Open ten sample emails**. The boards fill up, and an interview clashes with a meeting. Open the interview and answer it in one tap.
 7. Play **Postie Radio**, then put on the **ugly sweater**.
 
-To read your own letters locally, copy `.env.example` to `.env`, set `GEMINI_API_KEY` ([free](https://aistudio.google.com/apikey)) (or `GROQ_API_KEY`) and `DEEPGRAM_API_KEY` for the voice, and restart. This is for local development only: on a Sprite, use the connector.
+To read your own letters locally, copy `.env.example` to `.env`, set `GEMINI_API_KEY` ([free](https://aistudio.google.com/apikey)) or `GROQ_API_KEY` and `DEEPGRAM_API_KEY` for the voice, and restart. This is for local development only: on a Sprite, use the connector.
+
+## Live addresses
+
+| | Address |
+|---|---|
+| Website | <https://postie-demo-bq36i.sprites.app> |
+| Backend API | `https://postie-demo-bq36i.sprites.app/api` |
+| Health | <https://postie-demo-bq36i.sprites.app/api/health> |
+| OpenAPI file | <https://postie-demo-bq36i.sprites.app/api/openapi.json> |
+
+The frontend and the backend are one app on one Sprite. The first visit can take a moment while the Sprite wakes up.
 
 ## Put it on a Sprite
 
@@ -143,7 +206,7 @@ scripts/deploy-sprite.sh personal   # private, your own mailbox
 scripts/deploy-sprite.sh demo       # public, a separate mailbox for each visitor
 ```
 
-Then follow [docs/CONNECTORS.md](docs/CONNECTORS.md) to connect Groq, Box, Deepgram and Pinecone.
+Then follow [docs/CONNECTORS.md](docs/CONNECTORS.md) to connect Groq, Box, Deepgram, Pinecone and AgentMail.
 
 Each deploy builds the new version beside the running one, swaps it in and checks that it answers. If it doesn't, the previous version is put back. Letters are kept outside the code, so a deploy never touches them.
 

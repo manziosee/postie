@@ -30,7 +30,13 @@ Submit once, before midnight PST on Friday, January 1. Aim for December 31.
 >
 > Built on a @flydotio Sprite https://postie-demo-bq36i.sprites.app
 
-## Video, about 60 seconds
+## Full video
+
+[docs/video/postie-demo.mp4](video/postie-demo.mp4) shows every feature, with voice and captions (8 minutes 37 seconds). Link to it in the entry, or upload it to YouTube and use that link.
+
+## Short version for social posts, about 60 seconds
+
+Not recorded yet. Some sites limit how long a video can be, so check before you post the full one.
 
 | Seconds | Show | Say |
 |---|---|---|

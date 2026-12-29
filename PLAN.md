@@ -168,7 +168,8 @@ TypeScript for both frontend and backend.
 **Submission**
 - [ ] Answer from Fly.io about code written before Dec 26
 - [ ] Repository made public
-- [ ] Demo video, post and entry
+- [x] Demo video with voice, every feature ([docs/video/postie-demo.mp4](docs/video/postie-demo.mp4))
+- [ ] Post and entry
 
 ## What still needs improving
 
