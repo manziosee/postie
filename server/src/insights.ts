@@ -9,7 +9,7 @@ import type { Coming } from "./calendar.ts";
 interface Read { letter: LetterRow; facts: Facts; row: CaseRow }
 const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 /** The model sometimes ends a step with its date, which is shown beside it anyway. */
-const bare = (step: string | null) => step?.replace(/,? (?:by|before|on) \d{4}-\d\d-\d\d\.?$/, "").replace(/\.$/, "") ?? null;
+const bare = (step: string | null) => step?.replace(/,? (?:by|before|on) (?:\d{4}-\d\d-\d\d|\d{1,2} \p{L}+(?: \d{4})?)\.?$/u, "").replace(/\.$/, "") ?? null;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const joined = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0] ?? "");
 const weekday = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });

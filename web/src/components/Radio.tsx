@@ -1,7 +1,7 @@
 import { Play, Radio as Mast, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { fullDate, get, type Overview, type Show, type Status } from "../api.ts";
-import { say } from "../voice.ts";
+import { prepare, say } from "../voice.ts";
 import { Bird, moodOf, Problem } from "./ui.tsx";
 
 const NAMES: Record<string, string> = { hello: "On air", mail: "Your mail", clash: "Traffic", services: "Services", jobs: "Jobs", money: "Money", tomorrow: "Tomorrow", bye: "Goodbye" };
@@ -30,6 +30,8 @@ export function RadioShow({ data, status, onClose }: { data: Overview; status: S
     get<Show>(`/api/radio?hour=${new Date().getHours()}`).then(setShow, (e: Error) => setError(e.message));
     return () => { closed.current = true; stop.current(); };
   }, []);
+  const words = show?.parts.map((p) => p.text).join(" ") ?? "", viaDeepgram = Boolean(status?.canSpeak);
+  useEffect(() => { if (words && viaDeepgram) prepare(words); }, [words, viaDeepgram]);
   // The voice doesn't say where it is, so the marked line follows the usual speed of speech.
   useEffect(() => {
     if (state !== "on" || !show) return;
@@ -41,7 +43,7 @@ export function RadioShow({ data, status, onClose }: { data: Overview; status: S
     if (state !== "off") return stop.current();
     if (!show) return;
     setError(null); setState("tuning"); jingle();
-    stop.current = say(show.parts.map((p) => p.text).join(" "), { viaDeepgram: Boolean(status?.canSpeak), started: () => setState("on"), done: (worked) => { if (closed.current) return; setState("off"); setPart(-1); if (!worked) setError("This browser can't read aloud. You can read the news below."); } });
+    stop.current = say(words, { viaDeepgram, started: () => setState("on"), done: (worked) => { if (closed.current) return; setState("off"); setPart(-1); if (!worked) setError("This browser can't read aloud. You can read the news below."); } });
   };
   return (
     <dialog ref={dialog} onClose={onClose} aria-labelledby="radio-title" className="m-auto w-[min(36rem,calc(100vw-1.5rem))] max-w-none bg-transparent backdrop:bg-deep/85">

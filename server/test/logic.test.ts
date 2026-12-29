@@ -88,6 +88,7 @@ describe("helpers", () => {
   });
   it("splits long text without losing any", () => {
     const text = "One sentence here. ".repeat(300);
+    expect(chunk("See shop.example.com now. Then rest.", 1800, 10)).toEqual(["See shop.example.com now.", "Then rest."]);
     const parts = chunk(text);
     expect(parts.every((p) => p.length <= 1800)).toBe(true);
     expect(parts.join(" ")).toBe(text.trim());
