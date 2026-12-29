@@ -30,6 +30,8 @@ const REPLY_DAYS = { dispute: 14, reply: 14, follow_up: 7 } as const;
 const sameName = (a: string, b: string) => matchCase({ sender: a, reference: null }, [{ id: "x", sender: b, is_scam: 0, solved_at: null } as CaseRow]).type === "ask";
 
 /** Everything that happens to a mailbox. One instance, one database. */
+const SAID_NO = "You said no";
+
 export class PostOffice {
   constructor(readonly db: Db, private readonly now: () => Date = () => new Date()) {}
 
@@ -264,7 +266,7 @@ export class PostOffice {
     this.db.tx(() => {
       if (this.ownCase(mailboxId, caseId).is_scam) throw new Refused("Postie does not write to likely scams.");
       const today = this.today(mailboxId), expected = how.answerWanted ? addDays(today, REPLY_DAYS.reply) : null;
-      this.insertOutgoing(mailboxId, caseId, "Your reply", body, today, "user");
+      this.insertOutgoing(mailboxId, caseId, how.ends ? SAID_NO : "Your reply", body, today, "user");
       this.db.run("UPDATE cases SET reply_expected_by = ?, respond_by = NULL, action = NULL, solved_at = ? WHERE id = ?", expected, how.ends ? today : null, caseId);
       this.db.run("UPDATE drafts SET status = 'dismissed' WHERE case_id = ? AND status = 'pending'", caseId);
       this.log(mailboxId, caseId, today, `You replied.${expected ? ` Postie will look for an answer by ${longDate(expected)}.` : ""}`);
@@ -418,9 +420,10 @@ export class PostOffice {
   // Views
 
   /** Meetings, appointments and bookings from now on, in order. Solved cases and scams are left out. */
+  /** Meetings stay here after a case is solved, because the reader still has to go. Saying no takes them away. */
   agenda(mailboxId: string, today = this.today(mailboxId)) {
     const rows = this.db.all<{ facts: string; sender: string; case_id: string }>(
-      "SELECT l.facts, c.sender, l.case_id FROM letters l JOIN cases c ON c.id = l.case_id WHERE l.mailbox_id = ? AND l.facts IS NOT NULL AND c.solved_at IS NULL AND c.is_scam = 0 ORDER BY l.received_on, l.seq", mailboxId);
+      "SELECT l.facts, c.sender, l.case_id FROM letters l JOIN cases c ON c.id = l.case_id WHERE l.mailbox_id = ? AND l.facts IS NOT NULL AND c.is_scam = 0 AND (c.solved_at IS NULL OR NOT EXISTS (SELECT 1 FROM letters o WHERE o.case_id = c.id AND o.direction = 'out' AND o.title = ?)) ORDER BY l.received_on, l.seq", mailboxId, SAID_NO);
     return agenda(rows.map((r) => ({ facts: JSON.parse(r.facts) as Facts, sender: r.sender, caseId: r.case_id })), today, addDays(today, HORIZON));
   }
 

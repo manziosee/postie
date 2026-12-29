@@ -80,6 +80,18 @@ it("waits for an answer when the reply asks for one, and closes the case when it
   expect((await read(`/api/cases/${id("offer")}`)).case.state).toBe("solved");
 });
 
+it("keeps a meeting in the dates after its case is solved, unless the reader said no", async () => {
+  const { cookie, read } = await demo(), { jobs } = await read("/api/insights"), id = jobs.find((j: { stage: string }) => j.stage === "interview").caseId;
+  const listed = async () => (await read("/api/state")).agenda.some((e: { caseId: string }) => e.caseId === id);
+  await go("POST", `/api/cases/${id}/solve`, cookie);
+  expect((await read(`/api/cases/${id}`)).case.state).toBe("solved");
+  expect(await listed()).toBe(true);
+  expect((await read("/api/insights")).clashes).toHaveLength(1);
+  await go("POST", `/api/cases/${id}/reopen`, cookie);
+  await go("POST", `/api/cases/${id}/replied`, cookie, { option: "no", body: "Sorry, I can't come." });
+  expect(await listed()).toBe(false);
+});
+
 it("offers no reply to robots, scams and paper letters", async () => {
   const { read } = await demo(), { services } = await read("/api/insights");
   expect((await read(`/api/cases/${services[0].caseId}/replies`)).options).toEqual([]);
