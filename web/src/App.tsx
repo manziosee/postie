@@ -103,7 +103,7 @@ export function App() {
     if (mine && (page === "demo" || ((page === "login" || page === "register") && data.mode === "personal"))) location.replace("#/dashboard");
   }, [page, mine, data]);
   const files = (chosen: File[]) => open("Your letter", () => upload(chosen));
-  const inside = async () => { await refresh(); await recheck(); setVersion((v) => v + 1); location.hash = pasted || page === "connect" ? "#/connect" : page === "settings" ? "#/settings" : "#/dashboard"; };
+  const inside = async () => { await refresh(); location.hash = pasted || page === "connect" ? "#/connect" : page === "settings" ? "#/settings" : "#/dashboard"; setVersion((v) => v + 1); void recheck(); };
 
   return (
     <Shell.Provider value={shell}><div className={`flex min-h-dvh ${shell ? "shell" : "flex-col"}`}>
