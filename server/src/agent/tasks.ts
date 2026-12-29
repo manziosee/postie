@@ -66,11 +66,15 @@ export async function takeIn(office: PostOffice, mailboxId: string, pages: Page[
   return result;
 }
 
+const JUST_GO = /^(attend|join|add|save|put|mark|note|show up|turn up|be |go |arrive|come|check in|prepare to attend|plan to attend)\b/i;
+
 /** Reads an email or a pasted message. Newsletters and adverts come back without a case. */
 export async function takeInText(office: PostOffice, mailboxId: string, text: string, meta: { externalId?: string; skipNews?: boolean; invite?: CalendarEvent[] } = {}) {
   const facts = await readText(text, office.today(mailboxId), office.role(mailboxId));
   // Quotes are checked against what really arrived, not against the model's own copy of it.
   const extraction = { ...facts, transcript: text, events: meta.invite?.length ? meta.invite : doubtDates(text, facts.events ?? []) };
+  // Turning up is on the agenda already. It isn't a problem that needs someone.
+  if (extraction.events.length && !facts.deadlines.some((d) => d.who === "user") && JUST_GO.test(facts.next_step ?? "")) extraction.next_step = null;
   if (meta.skipNews && facts.category === "news" && !facts.scam.likely && !meta.invite?.length) return { setAside: true as const, title: facts.title };
   const result = office.receive(mailboxId, extraction, { source: "claude", externalId: meta.externalId });
   const row = office.caseRow(result.caseId), letter = office.letter(mailboxId, result.letterId);

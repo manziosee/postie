@@ -117,7 +117,8 @@ export class PostOffice {
   private insertIncoming(mailboxId: string, extraction: Extraction, meta: Incoming, receivedOn: string) {
     const facts = verify(extraction);
     const cases = this.db.all<CaseRow>("SELECT * FROM cases WHERE mailbox_id = ?", mailboxId);
-    const match = facts.scam.likely ? ({ type: "new" } as const) : matchCase(facts, cases);
+    const invited = facts.scam.likely ? undefined : this.caseOfInvite(mailboxId, facts);
+    const match = facts.scam.likely ? ({ type: "new" } as const) : invited ? ({ type: "same", id: invited } as const) : matchCase(facts, cases);
     const caseId = match.type === "same" ? match.id : randomUUID();
     if (match.type !== "same") {
       this.db.run(
@@ -135,6 +136,14 @@ export class PostOffice {
     this.log(mailboxId, caseId, receivedOn, `A letter from ${facts.sender} arrived.`);
     this.absorb(caseId, letterId, facts, receivedOn);
     return { caseId, letterId };
+  }
+
+  /** A changed or cancelled invite carries the id of the first one, so it joins the same case. */
+  private caseOfInvite(mailboxId: string, facts: Facts) {
+    const ids = new Set((facts.events ?? []).flatMap((e) => e.uid ?? []));
+    if (!ids.size) return undefined;
+    return this.db.all<{ facts: string; case_id: string }>("SELECT facts, case_id FROM letters WHERE mailbox_id = ? AND facts LIKE '%\"uid\"%' ORDER BY seq DESC", mailboxId)
+      .find((l) => (JSON.parse(l.facts) as Facts).events?.some((e) => e.uid && ids.has(e.uid)))?.case_id;
   }
 
   /** Updates the case from a letter that has just joined it. */

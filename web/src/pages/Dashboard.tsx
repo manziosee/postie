@@ -143,8 +143,8 @@ export function Dashboard({ data, status, version, onTalk, onWatch, onFiles, ref
           {dash && data.cases.length > 0 && <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]"><Weeks weeks={dash.weeks} /><Bars dash={dash} /></div>}
           {dash && data.cases.length > 0 && <Week plan={dash.plan} today={data.today} />}
         </div>
-        <aside className="grid gap-3 md:max-xl:grid-cols-3" aria-label="From Postie">
-          <section className="card !bg-night text-white md:max-xl:col-span-3"><div className="flex items-center gap-3"><Bird className="w-12 shrink-0" mood={moodOf(data.cases, hour)} /><h2>Postie's note</h2></div><p className="mt-2.5 text-[0.9rem] leading-relaxed text-[#e6eae6]">{data.briefing}</p>
+        <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 md:max-xl:grid-cols-[repeat(2,minmax(0,1fr))]" aria-label="From Postie">
+          <section className="card !bg-night text-white md:max-xl:col-span-2"><div className="flex items-center gap-3"><Bird className="w-12 shrink-0" mood={moodOf(data.cases, hour)} /><h2>Postie's note</h2></div><p className="mt-2.5 text-[0.9rem] leading-relaxed text-[#e6eae6]">{data.briefing}</p>
             <div className="mt-3.5 flex flex-wrap gap-2"><button type="button" className="btn btn-night !min-h-10 !rounded-lg !px-3 text-[0.875rem]" onClick={onTalk}><Mic size={16} />Ask</button><ReadAloud className="btn btn-night !min-h-10 !rounded-lg !px-3 text-[0.875rem]" viaDeepgram={status?.canSpeak ?? false} label="Hear it" text={`${hello}. ${data.briefing}`} /></div></section>
           <Agenda data={data} />
           <section className="card"><h2>What matters to {WHO[data.account?.role ?? "everyday"]}</h2>

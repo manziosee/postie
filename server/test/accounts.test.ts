@@ -1,3 +1,4 @@
+import { takeInText } from "../src/agent/tasks.ts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.ts";
 import type { Message } from "../src/connectors/agentmail.ts";
@@ -26,7 +27,7 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 const go = (method: string, path: string, body?: unknown, cookie = "") => app.request(path, { method, headers: { "content-type": "application/json", cookie }, ...(body !== undefined && { body: JSON.stringify(body) }) });
 const cookieOf = (r: Response) => r.headers.getSetCookie().map((c) => c.split(";")[0]!).join("; ");
 const join = async (who = ada) => { const r = await go("POST", "/api/account", who); expect(r.status).toBe(200); return cookieOf(r); };
-const state = async (cookie: string) => (await go("GET", "/api/state", undefined, cookie)).json() as Promise<{ mode: string; account: { email: string } | null; cases: { id: string; title: string }[]; tray: unknown[] }>;
+const state = async (cookie: string) => (await go("GET", "/api/state", undefined, cookie)).json() as Promise<{ mode: string; account: { email: string } | null; cases: { id: string; title: string; state?: string }[]; tray: unknown[]; agenda: { what: string; time: string | null }[]; briefing: string }>;
 
 it("gives each person an empty post office of their own, with real dates", async () => {
   const cookie = await join(), view = await state(cookie);
@@ -137,4 +138,21 @@ it("sets newsletters aside and waits when the reader is busy", async () => {
   await mail.readQueue();
   expect(office.mailCounts(box)).toEqual({ read: 0, setAside: 1, waiting: 0 });
   expect(office.db.all("SELECT 1 FROM letters WHERE mailbox_id = ?", box)).toEqual([]);
+});
+
+it("keeps a changed invite in its first case, and doesn't call a meeting a problem", async () => {
+  const cookie = await join(), box = office.db.get<{ id: string }>("SELECT mailbox_id AS id FROM users")!.id;
+  reply = facts({ category: "meeting", reference: null, deadlines: [], amounts: [], next_step: "Attend the review" });
+  vi.stubGlobal("fetch", async () => Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(reply) } }] }));
+  const day = office.today(box), invite = (time: string, cancelled = false) => [{ what: "Review", date: day, time, place: null, uid: "u1", ...(cancelled && { cancelled }) }];
+  await takeInText(office, box, "Review", { invite: invite("10:00") });
+  await takeInText(office, box, "Review moved", { invite: invite("15:00") });
+  let now = await state(cookie);
+  expect(now.cases).toHaveLength(1);
+  expect(now.cases[0]!.state).toBe("noted");
+  expect(now.agenda).toMatchObject([{ what: "Review", time: "15:00" }]);
+  expect(now.briefing).toContain("Today you have Review at 15:00.");
+  await takeInText(office, box, "Review cancelled", { invite: invite("15:00", true) });
+  now = await state(cookie);
+  expect(now.agenda).toEqual([]);
 });
