@@ -1,9 +1,11 @@
-import { CalendarClock, Camera, Check, ChevronLeft, ChevronRight, Hourglass, Inbox, MailOpen, Mic, Scale, Siren, Sunrise } from "lucide-react";
+import { CalendarClock, Camera, Check, ChevronLeft, ChevronRight, Hourglass, Inbox, MailOpen, Mic, Radio, Scale, Siren, Sunrise } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { cash, count, daysBetween, get, later, nextOnes, niceDate, part, REPEATS, type Category, type Dash, type MailState, type Overview, type Planned, type Status } from "../api.ts";
+import { cash, count, daysBetween, get, later, nextOnes, niceDate, part, REPEATS, type Category, type Dash, type Insights, type MailState, type Overview, type Planned, type Status } from "../api.ts";
 import { useAddLetter } from "../components/AddLetter.tsx";
 import { Bird, moodOf, Problem, ReadAloud } from "../components/ui.tsx";
 import { useNow } from "../festive.ts";
+import { useWords } from "../words.ts";
+import { Clash, Tiles } from "./Boards.tsx";
 import { whatNow } from "./Home.tsx";
 import { CaseRows } from "./Office.tsx";
 
@@ -14,8 +16,8 @@ const toggle = (on: boolean) => `min-h-8 rounded-md px-2.5 text-[0.8125rem] font
 
 function Stat({ icon, paper, value, label, note, href }: { icon: ReactNode; paper: string; value: string; label: string; note: string; href: string }) {
   return (
-    <a href={href} className="card group transition-shadow hover:shadow-[0_0_0_1px_rgb(23_32_31/0.22),0_10px_20px_-16px_rgb(23_32_31/0.6)]">
-      <span className="flex items-center justify-between gap-2"><span className="text-[0.875rem] font-medium text-soft">{label}</span><span className="grid size-8 shrink-0 place-items-center rounded-lg" style={{ background: paper }}>{icon}</span></span>
+    <a href={href} className="card group">
+      <span className="flex items-center justify-between gap-2"><span className="text-[0.875rem] font-medium text-soft">{label}</span><span className="wiggle grid size-8 shrink-0 place-items-center rounded-lg" style={{ background: paper }}>{icon}</span></span>
       <span className="mt-1 block text-[1.75rem] font-semibold leading-none tracking-[-0.03em]">{value}</span><span className="mt-2 block truncate text-[0.8125rem] text-soft">{note}</span>
     </a>
   );
@@ -100,9 +102,9 @@ function Start({ connected, onAdd, canAdd }: { connected: boolean; onAdd: () => 
 
 /** Meetings, stand-ups, appointments and bookings, whatever someone's job is. */
 function Agenda({ data }: { data: Overview }) {
-  const next = nextOnes(data.agenda), today = data.agenda.filter((e) => e.date === data.today).length;
+  const t = useWords(), next = nextOnes(data.agenda), today = data.agenda.filter((e) => e.date === data.today).length;
   return (
-    <section className="card" aria-labelledby="agenda"><div className="flex items-center justify-between gap-2"><h2 id="agenda">Meetings and bookings</h2>{today > 0 && <span className="rounded-full bg-[#c4f0da] px-2.5 py-0.5 text-[0.8125rem] font-medium">{today} today</span>}</div>
+    <section className="card" aria-labelledby="agenda"><div className="flex items-center justify-between gap-2"><h2 id="agenda">{t("Meetings and bookings")}</h2>{today > 0 && <span className="rounded-full bg-[#c4f0da] px-2.5 py-0.5 text-[0.8125rem] font-medium">{today} today</span>}</div>
       {next.length ? <ul className="mt-1.5 divide-y divide-line">{next.slice(0, 5).map((e, i) => <li key={i}><a href={`#/case/${e.caseId}`} className="group flex gap-3 py-2.5"><span className="grid size-10 shrink-0 content-center rounded-lg bg-[#e3f6ec] text-center text-[0.75rem] leading-none text-[#1f5a40]"><strong className="text-[0.95rem] font-semibold">{part(e.date, { day: "numeric" })}</strong>{part(e.date, { month: "short" })}</span><span className="min-w-0 flex-1 leading-snug"><strong className="block truncate font-semibold group-hover:underline">{e.what}</strong><span className="block truncate text-[0.875rem] text-soft">{[e.date === data.today ? "Today" : part(e.date, { weekday: "long" }), e.time, e.repeats && REPEATS[e.repeats], e.place].filter(Boolean).join(", ")}</span></span></a></li>)}</ul>
         : <p className="mt-1.5 flex gap-2.5 text-[0.9rem] text-soft"><CalendarClock size={18} className="mt-0.5 shrink-0" aria-hidden="true" />Meetings, stand-ups, appointments and bookings from your mail show up here.</p>}
       {next.length > 5 && <a href="#/dates" className="mt-1 inline-flex min-h-9 items-center text-[0.875rem] font-medium text-dusk underline">See all {next.length}</a>}</section>
@@ -110,47 +112,47 @@ function Agenda({ data }: { data: Overview }) {
 }
 
 const TABS = [["you", "Need you"], ["them", "Waiting"], ["all", "All open"]] as const;
-export function Dashboard({ data, status, version, onTalk, onWatch, onFiles, refresh }: { data: Overview; status: Status | null; version: number; onTalk: () => void; onWatch: () => void; onFiles: (files: File[]) => void; refresh: () => Promise<void> }) {
-  const hour = useNow().getHours();
+export function Dashboard({ data, status, version, onTalk, onWatch, onFiles, news, onRadio }: { news: Insights | null; onRadio: () => void; data: Overview; status: Status | null; version: number; onTalk: () => void; onWatch: () => void; onFiles: (files: File[]) => void }) {
+  const t = useWords(), hour = useNow().getHours();
   const [dash, setDash] = useState<Dash | null>(null), [mail, setMail] = useState<MailState | null>(null), [error, setError] = useState<string | null>(null);
   const urgent = data.cases.filter((c) => c.state === "needs_you" || c.state === "overdue"), waiting = data.cases.filter((c) => c.state === "waiting"), open = data.cases.filter((c) => c.state !== "solved" && c.state !== "scam");
   const [tab, setTab] = useState<(typeof TABS)[number][0]>(urgent.length ? "you" : "all"), add = useAddLetter({ mode: data.mode, status, onFiles });
   useEffect(() => { get<Dash>("/api/dashboard").then(setDash, (e: Error) => setError(e.message)); get<MailState>("/api/mail").then(setMail, () => {}); }, [version, data]);
-  // New email arrives while the page is open.
-  useEffect(() => { const t = setInterval(() => { if (!document.hidden) void refresh(); }, 20_000); return () => clearInterval(t); }, [refresh]);
-  const first = data.account?.name.split(" ")[0], hello = `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}${first ? `, ${first}` : ""}`;
+  const first = data.account?.name.split(" ")[0], hello = `${t(hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening")}${first ? `, ${first}` : ""}`;
   const money = dash?.saved.questioned ?? [], shown = tab === "you" ? urgent : tab === "them" ? waiting : open, late = dash?.saved.lateReplies ?? 0;
   return (
-    <div className="wrap">
+    <div className="wrap lively">
       <div className="flex flex-wrap items-center justify-between gap-3 py-3"><div><h1>{hello}</h1><p className="mt-0.5 text-soft">{part(data.today, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p></div>
-        <div className="flex flex-wrap gap-2"><button type="button" className="btn !rounded-lg bg-white shadow-[inset_0_0_0_1px_#c9cdc3] hover:bg-ice" onClick={onWatch}><Sunrise size={17} />Run the morning round</button><button type="button" className="btn btn-dark !rounded-lg" disabled={!add.canRead || add.opening} onClick={() => add.begin()}><Camera size={17} />{add.opening ? "Opening…" : "Add a letter"}</button></div></div>
+        <div className="flex flex-wrap gap-2"><button type="button" className="btn !rounded-lg bg-white shadow-[inset_0_0_0_1px_#c9cdc3] hover:bg-ice" onClick={onWatch}><Sunrise size={17} />{t("Run the morning round")}</button><button type="button" className="btn !rounded-lg bg-white shadow-[inset_0_0_0_1px_#c9cdc3] hover:bg-ice" onClick={onRadio}><Radio size={17} />Postie Radio</button><button type="button" className="btn btn-dark !rounded-lg" disabled={!add.canRead || add.opening} onClick={() => add.begin()}><Camera size={17} />{add.opening ? "Opening…" : t("Add a letter")}</button></div></div>
       <Problem>{error ?? add.wrong}</Problem>
 
       <div className="mt-2 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Stat icon={<Siren size={17} />} paper="#f6d3c1" value={String(urgent.length)} label="Need you" note={urgent.length ? whatNow(urgent[0]!, data.today) : "All calm"} href="#/office" />
-        <Stat icon={<Hourglass size={17} />} paper="#cbdff8" value={String(waiting.length)} label="Waiting for them" note={waiting[0]?.replyExpectedBy ? `Next by ${niceDate(waiting[0].replyExpectedBy)}` : "Nobody owes you a reply"} href="#/dates" />
-        <Stat icon={<MailOpen size={17} />} paper="#c4f0da" value={String(dash?.saved.explained ?? 0)} label="Letters explained" note={dash?.saved.scams ? `${count(dash.saved.scams, "likely scam")} stopped` : "No scams found"} href="#/letters" />
-        <Stat icon={<Scale size={17} />} paper="#f7dfa8" value={money.length ? cash(money[0]!.value, money[0]!.currency) : "0"} label="Money questioned" note={late ? `${late} late ${late === 1 ? "reply" : "replies"} caught` : money.length ? "Letters that don't match" : "No amounts disagree"} href="#/office" />
+        <Stat icon={<Siren size={17} />} paper="#f6d3c1" value={String(urgent.length)} label={t("Need you")} note={urgent.length ? whatNow(urgent[0]!, data.today) : "All calm"} href="#/office" />
+        <Stat icon={<Hourglass size={17} />} paper="#cbdff8" value={String(waiting.length)} label={t("Waiting for them")} note={waiting[0]?.replyExpectedBy ? `Next by ${niceDate(waiting[0].replyExpectedBy)}` : "Nobody owes you a reply"} href="#/dates" />
+        <Stat icon={<MailOpen size={17} />} paper="#c4f0da" value={String(dash?.saved.explained ?? 0)} label={t("Letters explained")} note={dash?.saved.scams ? `${count(dash.saved.scams, "likely scam")} stopped` : "No scams found"} href="#/letters" />
+        <Stat icon={<Scale size={17} />} paper="#f7dfa8" value={money.length ? cash(money[0]!.value, money[0]!.currency) : "0"} label={t("Money questioned")} note={late ? `${late} late ${late === 1 ? "reply" : "replies"} caught` : money.length ? "Letters that don't match" : "No amounts disagree"} href="#/office" />
       </div>
+
+      {news && <div className="mt-3 grid gap-3"><Clash news={news} /><Tiles news={news} onRadio={onRadio} /></div>}
 
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)] items-start gap-3 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
           {data.cases.length === 0 ? <Start connected={Boolean(mail?.link?.verified)} onAdd={() => add.begin()} canAdd={add.canRead && !add.opening} />
-            : <section className="card" aria-labelledby="todo"><div className="flex flex-wrap items-center justify-between gap-2"><h2 id="todo">Your cases</h2>
-              <div className="flex gap-0.5 rounded-lg bg-ice p-1" role="group" aria-label="Show">{TABS.map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={toggle(tab === id)}>{name} <span className="tabular-nums opacity-70">{(id === "you" ? urgent : id === "them" ? waiting : open).length}</span></button>)}</div></div>
+            : <section className="card" aria-labelledby="todo"><div className="flex flex-wrap items-center justify-between gap-2"><h2 id="todo">{t("Your cases")}</h2>
+              <div className="flex gap-0.5 rounded-lg bg-ice p-1" role="group" aria-label="Show">{TABS.map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={toggle(tab === id)}>{t(name)} <span className="tabular-nums">{(id === "you" ? urgent : id === "them" ? waiting : open).length}</span></button>)}</div></div>
               <div className="mt-1.5">{shown.length ? <CaseRows cases={shown.slice(0, 5)} today={data.today} /> : <p className="py-8 text-center text-soft">{tab === "you" ? "Nothing needs you. Enjoy the quiet." : tab === "them" ? "Nobody owes you an answer." : "No open cases."}</p>}</div>
               {shown.length > 5 && <a href="#/office" className="mt-1 inline-flex min-h-9 items-center text-[0.875rem] font-medium text-dusk underline">See all {shown.length}</a>}</section>}
           {dash && data.cases.length > 0 && <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]"><Weeks weeks={dash.weeks} /><Bars dash={dash} /></div>}
           {dash && data.cases.length > 0 && <Week plan={dash.plan} today={data.today} />}
         </div>
         <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 md:max-xl:grid-cols-[repeat(2,minmax(0,1fr))]" aria-label="From Postie">
-          <section className="card !bg-night text-white md:max-xl:col-span-2"><div className="flex items-center gap-3"><Bird className="w-12 shrink-0" mood={moodOf(data.cases, hour)} /><h2>Postie's note</h2></div><p className="mt-2.5 text-[0.9rem] leading-relaxed text-[#e6eae6]">{data.briefing}</p>
-            <div className="mt-3.5 flex flex-wrap gap-2"><button type="button" className="btn btn-night !min-h-10 !rounded-lg !px-3 text-[0.875rem]" onClick={onTalk}><Mic size={16} />Ask</button><ReadAloud className="btn btn-night !min-h-10 !rounded-lg !px-3 text-[0.875rem]" viaDeepgram={status?.canSpeak ?? false} label="Hear it" text={`${hello}. ${data.briefing}`} /></div></section>
+          <section className="card !bg-night text-white md:max-xl:col-span-2"><div className="flex items-center gap-3"><Bird className="w-12 shrink-0" mood={moodOf(data.cases, hour)} /><h2>{t("Postie's note")}</h2></div><p className="mt-2.5 text-[0.9rem] leading-relaxed text-[#e6eae6]">{data.briefing}</p>
+            <div className="mt-3.5 flex flex-wrap gap-2"><button type="button" className="btn btn-night !min-h-10 !rounded-lg !px-3 text-[0.875rem]" onClick={onTalk}><Mic size={16} />{t("Ask")}</button><ReadAloud className="btn btn-night !min-h-10 !rounded-lg !px-3 text-[0.875rem]" viaDeepgram={status?.canSpeak ?? false} label={t("Hear it")} text={`${hello}. ${data.briefing}`} /></div></section>
           <Agenda data={data} />
           <section className="card"><h2>What matters to {WHO[data.account?.role ?? "everyday"]}</h2>
             {dash?.matters.length ? <ul className="mt-1.5 divide-y divide-line">{dash.matters.map((m, i) => <li key={i}><a href={`#/case/${m.caseId}`} className="block py-2.5 hover:underline"><strong className="block font-semibold leading-snug">{m.title}</strong><span className="block text-[0.875rem] leading-snug text-soft">{m.why}</span></a></li>)}</ul>
               : <p className="mt-1.5 text-[0.9rem] text-soft">Nothing stands out yet.{data.mode === "account" && <> <a className="text-dusk underline" href="#/settings">Change what Postie looks for</a></>}</p>}</section>
-          <section className="card"><div className="flex items-center justify-between gap-2"><h2>Email</h2>{mail && <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-soft"><i className={`size-2 rounded-full ${mail.link?.verified ? "bg-leaf" : "bg-[#a5ada8]"}`} />{mail.link?.verified ? "Connected" : "Not connected"}</span>}</div>
+          <section className="card"><div className="flex items-center justify-between gap-2"><h2>{t("Email")}</h2>{mail && <span className="inline-flex items-center gap-1.5 text-[0.8125rem] text-soft"><i className={`size-2 rounded-full ${mail.link?.verified ? "bg-leaf" : "bg-[#a5ada8]"}`} />{mail.link?.verified ? "Connected" : "Not connected"}</span>}</div>
             {mail?.link?.verified ? <dl className="mt-3 grid grid-cols-3 gap-2 text-center">{([["Read", mail.read], ["Set aside", mail.setAside], ["Waiting", mail.waiting]] as const).map(([k, n]) => <div key={k} className="flex flex-col-reverse rounded-lg bg-[#f4f5f0] py-2"><dt className="text-[0.8125rem] text-soft">{k}</dt><dd className="font-semibold tabular-nums">{n}</dd></div>)}</dl> : <p className="mt-1.5 text-[0.9rem] text-soft">Connect it once, and Postie sorts your mail as it arrives.</p>}
             <a href="#/connect" className="mt-2 inline-flex min-h-9 items-center text-[0.875rem] font-medium text-dusk underline underline-offset-2">{mail?.link?.verified ? "See the inbox" : "Connect email"}</a></section>
         </aside>

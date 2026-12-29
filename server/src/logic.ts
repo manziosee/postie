@@ -24,6 +24,7 @@ export function verify(extraction: Extraction): Facts {
     ...extraction,
     letter_date: isDate(extraction.letter_date) ? extraction.letter_date : null,
     deadlines: extraction.deadlines.filter((d) => isDate(d.date)),
+    ...(extraction.renewal && !isDate(extraction.renewal.date) && { renewal: { what: "", date: "" } }),
     ...(extraction.events && { events: extraction.events.filter((e) => isDate(e.date)).map((e) => ({ ...e, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time ?? "") ? e.time : null })) }),
     unverified: [...new Set(quotes.filter((q) => !quoteIsInLetter(q, extraction.transcript)))],
   };

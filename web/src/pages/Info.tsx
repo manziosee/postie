@@ -51,7 +51,7 @@ export function How({ status }: { status: Status | null }) {
           {[["Can Postie be wrong?", "Yes. Letters can be blurry and AI can misread. Postie marks what it couldn't confirm, and you should check important dates and amounts against the letter."],
             ["How does it know nobody replied?", "It only knows about letters you've added. If a reply arrived and you didn't add it, tell Postie that they already answered."],
             ["Does it give legal or medical advice?", "No. It explains what a letter says and helps you ask questions. For advice, talk to a professional."],
-            ["Which languages does it speak?", "Explanations come in English, French, Swahili and Kinyarwanda. The rest of the app, and the letters it writes, are in English. It can speak English and French. The Swahili and Kinyarwanda haven't been checked by native speakers yet."]].map(([q, a]) => (
+            ["Which languages does it speak?", "Explanations come in English, French, Swahili and Kinyarwanda. The menu, the dashboard and the email page change too. Other pages, and the letters it writes, are in English. It can speak English and French. The Swahili and Kinyarwanda haven't been checked by native speakers yet."]].map(([q, a]) => (
             <details key={q} className="group rounded-2xl bg-ice px-5 transition-colors open:bg-[#f7dfa8] hover:bg-[#e6e8df] open:hover:bg-[#f7dfa8]"><summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">{q}<span aria-hidden="true" className="text-3xl font-light transition-transform group-open:rotate-45">+</span></summary><p className="pb-5 text-ink/80">{a}</p></details>
           ))}
         </div>

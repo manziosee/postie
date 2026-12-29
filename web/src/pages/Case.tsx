@@ -1,8 +1,9 @@
-import { ArrowLeft, Check, Copy, FolderDown, History, Printer, Share2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, Copy, ExternalLink, FolderDown, History, Printer, Share2, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { count, daysBetween, fullDate, get, niceDate, send, type Conflict, type Detail, type Draft, type Letter, type Mode, type Remembered, type Status } from "../api.ts";
+import { count, daysBetween, fullDate, get, gmail, niceDate, send, type Conflict, type Detail, type Draft, type Letter, type Mode, type Remembered, type Status } from "../api.ts";
 import { LanguagePicker, useExplained } from "../components/Language.tsx";
+import { QuickReply } from "../components/QuickReply.tsx";
 import { SenderForm, signed, useSender } from "../components/Sender.tsx";
 import { SolvedParty } from "../components/Solved.tsx";
 import { Problem, ReadAloud, Stamp } from "../components/ui.tsx";
@@ -90,6 +91,7 @@ export function CasePage({ id, mode, status, version, refresh }: { mode: Mode; i
               )}
             </>
           )}
+          {!draft && c.state !== "solved" && c.state !== "scam" && <QuickReply id={id} version={letters.length} busy={busy} act={act} />}
           {conflict && c.state !== "scam" && <Mismatch conflict={conflict} letters={letters} />}
           <div className="flex flex-wrap gap-3">
             {c.state !== "scam" && latest && <Listen letter={latest} canSpeak={status?.canSpeak ?? false} />}
@@ -237,6 +239,7 @@ function DraftBox({ draft, today, busy, act }: { draft: Draft; today: string; bu
       <div className="mt-4 flex flex-wrap gap-3">
         <button type="button" className="btn btn-line" onClick={() => navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => {})}><Copy size={18} />{copied ? "Copied" : "Copy"}</button>
         <button type="button" className="btn btn-line" onClick={() => window.print()}><Printer size={18} />Print</button>
+        <a className="btn btn-line" target="_blank" rel="noreferrer" href={gmail("", /^(?:Subject|Re): ?(.+)$/m.exec(text)?.[1] ?? "My letter", text)}><ExternalLink size={18} />Open in Gmail</a>
         {!asking && <button type="button" className="btn btn-main" disabled={busy || !text.trim()} onClick={() => setAsking(true)}>I've sent it</button>}
       </div>
       {asking ? (

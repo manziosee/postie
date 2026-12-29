@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NotConnected } from "./agent/model.ts";
+import { weekly } from "./insights.ts";
 import { readNotice } from "./notices.ts";
 import { sniff, takeIn, takeInText } from "./agent/tasks.ts";
 import { cleanEmail } from "./accounts.ts";
@@ -24,6 +25,7 @@ const WORTH_READING = /invoice|receipt|\bbill|payment|refund|statement|renew|exp
 /** Codes and links that open an account. Postie never keeps or reads these, whoever forwards them. */
 const OPENS_ACCOUNT = /\b(verification|security|log-?in|sign-?in|authentication|one-time|2fa) (pass)?code\b.{0,12}\d{4,8}\b|\b\d{4,8} is your\b.{0,40}\bcode\b|\b(verification|security|log-?in|sign-?in|authentication|one-time) (pass)?(code|word)\b|\botp\b|\b(reset|forgot|change) your password\b|\bpassword reset\b|\b(magic|sign-?in|log-?in) link\b/i;
 const CODE_INSIDE = /\b(code|otp|passcode)\b[^\n]{0,60}\b(expires?|valid)\b[^\n]{0,20}\b(minutes?|mins?|hour)\b/i;
+export const opensAccount = (subject: string, text: string) => OPENS_ACCOUNT.test(subject) || OPENS_ACCOUNT.test(text.slice(0, 300)) || CODE_INSIDE.test(text);
 /** Lists of adverts for jobs, not an answer about one. */
 const JOB_ADVERTS = /\bjob alerts?\b|\bnew jobs?\b|\bjobs? (for you|you may|match)/i;
 /** Each role adds its own words. They never take any away. */
@@ -194,9 +196,11 @@ export class Mail {
       const today = realToday(), view = this.office.overview(link.mailbox_id);
       const n = view.cases.filter((c) => c.state === "needs_you" || c.state === "overdue").length;
       const on = view.agenda.filter((e) => e.date === today).length;
-      if (!(n || on) || link.reminded_on === today) continue;
+      const letter = weekly(this.office, link.mailbox_id, this.db.get<{ name: string }>("SELECT name FROM users WHERE mailbox_id = ?", link.mailbox_id)?.name.split(" ")[0] ?? null);
+      if (!(n || on || letter.sunday) || link.reminded_on === today) continue;
       this.db.run("UPDATE mail_links SET reminded_on = ? WHERE mailbox_id = ?", today, link.mailbox_id);
-      await agentmail.sendMail(link.email, `Postie: ${!n ? "your day" : n === 1 ? "one thing needs" : `${n} things need`} you`, `Good morning.\n\n${view.briefing}\n\nOpen Postie to see each one. You can turn these reminders off under Connect.\n\nPostie`)
+      const sunday = `${letter.greeting}\n\n${letter.text.join("\n\n")}\n\n${letter.closing}\n\nPostie`;
+      await (letter.sunday ? agentmail.sendMail(link.email, "Your Sunday letter from Postie", sunday) : agentmail.sendMail(link.email, `Postie: ${!n ? "your day" : n === 1 ? "one thing needs" : `${n} things need`} you`, `Good morning.\n\n${view.briefing}\n\nOpen Postie to see each one. You can turn these reminders off under Connect.\n\nPostie`))
         .then(() => sent++, (error: unknown) => console.error("A reminder failed:", error instanceof Error ? error.message.slice(0, 200) : error));
     }
     return sent;

@@ -27,6 +27,9 @@ export interface Deadline {
   quote: string;
 }
 
+export const JOB_STAGES = ["none", "applied", "interview", "offer", "rejected"] as const;
+export type JobStage = (typeof JOB_STAGES)[number];
+
 export type Repeat = "daily" | "weekdays" | "weekly" | "fortnightly" | "monthly";
 export interface CalendarEvent {
   what: string; date: string; time: string | null; place: string | null;
@@ -54,6 +57,10 @@ export interface Extraction {
   matters?: { yes: boolean; why: string };
   /** For automatic messages: which website, build or tool it is about, how it is doing, and the address that said so. */
   about?: { name: string; state: "problem" | "ok" | "report" | "none"; from?: string };
+  /** How far an application has come. */
+  job?: JobStage;
+  /** A subscription, contract or document that renews or runs out. Without one, "what" is empty. */
+  renewal?: { what: string; date: string };
 }
 
 /** Extraction plus what our own code worked out about it. */

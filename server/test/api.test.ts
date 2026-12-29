@@ -57,7 +57,7 @@ it("reads several photos as one letter and keeps every page", async () => {
   const dataDir = config.dataDir;
   config.dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "postie-test-"));
   try {
-    const facts = { transcript: "Page one. Page two.", sender: "Harbour Council", reference: null, letter_date: null, title: "Parking", explanation: "A note.", next_step: null, amounts: [], deadlines: [], scam: { likely: false, reasons: [] }, orders_to_ai: [], about: { name: "", state: "none" }, unreadable: [], category: "other", events: [], matters: { yes: false, why: "" } };
+    const facts = { transcript: "Page one. Page two.", sender: "Harbour Council", reference: null, letter_date: null, title: "Parking", explanation: "A note.", next_step: null, amounts: [], deadlines: [], scam: { likely: false, reasons: [] }, orders_to_ai: [], about: { name: "", state: "none" }, job: "none", renewal: { what: "", date: "" }, unreadable: [], category: "other", events: [], matters: { yes: false, why: "" } };
     reply = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(facts) }] } }] };
     const jpg = (n: number) => new File([new Uint8Array([0xff, 0xd8, 0xff, n])], `${n}.jpg`);
     const add = (files: File[], cookie = "") => { const form = new FormData(); for (const f of files) form.append("letter", f); form.append("consent", "yes"); return app.request("/api/letters", { method: "POST", body: form, headers: { cookie } }); };

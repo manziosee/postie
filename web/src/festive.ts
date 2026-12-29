@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import type { Yarn } from "./api.ts";
 
 const KEY = "postie-festive";
 const inSeason = () => { const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); };
@@ -15,3 +16,14 @@ export function useNow() {
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(t); }, []);
   return now;
 }
+
+const WORN = "postie-sweater";
+let yarn: Yarn | null = (() => { try { return JSON.parse(localStorage.getItem(WORN) ?? "null") as Yarn | null; } catch { return null; } })();
+/** The ugly sweater Postie wears on every page, once the reader has put it on. Only counts are kept, never words from a letter. */
+export const useSweater = () => useSyncExternalStore(watch, () => yarn);
+export const setSweater = (next: Yarn | null) => {
+  if (JSON.stringify(next) === JSON.stringify(yarn)) return;
+  yarn = next;
+  try { if (next) localStorage.setItem(WORN, JSON.stringify(next)); else localStorage.removeItem(WORN); } catch { /* private window */ }
+  dispatchEvent(new Event("festive"));
+};

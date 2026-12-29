@@ -1,7 +1,8 @@
-import { Camera, ChevronRight, Mic, Sunrise, Trash2 } from "lucide-react";
+import { Camera, ChevronRight, MailPlus, Mic, Sunrise, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { count, daysBetween, niceDate, type CaseCard, type Overview, type Status } from "../api.ts";
+import { count, daysBetween, niceDate, type CaseCard, type Insights, type Overview, type Status } from "../api.ts";
 import { useAddLetter } from "../components/AddLetter.tsx";
+import { Clash, Tiles, type Fill } from "./Boards.tsx";
 import { Bird, moodOf, Problem, ReadAloud, Scene, Stamp } from "../components/ui.tsx";
 
 export const ORDER = { overdue: 0, needs_you: 1, waiting: 2, noted: 3, scam: 4, solved: 5 };
@@ -27,7 +28,7 @@ function headline(cases: CaseCard[]) {
 }
 
 /** The open demo: a post office with invented letters, for anyone. */
-export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatch, incoming, onIncoming }: { onTalk: () => void; onWatch: () => void; incoming: File[] | null; onIncoming: () => void; data: Overview; status: Status | null; onSample: (t: Overview["tray"][number]) => void; onFiles: (files: File[]) => void; onDelete: () => void }) {
+export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatch, incoming, onIncoming, news, fill, onRadio }: { news: Insights | null; fill: Fill; onRadio: () => void; onTalk: () => void; onWatch: () => void; incoming: File[] | null; onIncoming: () => void; data: Overview; status: Status | null; onSample: (t: Overview["tray"][number]) => void; onFiles: (files: File[]) => void; onDelete: () => void }) {
   const [over, setOver] = useState(false), [deleting, setDeleting] = useState(false);
   const hour = new Date().getHours(), hello = hour < 12 ? "Good morning." : hour < 18 ? "Good afternoon." : "Good evening.";
   const cases = [...data.cases].sort((a, b) => ORDER[a.state] - ORDER[b.state]);
@@ -82,6 +83,9 @@ export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatc
             </ul>
           </div></div>
         </section>
+
+      {news && <section className="rule" aria-labelledby="sides"><div className="frame"><div className="wrap py-14"><div className="flex flex-wrap items-end justify-between gap-4"><div><h2 id="sides" className="text-[1.584rem]">Your mail, from every side</h2><p className="mt-2 max-w-[56ch] text-soft">{fill.show ? "Open ten invented emails, and watch the boards fill up: an interview, an offer, a website that's down." : "Boards that fill themselves from your mail."}</p></div>{fill.show && <button type="button" className="btn btn-main" disabled={fill.busy} onClick={fill.go}><MailPlus size={18} />Open ten sample emails</button>}</div>
+        <div className="mt-6 grid gap-3"><Clash news={news} /><Tiles news={news} onRadio={onRadio} /></div></div></div></section>}
 
       <section className="rule" aria-labelledby="wall">
         <div className="frame"><div className="wrap py-14">

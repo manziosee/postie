@@ -8,6 +8,7 @@ import * as box from "./box.ts";
 import * as deepgram from "./deepgram.ts";
 import { isConnected, type Provider } from "./gateway.ts";
 import * as pinecone from "./pinecone.ts";
+import * as telegram from "./telegram.ts";
 
 /** A one-page PDF, so the check uses the same path as a real letter. */
 export function smallPdf(lines: string[]): Buffer {
@@ -64,6 +65,8 @@ const CHECKS: Record<Provider, () => Promise<string>> = {
     const address = await agentmail.inbox();
     return `Postie's address is ${address}, with ${(await agentmail.recent(new Date(Date.now() - 86_400_000))).length} messages since yesterday`;
   },
+  telegram: async () => `Postie's Telegram name is @${await telegram.username()}`,
+  tgfiles: async () => "used when someone sends a photo",
   async pinecone() {
     await pinecone.remember("connection-test", "test-letter", "Riverbend Clinic says the balance is $80.00.");
     const found = await pinecone.recall("connection-test", "What does the clinic want?");

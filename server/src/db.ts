@@ -63,6 +63,13 @@ CREATE TABLE IF NOT EXISTS mail_links (
   mailbox_id TEXT PRIMARY KEY REFERENCES mailboxes(id) ON DELETE CASCADE, email TEXT NOT NULL, code TEXT NOT NULL,
   verified_at INTEGER, reminders INTEGER NOT NULL DEFAULT 0, reminded_on TEXT, gmail_code TEXT
 );
+-- A link that sets a new password, once and for one hour. Only its digest is kept.
+CREATE TABLE IF NOT EXISTS resets (
+  token TEXT PRIMARY KEY, user_id TEXT UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS chats (
+  mailbox_id TEXT PRIMARY KEY REFERENCES mailboxes(id) ON DELETE CASCADE, chat_id TEXT UNIQUE, code TEXT NOT NULL
+);
 -- Every message seen, so none is read twice. The text is kept only until it has been read.
 CREATE TABLE IF NOT EXISTS mail (
   id TEXT PRIMARY KEY, mailbox_id TEXT REFERENCES mailboxes(id) ON DELETE CASCADE, status TEXT NOT NULL, seen_at INTEGER NOT NULL,

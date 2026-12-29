@@ -1,21 +1,25 @@
 import { FastForward, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { count, get, niceDate, send, upload, type Detail, type Overview, type Status } from "./api.ts";
+import { count, get, niceDate, send, upload, type Detail, type Insights, type Overview, type Status } from "./api.ts";
 import { Opening, type Opened } from "./components/Opening.tsx";
 import { Footer } from "./components/Footer.tsx";
 import { Header } from "./components/Header.tsx";
 import { AppBar } from "./components/AppBar.tsx";
+import { RadioShow } from "./components/Radio.tsx";
+import { SearchBox } from "./components/Search.tsx";
 import { Sidebar } from "./components/Sidebar.tsx";
 import { Talk } from "./components/Talk.tsx";
 import { Tour } from "./components/Tour.tsx";
 import { Watch } from "./components/Watch.tsx";
 import { Problem } from "./components/ui.tsx";
-import { Enter, SettingsPage } from "./pages/Account.tsx";
+import { setSweater, useSweater } from "./festive.ts";
+import { Enter, Forgot, Reset, SettingsPage } from "./pages/Account.tsx";
 import { ApiPage } from "./pages/Api.tsx";
 import { Ask } from "./pages/Ask.tsx";
+import { Boards, Jobs, Money, Services, SundayLetter, UglySweater } from "./pages/Boards.tsx";
 import { CasePage } from "./pages/Case.tsx";
 import { Connections } from "./pages/Connections.tsx";
-import { Connect } from "./pages/Connect.tsx";
+import { Connect, Helper } from "./pages/Connect.tsx";
 import { Dashboard } from "./pages/Dashboard.tsx";
 import { Dates } from "./pages/Dates.tsx";
 import { Diary } from "./pages/Diary.tsx";
@@ -28,7 +32,7 @@ import { Shared } from "./pages/Shared.tsx";
 import { takeShared } from "./share.ts";
 import { Shell } from "./shell.ts";
 
-const PRIVATE = ["dashboard", "settings", "connect"], MAIL = ["office", "demo", "case", "letters", "ask", "dates", "diary"];
+const PRIVATE = ["dashboard", "settings", "connect"], BOARDS = ["boards", "jobs", "services", "money", "sweater", "weekly"], MAIL = ["office", "demo", "case", "letters", "ask", "dates", "diary", ...BOARDS];
 
 const useHash = () => {
   const [hash, setHash] = useState(location.hash);
@@ -55,7 +59,8 @@ export function App() {
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [incoming, setIncoming] = useState<File[] | null>(null), [pasted, setPasted] = useState("");
-  const [panel, setPanel] = useState<"talk" | "watch" | null>(null);
+  const [panel, setPanel] = useState<"talk" | "watch" | "radio" | "search" | null>(null);
+  const [news, setNews] = useState<Insights | null>(null), worn = Boolean(useSweater());
   const [envelope, setEnvelope] = useState<{ sender: string; load: () => Promise<Opened> } | null>(null);
   // The Back button leaves an open window behind, so close it with the page it belongs to.
   useEffect(() => { setPanel(null); setEnvelope(null); }, [route]);
@@ -64,6 +69,15 @@ export function App() {
   const recheck = useCallback(() => get<Status>("/api/status").then(setStatus, () => {}), []);
   // One after the other: the first request creates the demo mailbox and its cookie.
   useEffect(() => { void refresh().then(recheck); }, [refresh, recheck]);
+
+  useEffect(() => { if (data) get<Insights>("/api/insights").then(setNews, () => {}); }, [data]);
+  // A sweater that is being worn grows with the mail.
+  useEffect(() => { if (worn && news) setSweater(news.sweater); }, [worn, news]);
+  const ready = Boolean(data);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); if (ready && !document.querySelector("dialog[open]")) setPanel("search"); } };
+    addEventListener("keydown", key); return () => removeEventListener("keydown", key);
+  }, [ready]);
 
   // Just after the Sprite wakes, a service may not have answered yet. Ask a few more times before believing it is off.
   const tries = useRef(0);
@@ -91,9 +105,9 @@ export function App() {
   // The phone's share menu opens "#/received" after the service worker has kept what was shared.
   useEffect(() => { if (page === "received") void takeShared().then(({ files, text }) => { if (files.length) { setIncoming(files); location.replace("#/office"); } else { setPasted(text); location.replace("#/connect"); } }); }, [page]);
   const inApp = [...PRIVATE, ...MAIL, "received"].includes(page);
-  const known = inApp || ["landing", "how", "safety", "connections", "api", "login", "register", "shared"].includes(page);
+  const known = inApp || ["landing", "how", "safety", "connections", "api", "login", "register", "shared", "forgot", "reset", "helper"].includes(page);
   const changed = useCallback(() => { void refresh(); setVersion((v) => v + 1); }, [refresh]);
-  const logout = () => void send("/api/session", {}, "DELETE").then(async () => { try { localStorage.removeItem("postie-sender"); sessionStorage.clear(); } catch { /* private window */ } location.hash = "#/"; await refresh(); setVersion((v) => v + 1); }, (e: Error) => setError(e.message));
+  const logout = () => void send("/api/session", {}, "DELETE").then(async () => { try { for (const k of ["postie-sender", "postie-seen", "postie-way"]) localStorage.removeItem(k); setSweater(null); sessionStorage.clear(); } catch { /* private window */ } location.hash = "#/"; await refresh(); setVersion((v) => v + 1); }, (e: Error) => setError(e.message));
   // Three separate places: the website, the open demo, and a post office you have to log in to.
   const mine = data?.mode === "account" || data?.mode === "personal", locked = PRIVATE.includes(page) && data?.mode === "demo";
   const shell = mine && inApp, demoing = !mine && MAIL.includes(page);
@@ -102,6 +116,9 @@ export function App() {
     if (page === "office" && !mine) location.replace("#/demo");
     if (mine && (page === "demo" || ((page === "login" || page === "register") && data.mode === "personal"))) location.replace("#/dashboard");
   }, [page, mine, data]);
+  // New email arrives while the page is open.
+  useEffect(() => { if (!shell) return; const t = setInterval(() => { if (!document.hidden) void refresh(); }, 20_000); return () => clearInterval(t); }, [shell, refresh]);
+  const fill = { show: data?.mode === "demo" && Boolean(news) && !news!.jobs.length, busy, go: () => void demo("/api/samples/emails") }, radio = () => setPanel("radio");
   const files = (chosen: File[]) => open("Your letter", () => upload(chosen));
   const inside = async () => { await refresh(); location.hash = pasted || page === "connect" ? "#/connect" : page === "settings" ? "#/settings" : "#/dashboard"; setVersion((v) => v + 1); void recheck(); };
 
@@ -110,11 +127,12 @@ export function App() {
       <a href="#content" onClick={(e) => { e.preventDefault(); document.getElementById("content")?.focus(); }} className="btn btn-dark fixed left-4 top-4 z-50 -translate-y-24 focus:translate-y-0">Skip to content</a>
       {shell && <aside aria-label="Menu" className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r border-line bg-[#fbfbf9] lg:block"><Sidebar page={page} data={data!} onLogout={logout} /></aside>}
       <div className="flex min-w-0 flex-1 flex-col">
-      {shell ? <AppBar page={page} data={data!} onTalk={() => setPanel("talk")} onLogout={logout} /> : <Header page={page} demo={demoing} mode={data?.mode} />}
+      {shell ? <AppBar page={page} data={data!} notices={news?.notices ?? null} onSearch={() => setPanel("search")} onTalk={() => setPanel("talk")} onLogout={logout} /> : <Header page={page} demo={demoing} mode={data?.mode} notices={news?.notices ?? null} today={data?.today ?? ""} onSearch={() => setPanel("search")} />}
       <main id="content" tabIndex={-1} className={`flex-1 outline-none ${shell ? "pb-8 pt-2" : "under-nav -mt-[4.75rem]"}`}>
         {error && inApp && <div className="wrap py-6 pt-24"><Problem>{error}</Problem></div>}
         {page === "landing" ? <Landing status={status} /> : page === "how" ? <How status={status} /> : page === "safety" ? <Safety status={status} /> : page === "connections" ? <Connections status={status} demo={data?.mode === "demo"} recheck={recheck} />
           : page === "api" ? <ApiPage /> : page === "shared" ? <Shared token={rest} />
+          : page === "helper" ? <Helper role={rest} /> : page === "forgot" ? <Forgot /> : page === "reset" ? <Reset key={rest} token={rest} onIn={inside} />
           : page === "login" || page === "register" ? <Enter key={page} making={page === "register"} onIn={inside} />
           : locked ? <Enter key="locked" making={false} why={pasted ? "Log in, and Postie reads the message you shared." : page === "connect" ? "Log in to connect your email." : page === "settings" ? "Log in to change your settings." : "Log in to open your dashboard."} onIn={inside} />
           : caseId ? <CasePage key={caseId} id={caseId} mode={data?.mode ?? "demo"} status={status} version={version} refresh={refresh} />
@@ -123,12 +141,14 @@ export function App() {
           : page === "letters" ? <Letters version={version + (data?.skipped ?? 0)} />
           : !known ? <div><div className="wrap min-h-[60vh] py-20"><h1 className="text-[clamp(1.9rem,4vw,3.06rem)]">Return <em>to sender</em></h1><p className="mt-4 text-lg text-soft">There's no page at this address.</p><a href="#/" className="btn btn-dark mt-8">Go to the start</a></div></div>
           : !data || page === "received" ? !error && <p role="status" className="wrap min-h-[60vh] py-16">Opening the post office…</p>
+          : BOARDS.includes(page) ? !news ? <p role="status" className="wrap min-h-[60vh] py-16">Sorting the mail…</p>
+            : page === "jobs" ? <Jobs news={news} fill={fill} /> : page === "services" ? <Services news={news} fill={fill} /> : page === "money" ? <Money news={news} fill={fill} /> : page === "weekly" ? <SundayLetter version={version + data.skipped} status={status} /> : page === "sweater" ? <UglySweater news={news} fill={fill} /> : <Boards news={news} fill={fill} onRadio={radio} />
           : page === "dates" ? <Dates data={data} />
-          : page === "dashboard" ? <Dashboard onFiles={files} data={data} status={status} version={version} refresh={refresh} onTalk={() => setPanel("talk")} onWatch={() => setPanel("watch")} />
+          : page === "dashboard" ? <Dashboard onFiles={files} data={data} status={status} version={version} news={news} onRadio={radio} onTalk={() => setPanel("talk")} onWatch={() => setPanel("watch")} />
           : page === "settings" ? <SettingsPage data={data} refresh={refresh} />
           : page === "connect" ? <Connect data={data} status={status} refresh={refresh} start={pasted} onText={(text) => { setPasted(""); open("Your message", () => send("/api/letters/text", { text, consent: "yes" })); }} />
           : mine ? <Office data={data} status={status} onFiles={files} incoming={incoming} onIncoming={() => setIncoming(null)} />
-          : <Home data={data} onTalk={() => setPanel("talk")} onWatch={() => setPanel("watch")} incoming={incoming} onIncoming={() => setIncoming(null)} status={status} onSample={(t) => open(t.sender, () => send(`/api/samples/${t.id}/open`))} onFiles={files} onDelete={() => void demo("/api/reset")} />}
+          : <Home news={news} fill={fill} onRadio={radio} data={data} onTalk={() => setPanel("talk")} onWatch={() => setPanel("watch")} incoming={incoming} onIncoming={() => setIncoming(null)} status={status} onSample={(t) => open(t.sender, () => send(`/api/samples/${t.id}/open`))} onFiles={files} onDelete={() => void demo("/api/reset")} />}
       </main>
       <Footer status={status} slim={shell} />
       {demoing && data && (
@@ -143,6 +163,8 @@ export function App() {
       </div>
       {page === "demo" && data?.mode === "demo" && data.tray.length > 0 && !envelope && <Tour />}
       {panel === "talk" && data && <Talk data={data} status={status} onClose={() => setPanel(null)} />}
+      {panel === "radio" && data && <RadioShow data={data} status={status} onClose={() => setPanel(null)} />}
+      {panel === "search" && data && <SearchBox data={data} onClose={() => setPanel((p) => (p === "search" ? null : p))} onTalk={() => setPanel("talk")} onRadio={radio} onWatch={() => setPanel("watch")} />}
       {panel === "watch" && <Watch onClose={() => setPanel(null)} onDone={changed} />}
       {envelope && <Opening sender={envelope.sender} load={envelope.load} canSpeak={status?.canSpeak ?? false}
         onClose={() => { setEnvelope(null); setVersion((v) => v + 1); }} onGo={(id) => { setEnvelope(null); location.hash = `#/case/${id}`; }} />}

@@ -46,6 +46,21 @@ export interface MailState {
   available: boolean; instant: boolean; address: string | null; link: { email: string; code: string; verified: boolean; reminders: boolean; gmailCode: string | null } | null;
   read: number; setAside: number; waiting: number; items: { date: string; sender: string; subject: string; status: string; reason: string | null; caseId: string | null }[];
 }
+export type JobStage = "applied" | "interview" | "offer" | "rejected";
+export interface MoneyLine { caseId: string; title: string; sender: string; value: number; currency: string; date: string | null }
+export interface Notice { id: string; kind: "late" | "due" | "clash" | "down" | "up" | "job" | "today" | "renewal" | "letter"; title: string; text: string; href: string; date: string }
+export interface Yarn { letters: number; bills: number; meetings: number; trips: number; jobs: number; solved: number; scams: number }
+type Sum = { currency: string; value: number }[];
+export interface Insights {
+  today: string; jobs: { caseId: string; company: string; title: string; stage: JobStage; date: string; next: string | null; by: string | null }[];
+  services: { name: string; ok: boolean; since: string; caseId: string; source: string; note: string }[];
+  money: { owe: MoneyLine[]; back: MoneyLine[]; paid: MoneyLine[]; renewals: { caseId: string; what: string; sender: string; date: string; value: number | null; currency: string | null }[]; totals: { owe: Sum; back: Sum; paid: Sum } };
+  clashes: { date: string; text: string; cases: string[] }[]; notices: Notice[]; sweater: Yarn;
+}
+export interface Show { date: string; parts: { kind: string; text: string }[]; seconds: number }
+export interface Weekly { from: string; to: string; greeting: string; text: string[]; closing: string; sunday: boolean }
+export interface Replies { to: string | null; subject: string; why: string | null; options: { id: string; label: string; body: string; answerWanted: boolean; ends: boolean }[] }
+export interface TelegramState { available: boolean; linked: boolean; link: string | null; chat: string | null }
 export interface Step { kind: "wake" | "mail" | "case" | "letter" | "sleep"; text: string; caseId: string | null; tone?: "good" | "late" }
 export interface RoundTold { date: string; simulated: boolean; steps: Step[] }
 export interface Remembered { caseId: string; title: string; sender: string; date: string; state: CaseState; note: string; warning: boolean }
@@ -81,6 +96,9 @@ export const niceDate = (iso: string) => at(iso).toLocaleDateString("en-GB", { d
 export const fullDate = (iso: string) => at(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 export const daysBetween = (a: string, b: string) => Math.round((at(b).getTime() - at(a).getTime()) / 86_400_000);
 export const cash = (value: number, currency: string) => { try { return new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: value % 1 ? 2 : 0 }).format(value); } catch { return `${value} ${currency}`; } };
+export const sums = (list: { currency: string; value: number }[]) => list.map((x) => cash(x.value, x.currency)).join(" + ");
+/** Gmail's own window, already filled in. The reader presses Send there. */
+export const gmail = (to: string, subject: string, body: string) => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 export const later = (iso: string, days: number) => new Date(at(iso).getTime() + days * 86_400_000).toISOString().slice(0, 10);
 export const part = (iso: string, o: Intl.DateTimeFormatOptions) => at(iso).toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
 export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;

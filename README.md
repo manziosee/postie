@@ -35,6 +35,13 @@ Give it a confusing letter. It explains the letter in everyday words and opens a
 - **A post office of your own.** Register, and your letters, dates and private dashboard are kept until you delete them. Without an account, the open demo at `/#/demo` gives you invented letters for a day.
 - **Email becomes letters.** Set up one Gmail filter, and mail arrives by itself. AgentMail wakes the sleeping Sprite the moment an email lands, so the case is ready before you open the page. Postie sorts bills, bookings, appointments, meetings, job replies and weekly reports, closes an outage by itself when the "up again" email comes, sets newsletters aside, and points out what matters to a developer, project manager or founder. It never asks for your email password.
 - **Never misses a meeting.** Meetings, stand-ups, appointments and bookings are caught for everyone. Calendar invites are read by code, including time zones, repeats, changes and cancellations.
+- **Answer in one tap.** For an interview, a meeting, an offer or a bill, Postie writes the reply and opens it in Gmail, filled in. You press Send there.
+- **Postie Radio.** One minute of news about your own mail, read aloud by Deepgram.
+- **Boards that fill themselves.** Job applications by stage, green and red lights for your websites and builds, what you owe, paid and are about to renew, and a warning when two appointments may overlap. They are counted by code, so they use no AI requests.
+- **The ugly sweater.** Knitted from your mail: bills make stripes, meetings make reindeer, solved cases flash. Wear it on every page, or save the picture.
+- **A Sunday letter.** Your week on one page, and by email if you want it.
+- **Finds anything.** Press Ctrl+K to search pages, cases, dates and letters. The bell shows what changed.
+- **Easy to connect.** Forward one email like you would to a friend, let Gmail do it with a ready-made filter, or send a picture guide to someone who can help.
 - **Share from your phone.** Install Postie, then share a photo, PDF or message from WhatsApp (Android), or paste the text.
 - **Talk to it.** Press one button, ask "What needs me today?" and hear the answer.
 - **Watch it work.** One button does a morning round and shows each step.
@@ -45,12 +52,14 @@ Give it a confusing letter. It explains the letter in everyday words and opens a
 - **Spots letters that don't match.** It shows both sentences side by side and drafts a question about them.
 - **Shows its evidence.** Dates, amounts and scam warnings come with the sentence they came from. Code checks that each sentence is really in the letter, and flags any that aren't.
 - **Keeps a diary.** It shows what Postie did each morning, and lists the mornings on which the Sprite really woke by itself.
-- **Speaks your language.** Explanations come in English, French, Swahili and Kinyarwanda. The Swahili and Kinyarwanda still need a native speaker's check.
+- **Speaks your language.** Explanations, the menu, the dashboard and the email choices come in English, French, Swahili and Kinyarwanda. No native speaker has checked the translations yet.
 - **Reads aloud and listens.** Hear a summary of the day or a letter, in English or French, and ask questions by voice.
 - **Takes letters as they are.** One PDF, or a photo of each page. If reading fails, "Try again" keeps the photos.
 - **Leaves you in charge.** Postie never sends a letter, pays a bill or closes a case by itself.
 
 ![Postie's diary after a simulated two weeks: quiet mornings, and the day it noticed that no answer had come](docs/images/diary.png)
+
+<p align="center"><img src="docs/images/sweater.png" width="420" alt="Postie in an ugly sweater with zigzag stripes, reindeer, stars, lights and a patch that says NOPE" /></p>
 
 ## Letters can lie
 
@@ -121,6 +130,8 @@ Open <http://localhost:5173> and choose **Open the mailbag**. If port 8080 is ta
 3. Choose **Skip 15 days**. No reply came, so Postie has written a follow-up.
 4. Mark it as sent, go back to the post office and open the clinic's answer.
 5. Open the **National Parcel Authority** envelope to see the scam.
+6. Choose **Open ten sample emails**. The boards fill up, and an interview clashes with a meeting. Open the interview and answer it in one tap.
+7. Play **Postie Radio**, then put on the **ugly sweater**.
 
 To read your own letters locally, copy `.env.example` to `.env`, set `GEMINI_API_KEY` ([free](https://aistudio.google.com/apikey)) (or `GROQ_API_KEY`) and `DEEPGRAM_API_KEY` for the voice, and restart. This is for local development only: on a Sprite, use the connector.
 
@@ -175,13 +186,15 @@ Expired demo mailboxes are deleted the next time anyone opens the site, or on th
 server/src/logic.ts        Rules: late, matching, mismatched
 server/src/postoffice.ts   What happens to a mailbox
 server/src/agent/          Reading, drafting and answering with Gemini, Groq or Claude
-server/src/connectors/     Gateway, Box, Deepgram, Pinecone, AgentMail
+server/src/connectors/     Gateway, Box, Deepgram, Pinecone, AgentMail, Telegram
 server/src/accounts.ts     Register, log in, sessions
 server/src/mail.ts         Whose email this is, and what to do with it
+server/src/insights.ts     Boards, clashes, radio, the Sunday letter and one-tap replies
+server/src/telegram.ts     Postie as a Telegram contact
 server/src/round.ts        The morning round, told step by step
 server/src/app.ts          HTTP API
 server/src/openapi.ts      Its description, shown at /#/api
-web/src/pages/             Landing, Demo (Home), Dashboard, Post office (Office), Case, Connect, Settings, API, Letters, Dates, Diary, Ask, How it works, Safety, Connections
+web/src/pages/             Landing, Demo (Home), Dashboard, Boards, Post office (Office), Case, Connect, Settings, API, Letters, Dates, Diary, Ask, How it works, Safety, Connections
 scripts/scene/             The shader that draws the landscapes
 scripts/deploy-sprite.sh   Deploys or updates the Sprite, and undoes a bad release
 scripts/setup-ci.sh        Lets GitHub Actions deploy
@@ -193,9 +206,12 @@ PLAN.md                    What we are building, and what is left
 - Postie can be wrong. Check important dates and amounts against the letter.
 - It only knows about letters it has been given, so it asks before assuming nobody replied.
 - It doesn't give legal, medical or financial advice.
-- A forgotten password can't be reset yet.
+- Postie knows a service is down only when an email says so. It doesn't visit your websites.
+- The Gmail filter file follows the format Gmail exports. We haven't tested importing it in a real account, so the page also shows the words to paste.
+- Telegram works in the code, but it needs a bot of its own ([how](docs/CONNECTORS.md#telegram-optional)). It hasn't been tried with a real bot.
+- There is no WhatsApp contact or "Connect Gmail" button. Both need approval from Meta or Google first.
 - Email needs the AgentMail connector. Please leave out health records, and bank account or card numbers.
-- The interface and the letters it writes are in English. There is no voice for Swahili or Kinyarwanda.
+- Some pages, and the letters it writes, are only in English. There is no voice for Swahili or Kinyarwanda.
 - Groq's free plan allows about 100 requests a day, so reading can be slow or run out at busy times.
 
 Product names and logos belong to their owners.

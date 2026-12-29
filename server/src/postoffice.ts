@@ -4,7 +4,7 @@ import { addDays, clockTime, dayAndMonth, daysBetween, longDate, realToday } fro
 import type { Db } from "./db.ts";
 import { agenda, HORIZON } from "./calendar.ts";
 import { briefing, caseState, draftDispute, draftFollowUp, findMismatch, isAutomatic, matchCase, sameService, type Match, money, verify } from "./logic.ts";
-import { depositRequest, samples, trayLabels, type SampleId } from "./samples.ts";
+import { depositRequest, emailSamples, samples, trayLabels, type SampleId } from "./samples.ts";
 import type { CaseRow, ConflictRow, DraftRow, Extraction, Facts, LetterRow, Mode, Role, RoundKind, RoundRow } from "./types.ts";
 
 export class NotFound extends Error {}
@@ -259,6 +259,18 @@ export class PostOffice {
     });
   }
 
+  /** The reader answered by email. Postie keeps a copy, and waits only when an answer was asked for. */
+  recordReply(mailboxId: string, caseId: string, body: string, how: { answerWanted: boolean; ends: boolean }) {
+    this.db.tx(() => {
+      if (this.ownCase(mailboxId, caseId).is_scam) throw new Refused("Postie does not write to likely scams.");
+      const today = this.today(mailboxId), expected = how.answerWanted ? addDays(today, REPLY_DAYS.reply) : null;
+      this.insertOutgoing(mailboxId, caseId, "Your reply", body, today, "user");
+      this.db.run("UPDATE cases SET reply_expected_by = ?, respond_by = NULL, action = NULL, solved_at = ? WHERE id = ?", expected, how.ends ? today : null, caseId);
+      this.db.run("UPDATE drafts SET status = 'dismissed' WHERE case_id = ? AND status = 'pending'", caseId);
+      this.log(mailboxId, caseId, today, `You replied.${expected ? ` Postie will look for an answer by ${longDate(expected)}.` : ""}`);
+    });
+  }
+
   // Cases
 
   markDone(mailboxId: string, caseId: string) {
@@ -347,6 +359,15 @@ export class PostOffice {
     const known = this.tray(mailboxId).find((t) => t === id);
     if (!known) throw new NotFound();
     return this.receive(mailboxId, samples[known](this.today(mailboxId)), { source: "sample", externalId: `sample:${known}` });
+  }
+
+  /** Invented emails for the demo: an interview, an offer, an outage and more. They fill the boards. Opened once. */
+  openEmails(mailboxId: string) {
+    if (this.mode(mailboxId) !== "demo") throw new Refused("Sample emails are only for the demo.");
+    for (const [id, make] of Object.entries(emailSamples)) {
+      const externalId = `sample:${id}`;
+      if (!this.hasExternal(mailboxId, externalId)) this.receive(mailboxId, make(this.today(mailboxId)), { source: "sample", externalId });
+    }
   }
 
   // Sharing one case with someone you trust. They can read it; they can't change it.

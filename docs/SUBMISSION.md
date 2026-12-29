@@ -39,6 +39,8 @@ Submit once, before midnight PST on Friday, January 1. Aim for December 31.
 | 18-24 | The same letter in Ikinyarwanda, then Français | "It explains it in the language you think in." |
 | 24-36 | The draft, **I've sent it**, **Skip 15 days** (the screen says it is simulated) | "I send the letter myself. Two weeks later: silence. Postie has already written the follow-up." |
 | 36-44 | **Watch Postie work**, then the diary, "Nobody pressed a button" | "Here is one round, step by step. And the diary isn't simulated: every morning at seven the Sprite wakes up and does its round." |
+| | *Or for the sweater prize:* **Open ten sample emails**, then **Ugly sweater** | "This is the ugliest thing my mail has ever made. Bills are stripes, meetings are reindeer." |
+| | *Or for Deepgram:* **Postie Radio** | Let Postie speak: "You're listening to Postie Radio." |
 | 44-52 | Private version: a file dropped in Box, then the case, then Ask | "Drop a letter in Box and it files itself. Pinecone finds it later." |
 | 52-60 | National Parcel Authority | "And this scam tells the AI to print its keys. Nice try. There aren't any here." |
 

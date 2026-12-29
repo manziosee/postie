@@ -17,6 +17,10 @@ import { dashboard } from "./dashboard.ts";
 import { realToday } from "./dates.ts";
 import { Mail } from "./mail.ts";
 import { openapi } from "./openapi.ts";
+import { insights, quickReplies, radio, weekly } from "./insights.ts";
+import * as telegramApi from "./connectors/telegram.ts";
+import { Telegram } from "./telegram.ts";
+import { SAMPLE_TRANSLATIONS } from "./translations.ts";
 import * as agentmail from "./connectors/agentmail.ts";
 import { morningRound } from "./round.ts";
 import { NotFound, PostOffice, Refused } from "./postoffice.ts";
@@ -72,7 +76,8 @@ export function createApp(office: PostOffice) {
   const signUps = new PerDay(8, "Too many accounts were made from your internet connection today. Please try again tomorrow.");
   const logIns = new PerDay(40, "Too many tries. Please try again tomorrow.");
   const perEmail = new PerDay(15, "Too many tries for this email today. Please try again tomorrow.");
-  const accounts = new Accounts(office), mail = new Mail(office);
+  const accounts = new Accounts(office), mail = new Mail(office), telegram = new Telegram(office);
+  const resets = new PerDay(3, "Too many tries for this email today. Please try again tomorrow."), resetMails = new PerDay(40, "Postie can't send more emails today. Please try again tomorrow.");
   const thinking = new DailyBudget(200);
   const voice = new DailyBudget(300);
 
@@ -118,6 +123,16 @@ export function createApp(office: PostOffice) {
     // Answered within AgentMail's 15 seconds. While a reply is awaited, the Sprite stays awake.
     const fine = await Promise.race([mail.arrived().catch(() => false), new Promise<true>((done) => setTimeout(done, 12_000, true))]);
     return c.body(null, fine ? 204 : 503); // 503 makes AgentMail try again later
+  });
+
+  app.post("/webhook/telegram", bodyLimit({ maxSize: 1_000_000 }), async (c) => {
+    const key = await telegramApi.hookSecret().catch(() => null);
+    if (!key) return c.body(null, 503);
+    if (!telegramApi.genuine(c.req.header("x-telegram-bot-api-secret-token"), key)) return c.body(null, 401);
+    const update = (await c.req.json().catch(() => null)) as telegramApi.Update | null;
+    // Telegram waits up to a minute. While it does, the Sprite stays awake.
+    if (update?.update_id) await Promise.race([telegram.handle(update).catch((error: Error) => console.error("Telegram:", error.message.slice(0, 200))), new Promise((done) => setTimeout(done, 50_000))]);
+    return c.body(null, 200);
   });
 
   app.use("/api/*", bodyLimit({ maxSize: config.maxUploadBytes + 100_000, onError: (c) => c.json({ error: "That is larger than 10 MB." }, 413) }));
@@ -201,6 +216,44 @@ export function createApp(office: PostOffice) {
     return c.json({ ok: true });
   });
 
+  app.post("/api/password/forgot", async (c) => {
+    publicOnly();
+    const email = String((await body(c)).email ?? "").trim().toLowerCase().slice(0, 200);
+    if (!config.publicUrl || !(await isConnected("agentmail"))) throw new Refused("Postie can't send email here, so a password can't be reset.");
+    logIns.take(addressOf(c)); resets.take(email);
+    const found = accounts.startReset(email);
+    if (found) {
+      // Past the daily cap nothing is sent, and nothing in the answer tells whether the address is known.
+      try { resetMails.take("all"); } catch { console.error("No reset email was sent: the daily limit is reached."); return c.json({ ok: true }); }
+      // Not awaited, so an unknown address is answered just as quickly.
+      void agentmail.sendMail(found.email, "Choose a new Postie password", `Hello ${found.name},\n\nOpen this link within an hour to choose a new password:\n\n${config.publicUrl}/#/reset/${found.token}\n\nIf you didn't ask for this, you can ignore it. Your password stays the same.\n\nPostie`).catch((error: Error) => console.error("A reset email failed:", error.message.slice(0, 200)));
+    }
+    return c.json({ ok: true });
+  });
+  app.post("/api/password/reset", async (c) => {
+    publicOnly();
+    logIns.take(addressOf(c));
+    signIn(c, await accounts.finishReset(await body(c)));
+    return c.json({ ok: true });
+  });
+
+  const nameOf = (c: Context<Env>) => c.var.user?.name ?? null, firstName = (c: Context<Env>) => nameOf(c)?.split(" ")[0] ?? null;
+  app.get("/api/insights", (c) => c.json(insights(office, c.var.mailbox)));
+  app.get("/api/radio", (c) => {
+    const asked = Number(c.req.query("hour") ?? NaN);
+    return c.json(radio(office, c.var.mailbox, firstName(c), Number.isInteger(asked) && asked >= 0 && asked < 24 ? asked : new Date().getHours()));
+  });
+  app.get("/api/weekly", (c) => c.json(weekly(office, c.var.mailbox, firstName(c))));
+
+  app.get("/api/telegram", async (c) => c.json(await telegram.status(c.var.mailbox)));
+  app.post("/api/telegram", async (c) => {
+    needsAccount(c);
+    if (!(await isConnected("telegram"))) throw new Refused("Telegram isn't switched on here yet.");
+    telegram.start(c.var.mailbox);
+    return c.json(await telegram.status(c.var.mailbox));
+  });
+  app.delete("/api/telegram", (c) => (telegram.stop(c.var.mailbox), c.json({ ok: true })));
+
   app.get("/api/dashboard", (c) => c.json(dashboard(office, c.var.mailbox)));
 
   app.get("/api/mail", async (c) => c.json(await mail.status(c.var.mailbox)));
@@ -249,6 +302,15 @@ export function createApp(office: PostOffice) {
   });
   app.delete("/api/cases/:id/share", (c) => (office.unshare(c.var.mailbox, c.req.param("id")), c.json({ ok: true })));
 
+  const repliesFor = (c: Context<Env>, id: string) => quickReplies(office, c.var.mailbox, id, nameOf(c), [c.var.user?.email, mail.link(c.var.mailbox)?.email].filter((e): e is string => Boolean(e)));
+  app.get("/api/cases/:id/replies", (c) => c.json(repliesFor(c, c.req.param("id"))));
+  app.post("/api/cases/:id/replied", async (c) => {
+    const id = c.req.param("id"), given = await body(c), written = text(given.body, 6000, "Your reply"), option = repliesFor(c, id).options.find((o) => o.id === given.option);
+    if (!option) throw new Refused("Please choose one of the replies.");
+    office.recordReply(c.var.mailbox, id, written, option);
+    return c.json({ ok: true });
+  });
+
   app.post("/api/cases/:id/reply", async (c) => {
     const row = office.ownCase(c.var.mailbox, c.req.param("id"));
     if (row.is_scam) throw new Refused("Postie does not write to likely scams.");
@@ -269,6 +331,7 @@ export function createApp(office: PostOffice) {
   });
   app.post("/api/drafts/:id/dismiss", (c) => (office.dismissDraft(c.var.mailbox, c.req.param("id")), c.json({ ok: true })));
 
+  app.post("/api/samples/emails", (c) => (office.openEmails(c.var.mailbox), c.json(view(c))));
   app.post("/api/samples/:id/open", (c) => c.json(office.openSample(c.var.mailbox, c.req.param("id"))));
 
   /** Who may still have something read today. */
@@ -329,7 +392,7 @@ export function createApp(office: PostOffice) {
     const letter = office.letter(c.var.mailbox, c.req.param("id")), { language } = await body(c);
     if (!isLanguage(language)) throw new Refused("Postie explains letters in English, French, Swahili and Kinyarwanda.");
     if (letter.direction !== "in") throw new Refused("Only letters you received have an explanation.");
-    if (letter.source !== "sample" && !office.translation(letter.id, language)) thinking.take();
+    if (!(letter.source === "sample" && SAMPLE_TRANSLATIONS[letter.explanation]) && !office.translation(letter.id, language)) thinking.take();
     const { explanation, next_step } = await explainIn(office, letter, language);
     return c.json({ explanation, nextStep: next_step });
   });

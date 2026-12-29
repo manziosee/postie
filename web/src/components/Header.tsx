@@ -1,5 +1,6 @@
-import { CalendarDays, CircleHelp, LayoutDashboard, LogIn, Mail, Menu, MessageCircleQuestion, NotebookPen, Plug, UserPlus, ShieldCheck, Store, X, type LucideIcon } from "lucide-react";
-import type { Mode } from "../api.ts";
+import { CalendarDays, CircleHelp, LayoutGrid, LayoutDashboard, LogIn, Mail, Menu, MessageCircleQuestion, NotebookPen, Plug, Search, UserPlus, ShieldCheck, Store, X, type LucideIcon } from "lucide-react";
+import type { Mode, Notice } from "../api.ts";
+import { Bell } from "./Bell.tsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Item = { id: string; label: string; hint: string; icon: LucideIcon };
@@ -9,6 +10,7 @@ const LETTERS: Item = { id: "letters", label: "Letters", hint: "Everything you'v
 const DATES: Item = { id: "dates", label: "Dates", hint: "What's due, and what they owe you", icon: CalendarDays };
 const ASK: Item = { id: "ask", label: "Ask Postie", hint: "Find what a letter said", icon: MessageCircleQuestion };
 const DIARY: Item = { id: "diary", label: "Diary", hint: "What Postie did while you were away", icon: NotebookPen };
+const BOARDS: Item = { id: "boards", label: "Boards", hint: "Jobs, money, services and radio", icon: LayoutGrid };
 const HOW: Item = { id: "how", label: "How it works", hint: "From envelope to solved", icon: CircleHelp };
 const SAFETY: Item = { id: "safety", label: "Safety", hint: "Scams, keys and your privacy", icon: ShieldCheck };
 const CONNECTIONS: Item = { id: "connections", label: "Connections", hint: "The services that help", icon: Plug };
@@ -17,15 +19,15 @@ const REGISTER: Item = { id: "register", label: "Make your own", hint: "Your let
 const LOGIN: Item = { id: "login", label: "Log in", hint: "Open your own post office", icon: LogIn };
 
 /** The bar above the website and the open demo. Logged-in pages have their own, in AppBar.tsx. */
-export function Header({ page, demo, mode }: { page: string; demo: boolean; mode: Mode | undefined }) {
+export function Header({ page, demo, mode, notices, today, onSearch }: { page: string; demo: boolean; mode: Mode | undefined; notices: Notice[] | null; today: string; onSearch: () => void }) {
   const [menu, setMenu] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
   const bar = useRef<HTMLElement>(null), row = useRef<HTMLElement>(null), stripe = useRef<HTMLElement>(null), toggle = useRef<HTMLButtonElement>(null);
-  const current = page === "case" ? "demo" : page;
+  const current = page === "case" ? "demo" : ["jobs", "services", "money", "weekly", "sweater"].includes(page) ? "boards" : page;
   const mine = mode === "account" || mode === "personal";
   const own = mine ? [DASHBOARD] : [LOGIN, REGISTER];
-  const links = demo ? [OFFICE, LETTERS, DATES, DIARY, ASK] : [DEMO, HOW, SAFETY, CONNECTIONS].filter((l) => !mine || l !== DEMO);
+  const links = demo ? [OFFICE, BOARDS, LETTERS, DATES, DIARY, ASK] : [DEMO, HOW, SAFETY, CONNECTIONS].filter((l) => !mine || l !== DEMO);
   const groups: [string, Item[]][] = demo ? [["The demo", links], ["Postie", [...own, HOW, SAFETY]]] : [["Postie", links], ["Your own post office", own]];
 
   useEffect(() => setMenu(false), [page]);
@@ -57,16 +59,16 @@ export function Header({ page, demo, mode }: { page: string; demo: boolean; mode
   return (
     <header ref={bar} className="sticky top-0 z-40 px-3 pt-3 sm:px-5">
       <div className="relative mx-auto max-w-[70rem]">
-        <div className="relative flex h-16 items-center gap-2 overflow-hidden rounded-2xl bg-[#fffef9]/90 pl-4 pr-2 shadow-[0_0_0_1px_rgb(23_32_31/0.1),0_14px_34px_-20px_rgb(23_32_31/0.55)] backdrop-blur-xl sm:pl-5">
-          <a href="#/" aria-label="Postie, first page" className="logo flex items-center gap-2.5 font-title text-[1.26rem] leading-none tracking-[-0.035em]"><img src="/postie.svg" alt="" className="size-9 rounded-[0.65rem]" />Postie</a>{demo && <span className="rounded-md bg-[#f7dfa8] px-2 py-0.5 text-[0.8125rem] font-semibold">Demo</span>}
+        <div className="relative flex h-16 items-center gap-2 rounded-2xl bg-[#fffef9]/90 pl-4 pr-2 shadow-[0_0_0_1px_rgb(23_32_31/0.1),0_14px_34px_-20px_rgb(23_32_31/0.55)] backdrop-blur-xl sm:pl-5">
+          <a href="#/" aria-label="Postie, first page" className="logo flex shrink-0 items-center gap-2.5 font-title text-[1.26rem] leading-none tracking-[-0.035em]"><img src="/postie.svg" alt="" className="size-9 rounded-[0.65rem]" />Postie</a>{demo && <span className="rounded-md bg-[#f7dfa8] px-2 py-0.5 text-[0.8125rem] font-semibold max-sm:hidden">Demo</span>}
           <nav ref={row} aria-label="Main" className="relative ml-4 hidden items-center lg:flex" onPointerLeave={() => setHover(null)}>
             {pill && <i aria-hidden="true" className="absolute inset-y-0 left-0 rounded-xl bg-ink/[0.08] transition-[transform,width] duration-300 ease-out" style={{ width: pill.width, transform: `translateX(${pill.left}px)` }} />}
             {links.map((l) => <a key={l.id} data-id={l.id} href={`#/${l.id}`} aria-current={current === l.id ? "page" : undefined} onPointerEnter={() => setHover(l.id)} className={`relative inline-flex min-h-11 items-center rounded-xl px-3.5 font-medium transition-colors ${current === l.id ? "text-ink" : "text-soft hover:text-ink"}`}>{l.label}</a>)}
           </nav>
-          <div className="ml-auto flex items-center gap-1">{mode === "demo" && <a href="#/login" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-3.5 font-medium hover:bg-ink/5 max-sm:hidden">Log in</a>}
+          <div className="ml-auto flex items-center gap-1.5">{demo && <><button type="button" aria-label="Search" aria-keyshortcuts="Control+K Meta+K" title="Search (Ctrl K)" onClick={onSearch} className="grid size-11 place-items-center rounded-lg hover:bg-ink/5"><Search size={19} /></button><Bell notices={notices} today={today} /></>}{mode === "demo" && !demo && <a href="#/login" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-3.5 font-medium hover:bg-ink/5 max-sm:hidden">Log in</a>}
             {mode && <a href={mine ? "#/dashboard" : "#/register"} className="btn btn-main whitespace-nowrap !rounded-xl !px-4">{mine ? "My dashboard" : demo ? <><span className="sm:hidden">Sign up</span><span className="max-sm:hidden">Make your own</span></> : "Sign up"}</a>}</div>
           <button ref={toggle} type="button" className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-ink/5 lg:hidden" aria-expanded={menu} aria-controls="menu" aria-label={menu ? "Close menu" : "Open menu"} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
-          <i ref={stripe} aria-hidden="true" className="airmail absolute inset-x-0 bottom-0 h-[3px] origin-left" style={{ transform: "scaleX(0)" }} />
+          <i ref={stripe} aria-hidden="true" className="airmail absolute inset-x-3 bottom-0 h-[3px] origin-left rounded-full" style={{ transform: "scaleX(0)" }} />
         </div>
         {menu && (
           <nav id="menu" aria-label="Menu" className="drop absolute inset-x-0 top-[calc(100%+0.5rem)] max-h-[calc(100dvh-6.5rem)] overflow-y-auto rounded-2xl bg-[#fffef9] p-3 shadow-[0_0_0_1px_rgb(23_32_31/0.1),0_30px_50px_-20px_rgb(23_32_31/0.5)] lg:hidden">

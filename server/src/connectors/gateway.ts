@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-export const PROVIDERS = ["anthropic", "gemini", "groq", "box", "deepgram", "pinecone", "agentmail"] as const;
+export const PROVIDERS = ["anthropic", "gemini", "groq", "box", "deepgram", "pinecone", "agentmail", "telegram", "tgfiles"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export interface Connection {

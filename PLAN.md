@@ -125,9 +125,22 @@ TypeScript for both frontend and backend.
 - [x] Proves an address before accepting its mail; sorts, limits and reads it; shows Gmail's confirmation link or code; files outages, builds, job replies and weekly reports
 - [x] AgentMail connector added in Fly.io, with its own neutral address
 - [x] Forwarding by hand from a real Gmail account
-- [ ] Automatic forwarding with a Gmail filter
+- [x] Automatic forwarding with a Gmail filter, tested with a real account on Dec 29
 - [x] Email read the moment it arrives: a signed call from AgentMail wakes the public Sprite. The private one looks every hour
 - [x] Meetings, stand-ups, appointments and bookings for every role, with calendar invites read by code
+
+**Added on Dec 29**
+- [x] One-tap replies that open in Gmail, and "Open in Gmail" for every draft
+- [x] Boards: jobs, services, money, clash warning, Sunday letter
+- [x] Postie Radio and the ugly sweater, with a picture to share
+- [x] Ten sample emails that fill the demo's boards
+- [x] Notification bell with read marks, Ctrl+K search, cards that move under the pointer
+- [x] Connect page with three choices: forward it yourself, Gmail step by step, or ask a helper
+- [x] Forgotten password: a link by email that works once, for an hour
+- [x] Menu, dashboard and email choices in French, Swahili and Kinyarwanda
+- [x] Telegram contact, tested with a stand-in
+- [ ] Telegram with a real bot: needs a token from @BotFather, then two connectors
+- [ ] Gmail filter file imported into a real Gmail account
 
 **Connectors**
 
@@ -168,9 +181,10 @@ TypeScript for both frontend and backend.
 
 ## Features to add, in this order
 
-1. **Password reset** by email, once AgentMail is connected.
-2. **The whole interface** in French, Swahili and Kinyarwanda, with native speakers to check it.
-3. **Sign-in** with WorkOS.
+1. **WhatsApp contact.** Needs a business account with Meta.
+2. **"Connect Gmail" button.** Google must review the app first.
+3. **The remaining pages** in French, Swahili and Kinyarwanda, with native speakers to check them.
+4. **Sign-in** with WorkOS.
 
 These are for after Hack-mas.
 

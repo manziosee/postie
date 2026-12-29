@@ -31,6 +31,17 @@ const Switches = () => (
   <ul className="flex h-full flex-col justify-center gap-2">{["Send a letter", "Pay a bill", "Close a case"].map((x) => <li key={x} className="flex items-center justify-between rounded-xl bg-white/70 px-4 py-2.5 font-medium">{x}<span className="flex h-7 w-12 items-center rounded-full bg-[#4a3205]/25 p-1"><i className="grid size-5 place-items-center rounded-full bg-white"><Lock size={11} /></i></span></li>)}</ul>
 );
 
+const Reply = () => (
+  <div className="flex h-full flex-col justify-center gap-3"><p className="max-w-[85%] rounded-2xl rounded-bl-sm bg-white px-4 py-2.5">Can you come on 7 January at 14:00?</p><span className="self-end rounded-full bg-[#0a4a31] px-4 py-2.5 font-semibold text-white">Yes, I confirm</span><span className="pop self-end text-[0.9rem] font-medium">Ready in Gmail. You press Send.</span></div>
+);
+const OnAir = () => (
+  <div className="flex h-full items-center gap-5"><Bird className="hop w-28 shrink-0" /><div className="min-w-0 flex-1"><span className="rounded-md bg-post px-2 py-0.5 text-[0.8125rem] font-semibold text-white">On air</span><div className="mt-3 flex h-16 items-center gap-1">{Array.from({ length: 22 }, (_, i) => <i key={i} className="wave w-full rounded-full bg-sun" style={{ height: `${30 + ((i * 37) % 70)}%`, animationDelay: `${-((i * 0.17) % 1.1)}s` }} />)}</div></div></div>
+);
+const Lights = () => (
+  <ul className="flex h-full flex-col justify-center gap-2 text-ink">{([["shop.example.com", false], ["Website checks", true], ["Interview, 7 January", true]] as const).map(([x, ok]) => <li key={x} className="flex items-center gap-3 rounded-xl bg-white/80 px-4 py-2.5 font-medium"><i className={`lamp ${ok ? "bg-[#2fa56f] text-[#2fa56f]" : "lamp-bad bg-post text-post"}`} />{x}</li>)}</ul>
+);
+const WOOL = { letters: 20, bills: 5, meetings: 3, jobs: 4, trips: 1, solved: 7, scams: 1 };
+
 export function Landing({ status }: { status: Status | null }) {
   return (
     <>
@@ -57,6 +68,15 @@ export function Landing({ status }: { status: Status | null }) {
           <Box paper="lilac" className="lg:col-span-2" title="Finds the line you need" art={<Question />}>Ask in your own words, by typing or speaking.</Box>
           <Box paper="mint" className="lg:col-span-2" title="Keeps the dates" art={<Calendar />}>See what's due, and save it to your own calendar.</Box>
           <div className="grid md:col-span-2 lg:col-span-2"><Box paper="sand" title="Leaves the big things to you" art={<Switches />}>It never sends or pays. A case is solved when you say so.</Box></div>
+        </div>
+      </Section>
+
+      <Section title={<>Mail with <em>some life in it</em></>} text="The same letters and emails, in ways you'll want to look at.">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Box paper="mint" title="Answer in one tap" art={<Reply />}>Postie writes the reply and opens it in Gmail. The Send button stays yours.</Box>
+          <Box paper="night" title="Postie Radio" art={<OnAir />}>One minute of news about your own mail, read aloud.</Box>
+          <Box paper="sky" title="Boards that fill themselves" art={<Lights />}>Job applications, bills, renewals and your websites, sorted from the emails you get.</Box>
+          <Box paper="peach" title="The ugly sweater" art={<Bird className="bob mx-auto h-full" yarn={WOOL} mood="proud" />}>Knitted from your mail. Bills make stripes, meetings make reindeer, and solved cases light up.</Box>
         </div>
       </Section>
 

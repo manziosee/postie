@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CATEGORIES, type Extraction, type LetterRow, type Role } from "../types.ts";
+import { CATEGORIES, JOB_STAGES, type Extraction, type LetterRow, type Role } from "../types.ts";
 import { addDays } from "../dates.ts";
 import { generate } from "./model.ts";
 
@@ -39,6 +39,8 @@ const ExtractionSchema = z.object({
   category: z.enum(CATEGORIES).describe("bill: money owed, paid or refunded. appointment: doctor, repair visit. meeting: people meeting for work. reservation: travel, hotel, restaurant, tickets. official: government, school, insurance, bank. job: getting work, such as applications, replies from recruiters, interviews without a time yet, offers, rejections, freelance work and requests to collaborate. work: anything else about the reader's work, such as builds, outages and limits. report: regular figures about the reader's own website, app, shop or account. news: newsletters, adverts, lists of job adverts, social media"),
   events: z.array(z.object({ what: z.string(), date: z.string().describe("YYYY-MM-DD"), time: z.string().nullable().describe("HH:MM, 24 hours"), place: z.string().nullable().describe("An address, a room or a call link"), repeats: z.enum(["once", "daily", "weekdays", "weekly", "fortnightly", "monthly"]) })).describe("Everything the reader could attend or must be ready for, whatever their job: meetings, stand-ups, calls, interviews, reviews, demos, appointments, visits, trips and bookings. For one that repeats, give the next date. Not payment deadlines."),
   about: z.object({ name: z.string().describe("The website, project, build or tool, copied as written. Empty if none"), state: z.enum(["problem", "ok", "report", "none"]) }).describe("Only for automatic messages about something the reader runs or uses. problem: it is down, failed, or close to a limit. ok: it works again or passed. report: regular figures about it. none: everything else, and every letter written by a person"),
+  job: z.enum(JOB_STAGES).describe("Only for the reader's own application or offer of work. applied: received, or being looked at. none: everything else, and adverts"),
+  renewal: z.object({ what: z.string().describe("The subscription, contract, domain or document. Empty if none"), date: z.string().describe("YYYY-MM-DD when it renews or runs out. Empty if none") }),
   matters: z.object({ yes: z.boolean(), why: z.string().describe("Under 12 words, spoken to the reader. Empty if no") }).describe("Is this one of the things this reader asked Postie to look out for?"),
 });
 

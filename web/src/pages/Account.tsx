@@ -2,7 +2,9 @@ import { Briefcase, Code2, House, Rocket, Trash2 } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { send, type Overview, type Role } from "../api.ts";
 import { Bird, Problem, Scene } from "../components/ui.tsx";
+import { LanguagePicker } from "../components/Language.tsx";
 import { setFestive, useFestive } from "../festive.ts";
+import { useWords } from "../words.ts";
 
 const ROLES: [Role, string, string, typeof House][] = [["everyday", "Everyday life", "Deliveries, refunds and official letters", House], ["developer", "Developer", "Reviews, failed builds, outages and security", Code2], ["manager", "Project manager", "Deadlines, approvals and waiting clients", Briefcase], ["founder", "CEO or founder", "Contracts, investors and big customers", Rocket]];
 
@@ -38,14 +40,37 @@ export function Enter({ making, why, onIn }: { making: boolean; why?: string; on
       <form className="grid gap-4 p-6" onSubmit={submit}>
         {making && <Field id="name" label="Your name" autoComplete="name" maxLength={60} autoFocus />}
         <Field id="email" label="Email" type="email" autoComplete="email" maxLength={200} autoFocus={!making} />
-        <Field id="password" label="Password" type="password" autoComplete={making ? "new-password" : "current-password"} minLength={making ? 10 : undefined} maxLength={200} hint={making ? "At least 10 characters. Keep it safe: there's no way to reset it yet." : undefined} />
+        <Field id="password" label="Password" type="password" autoComplete={making ? "new-password" : "current-password"} minLength={making ? 10 : undefined} maxLength={200} hint={making ? "At least 10 characters" : undefined} />
         {making && <RolePicker value={role} onChange={setRole} />}
         <Problem>{error}</Problem>
         <button className="btn btn-main" disabled={busy}>{busy ? "One moment…" : making ? "Open my post office" : "Log in"}</button>
+        {!making && <a className="w-fit font-semibold text-dusk underline" href="#/forgot">I forgot my password</a>}
         {making && <p className="text-[0.875rem] text-soft">Postie is a hackathon project, for people aged 18 and over. Please don't add health records or card numbers. See <a className="underline" href="#/safety">what happens to a letter</a>.</p>}
         <p>{making ? "Already have one?" : "New here?"} <a className="font-semibold text-dusk underline" href={making ? "#/login" : "#/register"}>{making ? "Log in" : "Make your own"}</a></p>
         <p className="border-t border-line pt-4 text-soft">Only looking? <a className="font-semibold text-dusk underline" href="#/demo">Try the demo</a>, no account needed.</p>
       </form>
+    </Desk>
+  );
+}
+
+/** Asks for a link by email. The answer never tells whether the address has an account. */
+export function Forgot() {
+  const [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const submit = async (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); setBusy(true); setError(null); try { await send("/api/password/forgot", { email: new FormData(e.currentTarget).get("email") }); setSent(true); } catch (x) { setError((x as Error).message); } finally { setBusy(false); } };
+  return (
+    <Desk title={<>Lost the <em>key?</em></>} text="It happens to the best of us. Postie sends a new one by email.">
+      {sent ? <div className="grid gap-3 p-6" role="status"><h2 className="text-2xl">Look in your inbox</h2><p>If this address has a post office, a link is on its way. It works once, for one hour.</p><p className="text-soft">Nothing after a few minutes? Look in your spam folder.</p><a className="btn btn-line justify-self-start" href="#/login">Back to log in</a></div>
+        : <form className="grid gap-4 p-6" onSubmit={submit}><Field id="email" label="Email" type="email" autoComplete="email" maxLength={200} autoFocus /><Problem>{error}</Problem><button className="btn btn-main" disabled={busy}>{busy ? "One moment…" : "Send me a link"}</button><a className="w-fit font-semibold text-dusk underline" href="#/login">Back to log in</a></form>}
+    </Desk>
+  );
+}
+
+export function Reset({ token, onIn }: { token: string; onIn: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+  const submit = async (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); setBusy(true); setError(null); try { await send("/api/password/reset", { token, password: new FormData(e.currentTarget).get("password") }); await onIn(); } catch (x) { setError((x as Error).message); setBusy(false); } };
+  return (
+    <Desk title={<>A <em>new key</em></>} text="Choose a new password. Everywhere else, you will be logged out.">
+      <form className="grid gap-4 p-6" onSubmit={submit}><Field id="password" label="New password" type="password" autoComplete="new-password" minLength={10} maxLength={200} hint="At least 10 characters" autoFocus /><Problem>{error}</Problem><button className="btn btn-main" disabled={busy}>{busy ? "One moment…" : "Save and log in"}</button>{error && <a className="w-fit font-semibold text-dusk underline" href="#/forgot">Ask for a new link</a>}</form>
     </Desk>
   );
 }
@@ -55,11 +80,11 @@ export const Switch = ({ on, label, hint, onChange, disabled }: { on: boolean; l
 );
 
 export function SettingsPage({ data, refresh }: { data: Overview; refresh: () => Promise<void> }) {
-  const festive = useFestive(), account = data.account;
+  const t = useWords(), festive = useFestive(), account = data.account;
   const [name, setName] = useState(account?.name ?? ""), [role, setRole] = useState<Role>(account?.role ?? "everyday"), [note, setNote] = useState<string | null>(null), [error, setError] = useState<string | null>(null), [leaving, setLeaving] = useState(false), [password, setPassword] = useState("");
   const run = async (work: () => Promise<unknown>, done: string) => { setError(null); setNote(null); try { await work(); setNote(done); await refresh(); return true; } catch (e) { setError((e as Error).message); return false; } };
   return (
-    <div className="wrap"><div className="max-w-3xl"><h1 className="pt-3 text-[clamp(1.672rem,2.96vw,2.16rem)]">Settings</h1>
+    <div className="wrap"><div className="max-w-3xl"><h1 className="pt-3 text-[clamp(1.672rem,2.96vw,2.16rem)]">{t("Settings")}</h1>
       <div className="mt-4 grid gap-3">
         <Problem>{error}</Problem>{note && <p role="status" className="rounded-xl bg-[#c4f0da] px-4 py-3 font-medium">{note}</p>}
         {account ? <form className="card grid gap-5" onSubmit={(e) => { e.preventDefault(); void run(() => send("/api/account", { name, role }, "PUT"), "Saved. Postie uses this for the next letters it reads."); }}>
@@ -67,6 +92,7 @@ export function SettingsPage({ data, refresh }: { data: Overview; refresh: () =>
           <div><label htmlFor="set-name" className="font-semibold">Your name</label><input id="set-name" className="field mt-1" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <RolePicker value={role} onChange={setRole} /><button className="btn btn-dark justify-self-start">Save</button></form>
           : null}
+        <section className="card"><h2>{t("Language")}</h2><p className="mb-3 mt-1 text-soft">For the menu, the dashboard and the explanations. Some pages are still in English.</p><LanguagePicker /></section>
         <section className="card grid gap-3"><h2>Look</h2><Switch on={festive} label="Festive look" hint="Snow in the landscape and a scarf for Postie" onChange={setFestive} /></section>
         {account && <section className="card"><h2>Delete your post office</h2><p className="mt-2 text-soft">This removes your account, your letters and your email connection. It can't be undone.</p>
           {leaving ? <form className="mt-4 grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(() => send("/api/account", { password }, "DELETE"), "Everything was deleted.").then((ok) => { if (ok) location.hash = "#/"; }); }}><label htmlFor="leave" className="font-semibold">Your password, to be sure</label><input id="leave" type="password" autoComplete="current-password" autoFocus required className="field" value={password} onChange={(e) => setPassword(e.target.value)} /><div className="flex flex-wrap gap-3"><button className="btn btn-main">Delete everything</button><button type="button" className="btn btn-line" onClick={() => setLeaving(false)}>Keep it</button></div></form>

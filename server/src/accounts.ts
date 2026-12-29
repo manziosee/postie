@@ -72,6 +72,26 @@ export class Accounts {
     if (token) this.db.run("DELETE FROM sessions WHERE token = ?", digest(token));
   }
 
+  /** A token for a new password, or nothing when nobody has this address. The caller must not tell which. */
+  startReset(email: unknown): { token: string; email: string; name: string } | null {
+    const user = this.db.get<User>("SELECT * FROM users WHERE email = ?", cleanEmail(email));
+    if (!user) return null;
+    const token = newToken();
+    this.db.run("INSERT OR REPLACE INTO resets VALUES (?, ?, ?)", digest(token), user.id, Date.now() + 3_600_000);
+    return { token, email: user.email, name: user.name };
+  }
+
+  /** Works once. Everyone who was logged in has to log in again. */
+  async finishReset(given: { token?: unknown; password?: unknown }) {
+    const { password } = given, token = typeof given.token === "string" ? digest(given.token) : "";
+    if (typeof password !== "string" || password.length < 10 || password.length > 200) throw new Refused("Use a password of at least 10 characters.");
+    const stored = await protect(password), row = this.db.get<{ user_id: string; expires_at: number }>("SELECT * FROM resets WHERE token = ?", token);
+    if (!row || row.expires_at < Date.now() || !this.db.run("DELETE FROM resets WHERE token = ?", token).changes) throw new Refused("This link has been used or is too old. Please ask for a new one.");
+    this.db.run("UPDATE users SET password = ? WHERE id = ?", stored, row.user_id);
+    this.db.run("DELETE FROM sessions WHERE user_id = ?", row.user_id);
+    return this.open(row.user_id);
+  }
+
   update(user: User, given: { name?: unknown; role?: unknown }) {
     this.db.run("UPDATE users SET name = ?, role = ? WHERE id = ?", cleanName(given.name), cleanRole(given.role), user.id);
   }

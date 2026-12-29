@@ -56,6 +56,22 @@ The live test costs a little on each account. It leaves a test file in Box under
 
 The first command also prints Fly.io's usage example for each connector.
 
+## Telegram (optional)
+
+Telegram lets people forward messages and photos to Postie as if it were a contact. It is off until you do this:
+
+1. In Telegram, write to @BotFather, send `/newbot`, and copy the token.
+2. In Fly.io, add two **Custom API** connectors. Both put the token in the address (`url_path`), and both allow only the `postie-` name prefix.
+
+| Provider name | Base address |
+|---|---|
+| `telegram` | `https://api.telegram.org/bot{token}` |
+| `tgfiles` | `https://api.telegram.org/file/bot{token}` |
+
+3. Restart Postie. "Connect Telegram" then appears on the Connect page. A chat is linked only by a code from that page, and login codes are never read.
+
+This needs a public address, so it works on the demo Sprite, not on the private one.
+
 ## Good to know
 
 - **Gemini.** The connector forwards `generateContent`, not the newer Interactions API.

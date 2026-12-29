@@ -10,7 +10,7 @@ let office: PostOffice, app: ReturnType<typeof createApp>;
 const ada = { name: "Ada", email: "Ada@Example.com", password: "correct horse", role: "developer" };
 const facts = (over: object = {}) => ({
   transcript: "x", sender: "Lake Hotel", reference: "R1", letter_date: "2026-12-29", title: "Hotel booking", explanation: "You booked a room.", next_step: null, amounts: [], deadlines: [],
-  scam: { likely: false, reasons: [] }, orders_to_ai: [], about: { name: "", state: "none" }, unreadable: [], category: "reservation", events: [{ what: "Check in", date: "2027-01-08", time: "14:00", place: "Lake Hotel", repeats: "once" }], matters: { yes: true, why: "You asked about trips" }, ...over,
+  scam: { likely: false, reasons: [] }, orders_to_ai: [], about: { name: "", state: "none" }, job: "none", renewal: { what: "", date: "" }, unreadable: [], category: "reservation", events: [{ what: "Check in", date: "2027-01-08", time: "14:00", place: "Lake Hotel", repeats: "once" }], matters: { yes: true, why: "You asked about trips" }, ...over,
 });
 let reply: unknown = facts();
 
