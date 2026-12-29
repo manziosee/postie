@@ -95,3 +95,11 @@ export function agenda(letters: { facts: Facts; sender: string; caseId: string }
 }
 export const HORIZON = 60;
 
+
+/** The model may miscount days. When a message names a weekday, and the date found is neither that weekday nor written in it, say so. */
+export function doubtDates(text: string, events: CalendarEvent[]): CalendarEvent[] {
+  const named = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"].flatMap((d, i) => (new RegExp(`\\b${d}s?\\b`, "i").test(text) ? [i] : []));
+  if (!named.length) return events;
+  const numbers = new Set((text.replace(/^Date: .*$/m, "").match(/\d+/g) ?? []).map(Number));
+  return events.map((e) => (e.repeats || named.includes(weekday(e.date)) || numbers.has(Number(e.date.slice(8))) || /\b(today|tonight|tomorrow)\b/i.test(text) ? e : { ...e, what: `${e.what} (check the date)` }));
+}

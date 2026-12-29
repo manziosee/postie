@@ -4,6 +4,7 @@ import { config } from "../config.ts";
 import * as box from "../connectors/box.ts";
 import { isConnected } from "../connectors/gateway.ts";
 import * as pinecone from "../connectors/pinecone.ts";
+import { doubtDates } from "../calendar.ts";
 import { quoteIsInLetter } from "../logic.ts";
 import type { PostOffice } from "../postoffice.ts";
 import type { CalendarEvent, DraftRow, LetterRow } from "../types.ts";
@@ -69,7 +70,7 @@ export async function takeIn(office: PostOffice, mailboxId: string, pages: Page[
 export async function takeInText(office: PostOffice, mailboxId: string, text: string, meta: { externalId?: string; skipNews?: boolean; invite?: CalendarEvent[] } = {}) {
   const facts = await readText(text, office.today(mailboxId), office.role(mailboxId));
   // Quotes are checked against what really arrived, not against the model's own copy of it.
-  const extraction = { ...facts, transcript: text, ...(meta.invite?.length && { events: meta.invite }) };
+  const extraction = { ...facts, transcript: text, events: meta.invite?.length ? meta.invite : doubtDates(text, facts.events ?? []) };
   if (meta.skipNews && facts.category === "news" && !facts.scam.likely && !meta.invite?.length) return { setAside: true as const, title: facts.title };
   const result = office.receive(mailboxId, extraction, { source: "claude", externalId: meta.externalId });
   const row = office.caseRow(result.caseId), letter = office.letter(mailboxId, result.letterId);

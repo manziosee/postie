@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { expect, it } from "vitest";
-import { agenda, inviteText, occurrences, readInvite } from "../src/calendar.ts";
+import { agenda, doubtDates, inviteText, occurrences, readInvite } from "../src/calendar.ts";
 import { signed } from "../src/connectors/agentmail.ts";
 import { briefing } from "../src/logic.ts";
 import type { CalendarEvent, Facts } from "../src/types.ts";
@@ -49,4 +49,13 @@ it("believes only calls that AgentMail signed", () => {
   expect(signed(body, heads({}), key, now + 400_000)).toBe(false);
   expect(signed(body, heads({ "svix-signature": "v1,AAAA" }), key, now)).toBe(false);
   expect(signed(body, () => undefined, key, now)).toBe(false);
+});
+
+it("doubts a date that isn't the day the message names", () => {
+  const on = (date: string): CalendarEvent[] => [{ what: "Interview", date, time: null, place: null }];
+  expect(doubtDates("Two weeks from this Friday", on("2027-01-13"))[0]!.what).toBe("Interview (check the date)");
+  expect(doubtDates("Two weeks from this Friday", on("2027-01-15"))[0]!.what).toBe("Interview");
+  expect(doubtDates("Not Friday but the 13th", on("2027-01-13"))[0]!.what).toBe("Interview");
+  expect(doubtDates("On 13 January, a Friday", on("2027-01-13"))[0]!.what).toBe("Interview");
+  expect(doubtDates("See you soon", on("2027-01-13"))[0]!.what).toBe("Interview");
 });
