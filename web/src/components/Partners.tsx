@@ -9,10 +9,11 @@ const SPRITE_AND_SERVICES = [
 
 const READING = { role: "Eyes and pen", job: "Reads each letter, explains it, and drafts your replies." };
 const GEMINI = { id: "gemini", name: "Gemini", logo: "gemini.svg", ...READING, paper: "#e2d8f7", ink: "#3f2a78" };
+const GROQ = { id: "groq", name: "Groq", logo: "groq.svg", ...READING, paper: "#fbdcd3", ink: "#6b2412" };
 const CLAUDE = { id: "anthropic", name: "Claude", logo: "claude.svg", ...READING, paper: "#f6d3c1", ink: "#6b2a13" };
 
-/** The model that reads letters: Claude when it is connected, otherwise Gemini. */
-export const reader = (status: Status | null) => (status?.brain === "claude" ? CLAUDE : GEMINI);
+/** The service that reads letters here. */
+export const reader = (status: Status | null) => (status?.brain === "claude" ? CLAUDE : status?.brain === "groq" ? GROQ : GEMINI);
 export const partners = (status: Status | null) => [SPRITE_AND_SERVICES[0], reader(status), ...SPRITE_AND_SERVICES.slice(1)];
 
 export const isOn = (status: Status | null, id: string) => status?.connectors.find((c) => c.provider === id)?.status === "connected";

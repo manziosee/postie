@@ -7,7 +7,7 @@ import { Bird } from "../components/ui.tsx";
 
 const READS = { on: "Reads the letters you add and answers questions.", off: "Only sample letters can be opened, and Ask finds matching lines." };
 const DETAILS: Record<string, { on: string; off: string }> = {
-  anthropic: READS, gemini: READS,
+  anthropic: READS, gemini: READS, groq: READS,
   box: { on: "Collects new letters each morning and files a copy.", off: "Letters stay on the Sprite, with no copy in Box." },
   deepgram: { on: "Reads letters aloud and understands spoken questions.", off: "Your browser's own voice reads aloud instead." },
   pinecone: { on: "Finds old letters by meaning.", off: "Postie looks through your recent letters directly." },

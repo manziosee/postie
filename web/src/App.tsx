@@ -83,14 +83,14 @@ export function App() {
           : !known ? <div><div className="wrap min-h-[60vh] py-20"><h1 className="text-[clamp(2.5rem,5.4vw,4.25rem)]">Return <em>to sender</em></h1><p className="mt-4 text-lg text-soft">There's no page at this address.</p><a href="#/" className="btn btn-dark mt-8">Go to the start</a></div></div>
           : !data ? !error && <p role="status" className="wrap min-h-[60vh] py-16">Opening the post office…</p>
           : page === "dates" ? <Dates data={data} />
-          : <Home data={data} status={status} onSample={(t) => open(t.sender, () => send(`/api/samples/${t.id}/open`))} onFiles={(files) => open("Your letter", () => upload(files))} />}
+          : <Home data={data} status={status} onSample={(t) => open(t.sender, () => send(`/api/samples/${t.id}/open`))} onFiles={(files) => open("Your letter", () => upload(files))} onDelete={() => void demo("/api/reset")} />}
       </main>
       {page === "office" && <Helpers status={status} />}
       <Footer status={status} />
       {inApp && data?.mode === "demo" && (
         <aside aria-label="Demo clock" className="sticky bottom-0 z-30 h-0"><div className="absolute inset-x-0 bottom-4 flex justify-center px-3">
           <div className="flex items-center gap-1.5 rounded-2xl bg-ink py-1.5 pl-4 pr-1.5 text-white shadow-[0_0_0_1px_rgb(255_255_255/0.16),0_18px_40px_-14px_rgb(0_0_0/0.65)]">
-            <p className="mr-2 leading-tight"><strong className="block whitespace-nowrap font-semibold">{niceDate(data.today)}</strong><span className="block text-[0.85rem] text-[#b9c4c2]">{data.skipped ? `Simulated, ${count(data.skipped, "day")} on` : "Sample letters"}</span></p>
+            <p className="mr-2 leading-tight"><strong className="block whitespace-nowrap font-semibold">{niceDate(data.today)}</strong><span className="block text-[0.85rem] text-[#b9c4c2]">{data.skipped ? `Simulated, ${count(data.skipped, "day")} on` : "Today"}</span></p>
             <button type="button" className="btn !min-h-11 !rounded-xl bg-white !px-3.5 text-ink hover:bg-ice" disabled={busy} onClick={() => demo("/api/skip", { days: 15 })}><FastForward size={18} />Skip 15 days</button>
             <button type="button" className="grid size-11 place-items-center rounded-xl hover:bg-white/15" disabled={busy} aria-label="Start again" title="Start again" onClick={() => demo("/api/reset")}><RotateCcw size={18} /></button>
           </div>

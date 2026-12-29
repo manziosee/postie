@@ -1,5 +1,8 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { readLetter } from "../agent/letters.ts";
 import { brain } from "../agent/model.ts";
+import { ROOT } from "../config.ts";
 import * as box from "./box.ts";
 import * as deepgram from "./deepgram.ts";
 import { isConnected, type Provider } from "./gateway.ts";
@@ -30,7 +33,7 @@ export function smallPdf(lines: string[]): Buffer {
 const LETTER = smallPdf(["Riverbend Clinic, Patient Accounts", "2 November 2026", "Your remaining balance is $80.00.", "Please pay by 30 November 2026."]);
 
 async function readTestLetter(expected: "claude" | "gemini") {
-  if ((await brain()) !== expected) return "connected, but Postie uses Claude while both are connected";
+  if ((await brain()) !== expected) return `connected, but Postie is using ${await brain()} here`;
   const read = await readLetter([{ bytes: LETTER, mime: "application/pdf" }]);
   if (!read.amounts.some((a) => a.value === 80)) throw new Error("The letter was read, but the $80.00 was not found.");
   return `read a test letter from ${read.sender} and found $80.00`;
@@ -40,6 +43,11 @@ async function readTestLetter(expected: "claude" | "gemini") {
 const CHECKS: Record<Provider, () => Promise<string>> = {
   anthropic: () => readTestLetter("claude"),
   gemini: () => readTestLetter("gemini"),
+  async groq() {
+    if ((await brain()) !== "groq") return `connected, but Postie is using ${await brain()} here`;
+    const read = await readLetter([{ bytes: await fs.readFile(path.join(ROOT, "web/public/practice-letter.jpg")), mime: "image/jpeg" }]);
+    return `read the practice letter: ${read.title}`;
+  },
   async deepgram() {
     const audio = await deepgram.speak("Postie is ready for your letters.");
     const heard = await deepgram.transcribe(new Uint8Array(audio).buffer, "audio/mpeg");

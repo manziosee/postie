@@ -1,6 +1,7 @@
-import { Camera, ChevronRight } from "lucide-react";
+import { Camera, ChevronRight, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { count, daysBetween, niceDate, type CaseCard, type Overview, type Status } from "../api.ts";
+import { Consent, hasAgreed } from "../components/Consent.tsx";
 import { Pages } from "../components/Pages.tsx";
 import { Bird, Problem, ReadAloud, Scene, Stamp } from "../components/ui.tsx";
 
@@ -26,23 +27,37 @@ function headline(cases: CaseCard[]) {
   return cases.length ? "Nothing needs you today" : "Bring me the letter you're avoiding";
 }
 
-export function Home({ data, status, onSample, onFiles }: { data: Overview; status: Status | null; onSample: (t: Overview["tray"][number]) => void; onFiles: (files: File[]) => void }) {
+export function Home({ data, status, onSample, onFiles, onDelete }: { data: Overview; status: Status | null; onSample: (t: Overview["tray"][number]) => void; onFiles: (files: File[]) => void; onDelete: () => void }) {
   const picker = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
-  const [photos, setPhotos] = useState<File[] | null>(null);
+  const [photos, setPhotos] = useState<{ files: File[]; more: boolean } | null>(null);
+  const [asking, setAsking] = useState<{ files: File[] } | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
   // A PDF is a whole letter. Photos may be one page of several, so ask first.
-  const take = (files: File[]) => {
+  const take = async (files: File[]) => {
     const pdfs = files.filter((f) => f.type === "application/pdf");
     setWrong(null);
     if (!files.length) return;
     if (pdfs.length && files.length > 1) return setWrong("Add one PDF, or several photos of one letter.");
     if (files.some((f) => !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(f.type))) return setWrong("Postie can read PDF, JPEG, PNG and WebP files.");
-    if (pdfs.length) onFiles(files); else setPhotos(files);
+    if (!pdfs.length) return setPhotos({ files, more: false });
+    if (status?.pdf) return onFiles(files);
+    setOpening(true);
+    try { setPhotos(await (await import("../pdf.ts")).pdfToPhotos(files[0]!, most)); }
+    catch { setWrong("That PDF couldn't be opened. If it has a password, take photos of the pages instead."); }
+    finally { setOpening(false); }
+  };
+  // In the demo a visitor first reads where the letter goes.
+  const begin = (files: File[]) => {
+    if (data.mode === "demo" && !hasAgreed()) return setAsking({ files });
+    if (files.length) void take(files); else picker.current?.click();
   };
   const hour = new Date().getHours(), hello = hour < 12 ? "Good morning." : hour < 18 ? "Good afternoon." : "Good evening.";
   const cases = [...data.cases].sort((a, b) => ORDER[a.state] - ORDER[b.state]);
   const spare = (3 - (cases.length % 3)) % 3;
+  const most = status?.pages ?? 6;
   const canRead = status?.canRead ?? false;
 
   return (
@@ -66,15 +81,18 @@ export function Home({ data, status, onSample, onFiles }: { data: Overview; stat
           <div className="frame"><div className="wrap grid items-center gap-y-8 py-10 gap-x-12 lg:grid-cols-[17rem_minmax(0,1fr)]">
             <div className={`-m-5 rounded-2xl p-5 outline-dashed outline-2 transition-colors ${over ? "bg-ice outline-post" : "outline-transparent"}`}
               onDragOver={(e) => { e.preventDefault(); setOver(canRead); }} onDragLeave={() => setOver(false)}
-              onDrop={(e) => { e.preventDefault(); setOver(false); if (canRead) take([...e.dataTransfer.files]); }}>
+              onDrop={(e) => { e.preventDefault(); setOver(false); if (canRead) begin([...e.dataTransfer.files]); }}>
               <h2 id="counter" className="text-3xl">{data.tray.length ? `${count(data.tray.length, "new letter")} on the counter` : "Got another letter?"}</h2>
             <div className="mt-5 grid justify-items-start gap-3">
-              <button type="button" className="btn btn-main" disabled={!canRead} onClick={() => picker.current?.click()}><Camera size={22} />Add a letter</button>
+              <button type="button" className="btn btn-main" disabled={!canRead || opening} onClick={() => begin([])}><Camera size={22} />{opening ? "Opening the PDF…" : "Add a letter"}</button>
               <input ref={picker} type="file" multiple className="sr-only" tabIndex={-1} aria-label="Choose a letter" accept="application/pdf,image/jpeg,image/png,image/webp"
-                onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; take(files); }} />
+                onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; void take(files); }} />
               <p className="max-w-[34ch] text-soft">
-                {!canRead ? "This demo opens sample letters only, so nobody's private mail is sent to an AI service." : data.mode === "demo" ? "Choose or drop a PDF, or photos of each page. Please don't use real private letters in this demo." : "Choose or drop a PDF, or photos of each page."}
+                {!canRead ? "This demo opens sample letters only, so nobody's private mail is sent to an AI service." : data.mode === "demo" ? `Choose or drop a PDF, or photos of up to ${most} pages. Up to 5 letters each.` : "Choose or drop a PDF, or photos of each page."}
               </p>
+              {canRead && data.mode === "demo" && data.ownLetters > 0 && (deleting
+                ? <div className="grid gap-3 rounded-2xl bg-ice p-4"><p className="font-medium">Delete every letter you added? This also starts the demo again.</p><div className="flex flex-wrap gap-2"><button type="button" autoFocus className="btn btn-dark" onClick={() => { setDeleting(false); onDelete(); }}>Yes, delete</button><button type="button" className="btn btn-line" onClick={() => setDeleting(false)}>Keep them</button></div></div>
+                : <button type="button" className="btn btn-line" onClick={() => setDeleting(true)}><Trash2 size={18} />Delete my letters</button>)}
               <Problem>{wrong}</Problem>
             </div>
             </div>
@@ -133,7 +151,8 @@ export function Home({ data, status, onSample, onFiles }: { data: Overview; stat
           </div></div>
         </section>
       )}
-      {photos && <Pages first={photos} onClose={() => setPhotos(null)} onRead={(files) => { setPhotos(null); onFiles(files); }} />}
+      {asking && <Consent reader={status?.brain ?? null} onClose={() => setAsking(null)} onAgree={(practice) => { const files = practice ? [practice] : asking.files; setAsking(null); if (files.length) void take(files); else picker.current?.click(); }} />}
+      {photos && <Pages first={photos.files} more={photos.more} max={most} onClose={() => setPhotos(null)} onRead={(files) => { setPhotos(null); onFiles(files); }} />}
     </>
   );
 }

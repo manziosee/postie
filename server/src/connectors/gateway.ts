@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-export const PROVIDERS = ["anthropic", "gemini", "box", "deepgram", "pinecone"] as const;
+export const PROVIDERS = ["anthropic", "gemini", "groq", "box", "deepgram", "pinecone"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export interface Connection {
@@ -71,7 +71,7 @@ export function readFindResult(provider: Provider, result: FindResult): Connecti
 const trim = (url: string) => url.replace(/\/+$/, "");
 
 export class ConnectorError extends Error {
-  constructor(readonly provider: Provider, readonly status: number, detail: string) {
+  constructor(readonly provider: Provider, readonly status: number, detail: string, readonly retryAfter = 0) {
     super(`${provider} connector returned ${status}: ${detail.slice(0, 300)}`);
   }
 }
@@ -79,6 +79,7 @@ export class ConnectorError extends Error {
 /** Local development only: without a Sprite there is no gateway, so a key from .env is used directly. */
 const DIRECT: Partial<Record<Provider, { url: string; key: string; header: string; prefix?: string }>> = {
   gemini: { url: "https://generativelanguage.googleapis.com", key: "GEMINI_API_KEY", header: "x-goog-api-key" },
+  groq: { url: "https://api.groq.com/openai/v1", key: "GROQ_API_KEY", header: "authorization", prefix: "Bearer " },
   deepgram: { url: "https://api.deepgram.com", key: "DEEPGRAM_API_KEY", header: "authorization", prefix: "Token " },
   pinecone: { url: "https://api.pinecone.io", key: "PINECONE_API_KEY", header: "api-key" },
 };
@@ -105,7 +106,7 @@ export async function call(provider: Provider, path: string, init: RequestInit =
     if (response.ok) return response;
     const detail = await response.text();
     // Short outages at a provider or the gateway usually pass within seconds.
-    if (![502, 503, 504].includes(response.status) || attempt === retryAfterMs.length) throw new ConnectorError(provider, response.status, detail);
+    if (![502, 503, 504].includes(response.status) || attempt === retryAfterMs.length) throw new ConnectorError(provider, response.status, detail, Number(response.headers.get("retry-after")) || 0);
     await new Promise((resolve) => setTimeout(resolve, retryAfterMs[attempt]));
   }
 }

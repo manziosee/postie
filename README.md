@@ -61,6 +61,7 @@ Postie is built so that this has nothing to work with:
 | | Tool | What it does here |
 |:-:|---|---|
 | <img src="web/public/logos/flydotio.svg" width="26" alt="" /> | [Fly.io Sprites](https://fly.io/sprites) | Runs the app, keeps the cases on disk, sleeps when idle and wakes for the morning round |
+| <img src="web/public/logos/groq.svg" width="26" alt="" /> | [Groq](https://groq.com) | Reads the letters visitors add to the public demo. One model copies the words from the photo, a second one works out what they mean |
 | <img src="web/public/logos/gemini.svg" width="26" alt="" /> | [Google Gemini](https://ai.google.dev) | Reads photos and PDFs, writes drafts, answers questions, translates. If one model is over its limit, the next one is tried. Claude is used instead when it is connected |
 | <img src="web/public/logos/box.svg" width="26" alt="" /> | [Box](https://box.com) | Letter inbox, and an archive with one folder per case |
 | <img src="web/public/logos/deepgram.svg" width="26" alt="" /> | [Deepgram](https://deepgram.com) | Reads letters aloud and transcribes spoken questions |
@@ -88,7 +89,7 @@ flowchart LR
   end
   app --> gate[Sprites gateway, adds the keys]
   cron --> gate
-  gate --> model[Gemini or Claude]
+  gate --> model[Gemini, Groq or Claude]
   gate --> box[Box]
   gate --> deepgram[Deepgram]
   gate --> pinecone[Pinecone]
@@ -111,7 +112,7 @@ Open <http://localhost:5173> and choose **Try the demo**. If port 8080 is taken,
 4. Mark it as sent, go back to the post office and open the clinic's answer.
 5. Open the **National Parcel Authority** envelope to see the scam.
 
-To read your own letters locally, copy `.env.example` to `.env`, set `GEMINI_API_KEY` ([free](https://aistudio.google.com/apikey)) and `DEEPGRAM_API_KEY` for the voice, and restart. This is for local development only: on a Sprite, use the connector.
+To read your own letters locally, copy `.env.example` to `.env`, set `GEMINI_API_KEY` ([free](https://aistudio.google.com/apikey)) (or `GROQ_API_KEY`) and `DEEPGRAM_API_KEY` for the voice, and restart. This is for local development only: on a Sprite, use the connector.
 
 ## Put it on a Sprite
 
@@ -141,10 +142,10 @@ It creates a Fly.io token that works on that one Sprite for 60 days and stores i
 | Web address | Public | Your Fly.io organization only |
 | Mailbox | One per visitor, for 24 hours | One, kept |
 | Dates | Can skip ahead, always labelled | Real |
-| Adding your own letters | Off on Gemini's free plan, which may not be offered to visitors in Europe and lets Google staff read what is sent | On |
+| Adding your own letters | On when Groq is connected: after a privacy notice, up to 3 pages, 5 letters each. Off with only Gemini's free plan, which may not be offered to visitors in Europe | On |
 | Box and Pinecone | Off, so visitors' letters aren't copied | On |
 
-Expired demo mailboxes are deleted when a new visitor arrives or on the next morning round.
+Expired demo mailboxes are deleted the next time anyone opens the site, or on the next morning round. Visitors can delete their letters sooner.
 
 ## Commands
 
@@ -163,7 +164,7 @@ Expired demo mailboxes are deleted when a new visitor arrives or on the next mor
 ```
 server/src/logic.ts        Rules: late, matching, mismatched
 server/src/postoffice.ts   What happens to a mailbox
-server/src/agent/          Reading, drafting and answering with Gemini or Claude
+server/src/agent/          Reading, drafting and answering with Gemini, Groq or Claude
 server/src/connectors/     Gateway, Box, Deepgram, Pinecone
 server/src/app.ts          HTTP API
 server/src/openapi.ts      Its description, shown at /api/docs

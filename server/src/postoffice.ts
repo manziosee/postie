@@ -70,6 +70,14 @@ export class PostOffice {
     this.db.run("UPDATE mailboxes SET uploads = uploads + 1 WHERE id = ?", mailboxId);
   }
 
+  /** Forgets everything and starts again, but remembers how many letters this visitor has had read. */
+  resetMailbox(mailboxId: string) {
+    const used = this.mailbox(mailboxId)?.uploads ?? 0;
+    this.deleteMailbox(mailboxId);
+    this.createMailbox(mailboxId);
+    this.db.run("UPDATE mailboxes SET uploads = ? WHERE id = ?", used, mailboxId);
+  }
+
   private seed(mailboxId: string) {
     const today = this.today(mailboxId);
     this.insertIncoming(mailboxId, samples.water(today), { source: "sample" }, addDays(today, -28));
@@ -310,6 +318,7 @@ export class PostOffice {
       mode: config.mode,
       briefing: briefing(cases, tray.length, today),
       skipped: box.day_offset,
+      ownLetters: this.db.get<{ n: number }>("SELECT count(*) AS n FROM letters WHERE mailbox_id = ? AND direction = 'in' AND source <> 'sample'", mailboxId)!.n,
       lastReview: box.last_review,
       cases,
       tray: tray.map((id) => ({ id, ...trayLabels[id]! })),

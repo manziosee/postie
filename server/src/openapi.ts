@@ -52,7 +52,7 @@ export const openapi = {
     "/api/drafts/{id}/dismiss": { post: route("Drafts", "Discard a draft", ok, { id: DRAFT, errors: [404] }) },
     "/api/letters": {
       get: route("Letters", "Every letter, newest first", list(ref("Letter"))),
-      post: route("Letters", "Add a letter", ref("Received"), { bodyType: "multipart/form-data", body: object({ letter: { type: "array", maxItems: 6, items: { type: "string", format: "binary" }, description: "One PDF, or up to 6 photos (JPEG, PNG, WebP) of one letter in page order. 10 MB in all." } }), errors: [400, 413, 503] }),
+      post: route("Letters", "Add a letter", ref("Received"), { bodyType: "multipart/form-data", body: object({ letter: { type: "array", maxItems: 6, items: { type: "string", format: "binary" }, description: "One PDF, or photos (JPEG, PNG, WebP) of one letter in page order. /api/status gives the most `pages`, and whether a `pdf` is accepted. 10 MB in all." }, consent: { const: "yes", description: "Needed in the demo: the visitor accepted how the letter is handled." } }), errors: [400, 413, 503] }),
     },
     "/api/letters/{id}/file": { get: route("Letters", "The original photo or PDF", "application/octet-stream", { id: LETTER, description: "For a letter with several photos, add ?page=2 and so on.", errors: [404] }) },
     "/api/letters/{id}/translate": { post: route("Letters", "The explanation in another language", object({ explanation: string, nextStep: { type: ["string", "null"] } }), { id: LETTER, body: object({ language: { enum: ["fr", "sw", "rw"] } }), errors: [400, 404, 503] }) },
@@ -70,7 +70,7 @@ export const openapi = {
       Received: object({ caseId: string, letterId: string }),
       Status: object({
         connectors: list(object({ provider: string, status: { enum: ["connected", "restricted", "available", "none", "not_on_sprite"] } })),
-        brain: { enum: ["claude", "gemini", null] }, canRead: boolean, canSpeak: boolean, keysHere: integer,
+        brain: { enum: ["claude", "gemini", "groq", null] }, canRead: boolean, pages: integer, pdf: boolean, canSpeak: boolean, keysHere: integer,
       }),
       State: object({ today: { type: "string", format: "date" }, mode: { enum: ["demo", "personal"] }, briefing: string, skipped: integer, cases: list({ type: "object" }) }),
       Diary: object({

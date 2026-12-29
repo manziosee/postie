@@ -75,6 +75,8 @@ TypeScript for both frontend and backend.
 
 **Why Gemini:** Claude's API needs a paid account. Gemini's free plan reads photos and PDFs, works in Rwanda, and has a Sprites connector. Its free terms matter: Google may use what is sent, staff may read it, and it may not be offered to users in Europe. So the public demo keeps visitors' letters away from it, and we use invented letters only.
 
+**Why Groq for visitors:** it is free, its terms allow serving an app's users, it doesn't train on what is sent and by default keeps no copy. Its photo model judged letters badly on its own, so it only copies the words and gpt-oss-120b works out the facts.
+
 ## Everything we are building
 
 `[x]` is built and tested on a computer. `[ ]` is still to do.
@@ -99,6 +101,7 @@ TypeScript for both frontend and backend.
 - [x] Landing, Post office, Case, Letters, Dates, Ask, How it works, Safety, Connections
 - [x] Nav that stays in place, footer, phone layouts, calendar files, read aloud
 - [x] Add a letter by PDF or up to 6 photos, reorder pages, and try again if reading fails
+- [x] Visitors can add their own letters: privacy notice, practice letter, limits, and a delete button. PDFs become photos in the browser
 - [ ] Take a photo with a real phone
 - [x] Ask by voice, checked in a browser at phone size with a recorded question
 - [ ] Ask by voice on a real phone
@@ -115,6 +118,7 @@ TypeScript for both frontend and backend.
 | Pinecone | Yes | Yes | Yes, live test passed Dec 25 |
 | Box | Yes | Not possible | Yes, live test passed Dec 25 |
 | Gemini | Yes | Yes | Yes, live test passed Dec 25 |
+| Groq (Custom API) | Yes | Yes | Not yet: add it in the dashboard |
 
 `npm run connectors:test` on the Sprite proves each one. The public demo keeps Box and Pinecone off so visitors' letters aren't copied, so film those two in personal mode.
 
@@ -138,8 +142,8 @@ TypeScript for both frontend and backend.
 
 - **Real paper.** The test letters were made on a computer. Try real handwriting and creased paper. The sample letters' explanations are written by hand.
 - **Model choice.** Gemini 3.5 Flash-Lite took 3 to 6 seconds. 3.8 Flash took 16 seconds to over 2 minutes on the free plan, so we don't use it.
-- **Visitors can't try the AI.** On the free plan the public demo shows samples only. A small paid Gemini budget would let judges add a letter, which would make the demo much stronger.
-- **Connectors in the public demo.** Only Deepgram works for visitors. Box and Pinecone need the private Sprite and must be filmed.
+- **Few free readings.** Groq's free plan allows about 100 requests a day for everyone together, and one letter at a time. A paid plan lifts this if many people come.
+- **Connectors in the public demo.** Deepgram and Groq work for visitors. Box and Pinecone need the private Sprite and must be filmed.
 - **Accessibility.** An automatic check (axe) finds no problems on any page. Still try a real screen reader.
 - **Sleeping Sprite.** One visit after a long pause answered in 2.6 seconds on Dec 29.
 

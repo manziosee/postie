@@ -7,7 +7,7 @@ import { bodyLimit } from "hono/body-limit";
 import { getCookie, setCookie } from "hono/cookie";
 import { secureHeaders } from "hono/secure-headers";
 import { writeDraft } from "./agent/letters.ts";
-import { brain, modelReady, NotConnected } from "./agent/model.ts";
+import { brain, limits, modelReady, NotConnected } from "./agent/model.ts";
 import { ask, explainIn, filePath, improveDraft, mailboxDir, sniff, takeIn } from "./agent/tasks.ts";
 import { config, keysOnThisMachine, ROOT } from "./config.ts";
 import * as deepgram from "./connectors/deepgram.ts";
@@ -33,7 +33,21 @@ class DailyBudget {
   }
 }
 
-const MAX_PAGES = 6;
+/** Counts tries from one internet address in a day. Kept in memory only, never written down. */
+class PerAddress {
+  private day = "";
+  private readonly seen = new Map<string, number>();
+  take(address: string) {
+    const today = realToday();
+    if (today !== this.day) { this.day = today; this.seen.clear(); }
+    const used = this.seen.get(address) ?? 0;
+    if (used >= config.uploadsPerAddress) throw new Refused("Too many letters have come from your internet connection today. Please try again tomorrow.");
+    this.seen.set(address, used + 1);
+  }
+}
+
+/** Fly.io writes these headers. In a list, only the last entry was added by the nearest proxy; a visitor can invent the others. */
+const addressOf = (c: Context) => c.req.header("fly-client-ip") ?? c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "unknown";
 
 const text = (value: unknown, max: number, name: string) => {
   if (typeof value !== "string" || !value.trim()) throw new Refused(`${name} is empty.`);
@@ -46,6 +60,7 @@ const body = async (c: Context) => ((await c.req.json().catch(() => ({}))) ?? {}
 export function createApp(office: PostOffice) {
   const app = new Hono<Env>();
   const uploads = new DailyBudget(config.demoUploadsPerDay);
+  const addresses = new PerAddress();
   const thinking = new DailyBudget(200);
   const voice = new DailyBudget(300);
 
@@ -53,6 +68,7 @@ export function createApp(office: PostOffice) {
     contentSecurityPolicy: {
       defaultSrc: ["'self'"], imgSrc: ["'self'", "data:", "blob:"], mediaSrc: ["'self'", "blob:"],
       styleSrc: ["'self'", "'unsafe-inline'"], fontSrc: ["'self'", "data:"], objectSrc: ["'none'"], frameAncestors: ["'none'"],
+      scriptSrc: ["'self'", "'wasm-unsafe-eval'"], // the PDF reader in the browser decodes scans with WebAssembly
     },
   }));
 
@@ -60,6 +76,11 @@ export function createApp(office: PostOffice) {
     if (error instanceof NotFound) return c.json({ error: "Not found." }, 404);
     if (error instanceof Refused) return c.json({ error: error.message }, 400);
     if (error instanceof NotConnected) return c.json({ error: "Postie can only read the sample letters here." }, 503);
+    if (error instanceof ConnectorError && error.status === 413) return c.json({ error: "That letter is too long for Postie. Try fewer pages." }, 400);
+    if (error instanceof ConnectorError && error.status === 429 && error.retryAfter > 120) {
+      console.error(error.message);
+      return c.json({ error: `Postie has used up its free reading for now. Please try again in about ${Math.ceil(error.retryAfter / 60)} minutes. The sample letters still work.` }, 503);
+    }
     const busy = error.name === "TimeoutError" || (error instanceof ConnectorError && [429, 502, 503, 504].includes(error.status));
     if (busy) {
       console.error(error.message);
@@ -81,17 +102,21 @@ export function createApp(office: PostOffice) {
 
   app.use("/api/*", bodyLimit({ maxSize: config.maxUploadBytes + 100_000, onError: (c) => c.json({ error: "That is larger than 10 MB." }, 413) }));
 
+  const clearExpired = async () => {
+    for (const id of office.expiredMailboxes(config.demoLifetimeHours)) {
+      office.deleteMailbox(id);
+      await fs.rm(mailboxDir(id), { recursive: true, force: true });
+    }
+  };
+
   app.use("/api/*", async (c, next) => {
     if (config.mode === "personal") {
       if (!office.mailbox("me")) office.createMailbox("me", false);
       c.set("mailbox", "me");
     } else {
+      await clearExpired();
       let box = office.mailbox(getCookie(c, "postie"));
       if (!box) {
-        for (const id of office.expiredMailboxes(config.demoLifetimeHours)) {
-          office.deleteMailbox(id);
-          await fs.rm(mailboxDir(id), { recursive: true, force: true });
-        }
         box = office.createMailbox();
         setCookie(c, "postie", box.id, {
           httpOnly: true, sameSite: "Lax", path: "/", maxAge: config.demoLifetimeHours * 3600,
@@ -113,6 +138,7 @@ export function createApp(office: PostOffice) {
       connectors: connectors.map(({ provider, status }) => ({ provider, status })),
       brain: await brain(),
       canRead: await modelReady(),
+      ...(await limits()),
       canSpeak: connectors.some((x) => x.provider === "deepgram" && x.status === "connected"),
       keysHere: keysOnThisMachine().length,
     });
@@ -147,18 +173,23 @@ export function createApp(office: PostOffice) {
 
   app.post("/api/letters", async (c) => {
     if (!(await modelReady())) throw new NotConnected();
-    const files = [(await c.req.parseBody({ all: true })).letter].flat().filter((f) => f instanceof File);
+    const { pages: most, pdf } = await limits();
+    const form = await c.req.parseBody({ all: true });
+    if (config.mode === "demo" && form.consent !== "yes") throw new Refused("Please read and accept how your letter is handled first.");
+    const files = [form.letter].flat().filter((f) => f instanceof File);
     if (!files.length) throw new Refused("Choose a photo or a PDF.");
-    if (files.length > MAX_PAGES) throw new Refused(`Postie can read up to ${MAX_PAGES} photos of one letter.`);
+    if (files.length > most) throw new Refused(`Postie can read up to ${most} photos of one letter.`);
     const pages = await Promise.all(files.map(async (file) => {
       const bytes = Buffer.from(await file.arrayBuffer()), mime = sniff(bytes);
       if (!mime) throw new Refused("Postie can read PDF, JPEG, PNG and WebP files.");
       return { bytes, mime };
     }));
+    if (!pdf && pages.some((p) => p.mime === "application/pdf")) throw new Refused("Here Postie reads photos. Its website turns a PDF into photos for you.");
     if (pages.length > 1 && pages.some((p) => p.mime === "application/pdf")) throw new Refused("Add one PDF, or several photos of one letter.");
     if (config.mode === "demo" && office.mailbox(c.var.mailbox)!.uploads >= config.uploadsPerMailbox) {
       throw new Refused(`The demo reads up to ${config.uploadsPerMailbox} of your own letters.`);
     }
+    if (config.mode === "demo") addresses.take(addressOf(c));
     uploads.take();
     const result = await takeIn(office, c.var.mailbox, pages, files[0]!.name);
     office.countUpload(c.var.mailbox); // a letter that could not be read doesn't count against the visitor
@@ -226,13 +257,15 @@ export function createApp(office: PostOffice) {
 
   app.post("/api/reset", async (c) => {
     if (config.mode !== "demo") throw new Refused("Only the demo can be reset.");
-    office.deleteMailbox(c.var.mailbox);
+    office.resetMailbox(c.var.mailbox);
     await fs.rm(mailboxDir(c.var.mailbox), { recursive: true, force: true });
-    office.createMailbox(c.var.mailbox);
     return c.json(office.overview(c.var.mailbox));
   });
 
   app.all("/api/*", (c) => c.json({ error: "Not found." }, 404));
+
+  const pdfjs = path.dirname(createRequire(import.meta.url).resolve("pdfjs-dist/package.json"));
+  app.use("/pdfjs/*", serveStatic({ root: path.relative(process.cwd(), pdfjs), rewriteRequestPath: (p) => p.replace(/^\/pdfjs/, "") }));
 
   const dist = path.relative(process.cwd(), path.join(ROOT, "web/dist")) || ".";
   app.use("/*", serveStatic({ root: dist }));

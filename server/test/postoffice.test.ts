@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { search } from "../src/agent/tasks.ts";
 import { createApp } from "../src/app.ts";
 import { Db } from "../src/db.ts";
@@ -167,7 +167,9 @@ describe("the web app", () => {
   it("says so when no model is connected", async () => {
     const form = new FormData();
     form.append("letter", new File(["%PDF-1.7"], "a.pdf"));
+    vi.stubEnv("GROQ_API_KEY", "");
     const response = await createApp(office).request("/api/letters", { method: "POST", body: form });
     expect(response.status).toBe(503);
+    vi.unstubAllEnvs();
   });
 });

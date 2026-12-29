@@ -17,6 +17,8 @@ export function Opening({ sender, load, canSpeak, onClose, onGo }: {
   const [opened, setOpened] = useState<Opened | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [out, setOut] = useState(false);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 6000); return () => clearTimeout(t); }, []);
 
   // The files stay in `load`, so a failed letter can be tried again without choosing it again.
   const read = () => {
@@ -48,7 +50,7 @@ export function Opening({ sender, load, canSpeak, onClose, onGo }: {
             <motion.div className="absolute inset-x-2.5 top-2.5 h-[52%] origin-top bg-[#e6e1d0] [clip-path:polygon(0_0,100%_0,50%_100%)]" animate={opened ? { rotateX: 180 } : { rotateX: 0 }} transition={{ duration: still ? 0 : 0.42 }} />
             <p className="absolute inset-x-6 bottom-6 truncate text-center font-type text-lg text-ink">{sender}</p>
           </motion.div>
-          {error ? <Problem>{error}</Problem> : <p role="status" className="text-lg font-medium text-white">Postie is reading it…</p>}
+          {error ? <Problem>{error}</Problem> : <p role="status" className="text-center text-lg font-medium text-white">Postie is reading it…{slow && <span className="block font-normal text-[#c3cfcd]">When it's busy, this can take up to a minute.</span>}</p>}
           <div className="flex flex-wrap justify-center gap-3">
             {error && <button type="button" autoFocus className="btn btn-main" onClick={read}><RotateCcw size={18} />Try again</button>}
             <button type="button" className="btn btn-night" onClick={() => dialog.current?.close()}>{error ? "Close" : "Leave it for now"}</button>

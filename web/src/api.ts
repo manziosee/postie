@@ -8,7 +8,7 @@ export interface CaseCard {
   letters: number; hasDraft: boolean; mismatch: boolean;
 }
 export interface Overview {
-  today: string; mode: "demo" | "personal"; briefing: string; skipped: number; lastReview: string | null; cases: CaseCard[];
+  today: string; mode: "demo" | "personal"; briefing: string; skipped: number; ownLetters: number; lastReview: string | null; cases: CaseCard[];
   tray: { id: string; sender: string; hint: string }[];
   events: { case_id: string | null; on_date: string; text: string }[];
 }
@@ -31,7 +31,7 @@ export interface Conflict {
 }
 export interface Detail { today: string; case: CaseCard; letters: Letter[]; draft: Draft | null; conflicts: Conflict[] }
 export interface Status {
-  connectors: { provider: string; status: string }[]; brain: "claude" | "gemini" | null; canRead: boolean; canSpeak: boolean; keysHere: number;
+  connectors: { provider: string; status: string }[]; brain: "claude" | "gemini" | "groq" | null; canRead: boolean; pages: number; pdf: boolean; canSpeak: boolean; keysHere: number;
 }
 export interface Answer { mode: "answer" | "search"; answer: string; sources: { caseId: string; title: string; date: string; quote: string }[] }
 
@@ -53,6 +53,7 @@ export const send = <T = unknown>(path: string, body: unknown = {}, method = "PO
 export const upload = (files: File[]) => {
   const form = new FormData();
   for (const file of files) form.append("letter", file);
+  form.append("consent", "yes"); // the demo asks first, in Consent.tsx
   return request<{ caseId: string; letterId: string }>("/api/letters", { method: "POST", body: form });
 };
 export const transcribe = (audio: Blob) =>

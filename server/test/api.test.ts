@@ -19,6 +19,7 @@ let reply: unknown;
 beforeEach(() => {
   sent = [];
   vi.stubEnv("ANTHROPIC_GATEWAY_URL", "");
+  vi.stubEnv("GROQ_API_KEY", ""); // the developer's own .env must not change the tests
   vi.stubEnv("GEMINI_GATEWAY_URL", "http://gateway.test/gemini/c1");
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     sent.push({ url, headers: new Headers(init.headers), body: JSON.parse(String(init.body)) });
@@ -46,6 +47,7 @@ it("never sends a public visitor's letter to Gemini", async () => {
   await expect(generate(request)).rejects.toThrow(NotConnected);
   const form = new FormData();
   form.append("letter", new File(["%PDF-1.7"], "a.pdf"));
+  form.append("consent", "yes");
   expect((await app.request("/api/letters", { method: "POST", body: form })).status).toBe(503);
   expect(sent).toEqual([]);
 });
@@ -58,7 +60,7 @@ it("reads several photos as one letter and keeps every page", async () => {
     const facts = { transcript: "Page one. Page two.", sender: "Harbour Council", reference: null, letter_date: null, title: "Parking", explanation: "A note.", next_step: null, amounts: [], deadlines: [], scam: { likely: false, reasons: [] }, orders_to_ai: [], unreadable: [] };
     reply = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(facts) }] } }] };
     const jpg = (n: number) => new File([new Uint8Array([0xff, 0xd8, 0xff, n])], `${n}.jpg`);
-    const add = (files: File[], cookie = "") => { const form = new FormData(); for (const f of files) form.append("letter", f); return app.request("/api/letters", { method: "POST", body: form, headers: { cookie } }); };
+    const add = (files: File[], cookie = "") => { const form = new FormData(); for (const f of files) form.append("letter", f); form.append("consent", "yes"); return app.request("/api/letters", { method: "POST", body: form, headers: { cookie } }); };
     const response = await add([jpg(1), jpg(2)]);
     expect(response.status).toBe(200);
     const cookie = response.headers.get("set-cookie")!.split(";")[0]!, { letterId } = (await response.json()) as { letterId: string };

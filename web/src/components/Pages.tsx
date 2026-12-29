@@ -2,7 +2,6 @@ import { ArrowLeft, ArrowRight, Camera, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { count } from "../api.ts";
 
-const MAX = 6;
 const TYPES = "image/jpeg,image/png,image/webp";
 
 /** Phone photos are far larger than a reader needs, and six of them must fit in one upload. */
@@ -22,13 +21,13 @@ let next = 0;
 const page = (file: File): Page => ({ id: next++, file, url: URL.createObjectURL(file) });
 
 /** Puts the photos of one letter in order before Postie reads them. */
-export function Pages({ first, onClose, onRead }: { first: File[]; onClose: () => void; onRead: (files: File[]) => void }) {
+export function Pages({ first, max: MAX, more = false, onClose, onRead }: { first: File[]; max: number; more?: boolean; onClose: () => void; onRead: (files: File[]) => void }) {
   const dialog = useRef<HTMLDialogElement>(null), picker = useRef<HTMLInputElement>(null);
   const [pages, setPages] = useState<Page[]>([]);
   const [busy, setBusy] = useState(false);
-  const [extra, setExtra] = useState(false);
+  const [extra, setExtra] = useState(more);
   const add = (files: File[]) => setPages((now) => { const room = MAX - now.length; setExtra(files.length > room); return [...now, ...files.slice(0, Math.max(0, room)).map(page)]; });
-  useEffect(() => { dialog.current?.showModal(); setPages(first.slice(0, MAX).map(page)); setExtra(first.length > MAX); }, []);
+  useEffect(() => { dialog.current?.showModal(); setPages(first.slice(0, MAX).map(page)); setExtra(more || first.length > MAX); }, []);
   const urls = useRef<Page[]>([]); urls.current = pages;
   useEffect(() => () => urls.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
   const move = (i: number, by: number) => setPages((now) => { const list = [...now]; [list[i], list[i + by]] = [list[i + by]!, list[i]!]; return list; });
