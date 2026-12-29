@@ -8,7 +8,7 @@ import { whatNow } from "./Home.tsx";
 import { CaseRows } from "./Office.tsx";
 
 const RECEIVED = "#c23a1e", SENT = "#0a86a8";
-const SUBJECTS: Record<Category, string> = { bill: "Bills and money", appointment: "Appointments", meeting: "Meetings", reservation: "Reservations", delivery: "Deliveries", official: "Official", work: "Work", personal: "Personal", news: "News", other: "Other", scam: "Likely scams" };
+const SUBJECTS: Record<Category, string> = { bill: "Bills and money", appointment: "Appointments", meeting: "Meetings", reservation: "Reservations", delivery: "Deliveries", official: "Official", job: "Jobs and offers", work: "Work", report: "Reports", personal: "Personal", news: "News", other: "Other", scam: "Likely scams" };
 const WHO = { everyday: "you", developer: "a developer", manager: "a project manager", founder: "a founder" };
 const toggle = (on: boolean) => `min-h-8 rounded-md px-2.5 text-[0.8125rem] font-medium ${on ? "bg-white shadow-sm" : "text-soft hover:text-ink"}`;
 

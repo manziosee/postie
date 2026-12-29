@@ -13,10 +13,15 @@ const Step = ({ n, title, done, children }: { n: number; title: string; done?: b
   <li className="flex gap-4"><span className={`grid size-9 shrink-0 place-items-center rounded-full font-title text-xl text-white ${done ? "bg-leaf" : "bg-ink"}`}>{done ? <Check size={19} /> : n}</span><div className="min-w-0 flex-1"><h3 className="pt-1.5 text-lg">{title}</h3><div className="mt-1.5 text-soft">{children}</div></div></li>
 );
 
-const ALWAYS = ["invoice", "receipt", "bill", "payment", "refund", "booking", "reservation", "itinerary", "appointment", "meeting", "standup", "\"stand-up\"", "interview", "invitation", "rescheduled", "deadline", "overdue", "filename:ics"];
-const ALSO: Record<Role, string[]> = { everyday: ["delivery", "renewal", "insurance", "school", "clinic"], developer: ["\"build failed\"", "\"review requested\"", "incident", "outage", "\"security alert\"", "expires"], manager: ["approval", "blocked", "milestone", "sprint", "\"action required\""], founder: ["contract", "investor", "\"board meeting\"", "signature", "proposal", "payroll"] };
-/** A Gmail search that finds what Postie should see. */
-const filterFor = (role: Role) => `{${[...ALWAYS, ...ALSO[role]].join(" ")}}`;
+const ALWAYS = `invoice invoices receipt bill payment refund booking reservation itinerary appointment meeting standup "stand-up" interview invitation rescheduled deadline overdue filename:ics "job offer" "offer letter" "your application" recruiter hiring shortlisted freelance collaboration "weekly summary" "weekly report" "monthly report"`;
+const ALSO: Record<Role, string> = {
+  everyday: `delivery renewal insurance school clinic`,
+  developer: `from:notifications@github.com from:uptimerobot.com "is down" "build failed" "deploy failed" "review requested" incident outage "security alert" allowance quota expires "page views"`,
+  manager: `approval blocked milestone sprint "action required"`,
+  founder: `contract investor "board meeting" signature proposal payroll "page views"`,
+};
+/** A Gmail search that finds what Postie should see, but never codes and links that open an account. */
+const filterFor = (role: Role) => `{${ALWAYS} ${ALSO[role]}} -"verification code" -"one-time" -"reset your password"`;
 
 const STATUS: Record<string, string> = { queued: "Waiting to be read", reading: "Being read", read: "Read", set_aside: "Set aside", failed: "Couldn't be read" };
 
@@ -46,7 +51,7 @@ function Email({ data, refresh }: { data: Overview; refresh: () => Promise<void>
   }, [connected, proven, refresh]);
   return (
     <section className="card"><div className="flex items-center gap-3"><span className="grid size-12 place-items-center rounded-xl bg-[#cbdff8]"><Inbox size={24} /></span><h2>Gmail or any other email</h2></div>
-      <p className="mt-3 max-w-[62ch] text-soft">Postie has its own address. Your mail is forwarded there, so it never needs your email password. It catches bills, bookings, appointments, meetings and stand-ups, plus what matters in your work, and sets newsletters aside.</p>
+      <p className="mt-3 max-w-[62ch] text-soft">Postie has its own address. Your mail is forwarded there, so it never needs your email password. It catches bills, bookings, appointments, meetings and job replies, plus what matters in your work, and sets newsletters aside.</p>
       <div className="mt-4"><Problem>{error}</Problem></div>
       {!mail ? !error && <p role="status" className="mt-4">Asking the mail desk…</p>
         : data.mode === "demo" ? <div className="mt-4 rounded-xl bg-ice p-4"><p>Email needs a post office of your own, because the demo keeps nothing.</p><a href="#/register" className="btn btn-main mt-3">Make mine</a></div>

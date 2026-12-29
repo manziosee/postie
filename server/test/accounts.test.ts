@@ -10,7 +10,7 @@ let office: PostOffice, app: ReturnType<typeof createApp>;
 const ada = { name: "Ada", email: "Ada@Example.com", password: "correct horse", role: "developer" };
 const facts = (over: object = {}) => ({
   transcript: "x", sender: "Lake Hotel", reference: "R1", letter_date: "2026-12-29", title: "Hotel booking", explanation: "You booked a room.", next_step: null, amounts: [], deadlines: [],
-  scam: { likely: false, reasons: [] }, orders_to_ai: [], unreadable: [], category: "reservation", events: [{ what: "Check in", date: "2027-01-08", time: "14:00", place: "Lake Hotel", repeats: "once" }], matters: { yes: true, why: "You asked about trips" }, ...over,
+  scam: { likely: false, reasons: [] }, orders_to_ai: [], about: { name: "", state: "none" }, unreadable: [], category: "reservation", events: [{ what: "Check in", date: "2027-01-08", time: "14:00", place: "Lake Hotel", repeats: "once" }], matters: { yes: true, why: "You asked about trips" }, ...over,
 });
 let reply: unknown = facts();
 
@@ -160,4 +160,22 @@ it("keeps a changed invite in its first case, and doesn't call a meeting a probl
   await takeInText(office, box, "Review cancelled", { invite: invite("15:00", true) });
   now = await state(cookie);
   expect(now.agenda).toEqual([]);
+});
+
+it("files outages at once, and keeps a report that looks like a newsletter", async () => {
+  await join();
+  const mail = new Mail(office), box = office.db.get<{ id: string }>("SELECT mailbox_id AS id FROM users")!.id;
+  mail.start(box, "ada@example.com");
+  mail.sort(message({ subject: mail.link(box)!.code }));
+  const sent = { to: ["shop@noreply.github.com"], headers: { "X-Forwarded-For": "ada@example.com postie@agentmail.to", "List-Unsubscribe": "<x>" } };
+  const down = message({ ...sent, from: "UptimeRobot <alert@uptimerobot.com>", subject: "Monitor is DOWN: api.example.com" });
+  mail.sort(down); mail.sort(down); // the website and the morning round may both see it
+  mail.sort(message({ ...sent, from: "GitHub <notifications@github.com>", subject: "[ada/shop] Run failed: CI - main (1a2b3c4)" }));
+  expect(office.mailCounts(box)).toEqual({ read: 2, setAside: 0, waiting: 0 });
+  expect(office.overview(box).cases.map((c) => c.state)).toEqual(["needs_you", "needs_you"]);
+  mail.sort(message({ ...sent, from: "Afterhours <hi@example.org>", subject: "📊 Your Afterhours week: 17 visitors" }));
+  reply = facts({ category: "news", about: { name: "Afterhours", state: "report" } });
+  vi.stubGlobal("fetch", async () => Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(reply) } }] }));
+  await mail.readQueue();
+  expect(office.mailCounts(box)).toEqual({ read: 3, setAside: 0, waiting: 0 });
 });

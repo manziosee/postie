@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NotConnected } from "./agent/model.ts";
+import { readNotice } from "./notices.ts";
 import { sniff, takeIn, takeInText } from "./agent/tasks.ts";
 import { cleanEmail } from "./accounts.ts";
 import { config } from "./config.ts";
@@ -19,7 +20,7 @@ const plain = (html: string) => html.replace(/<(style|script|head)[\s\S]*?<\/\1>
   .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*/g, "\n\n").trim();
 
 /** Words that make a bulk message worth reading anyway. Everything else sent in bulk is set aside without an AI call. */
-const WORTH_READING = /invoice|receipt|\bbill|payment|refund|statement|renew|expir|booking|booked|reservation|itinerary|ticket|flight|check-?in|appointment|\bdue\b|overdue|deadline|reminder|meeting|stand-?up|\bsync\b|\bcall\b|interview|calendar|invit|resched|cancel|zoom|\bmeet\b|deliver|contract/i;
+const WORTH_READING = /invoice|receipt|\bbill|payment|refund|statement|renew|expir|booking|booked|reservation|itinerary|ticket|flight|check-?in|appointment|\bdue\b|overdue|deadline|reminder|meeting|stand-?up|\bsync\b|\bcall\b|interview|calendar|invit|resched|cancel|zoom|\bmeet\b|deliver|contract|application|applied|candidate|recruit|hiring|job offer|offer letter|opportunit|collaborat|freelance|weekly (summary|report)|monthly (summary|report)|your .*\b(week|month)\b|visitors|usage|allowance|quota|limit|\bis (down|up)\b|outage|incident|fail/i;
 /** Each role adds its own words. They never take any away. */
 const ALSO: Record<Role, RegExp> = {
   everyday: /school|clinic|council|insurance|\btax/i,
@@ -120,11 +121,18 @@ export class Mail {
     const people = [from, ...header("x-forwarded-for").split(/[\s,]+/), ...(m.to ?? []), ...(m.cc ?? [])].map(bare).filter((a) => a.includes("@"));
     const link = people.map((a) => this.db.get<Link>("SELECT * FROM mail_links WHERE email = ? AND verified_at IS NOT NULL", a)).find(Boolean);
     if (!link) return put(null, "ignored");
+    const text = (m.text?.trim() || plain(m.html ?? "")).slice(0, LONGEST), date = m.timestamp.slice(0, 10), whole = `From: ${m.from}\nSubject: ${subject}\nDate: ${date}\n\n${text}`;
+    const notice = readNotice(from, subject, whole, date);
+    if (notice) {
+      // Only the program that writes the line first may open the case.
+      if (!put(link.mailbox_id, "read").changes) return;
+      const { caseId } = this.office.receive(link.mailbox_id, notice, { source: "claude", externalId: `mail:${m.message_id}` });
+      return this.db.run("UPDATE mail SET case_id = ? WHERE id = ?", caseId, m.message_id);
+    }
     const invite = (m.attachments ?? []).find((a) => a.size <= 500_000 && (/calendar/i.test(a.content_type ?? "") || /\.ics$/i.test(a.filename ?? "")));
     if (from !== link.email && (header("list-unsubscribe") || /bulk|list/i.test(header("precedence"))) && !WORTH_READING.test(subject) && !ALSO[this.office.role(link.mailbox_id)].test(subject) && !invite) return put(link.mailbox_id, "set_aside", { reason: "Sent to many people" });
     const files = (m.attachments ?? []).filter((a) => a.content_disposition !== "inline" && a.size <= config.maxUploadBytes && /pdf|jpe?g|png|webp/i.test(a.content_type ?? ""));
-    const text = (m.text?.trim() || plain(m.html ?? "")).slice(0, LONGEST);
-    put(link.mailbox_id, "queued", { body: JSON.stringify({ text: `From: ${m.from}\nSubject: ${subject}\nDate: ${m.timestamp.slice(0, 10)}\n\n${text}`, file: files[0] && { id: files[0].attachment_id, name: files[0].filename ?? "attachment" }, invite: invite?.attachment_id }) });
+    put(link.mailbox_id, "queued", { body: JSON.stringify({ text: whole, from, file: files[0] && { id: files[0].attachment_id, name: files[0].filename ?? "attachment" }, invite: invite?.attachment_id }) });
   }
 
   private readToday(mailboxId?: string) {
@@ -143,7 +151,7 @@ export class Mail {
       if (this.readToday(m.mailbox_id) >= config.emailsPerPerson) continue;
       if (!this.db.run("UPDATE mail SET status = 'reading', seen_at = ? WHERE id = ? AND status = 'queued'", Date.now(), m.id).changes) continue;
       try {
-        const { text, file, invite: ics } = JSON.parse(m.body) as { text: string; file?: { id: string; name: string }; invite?: string }, externalId = `mail:${m.id}`;
+        const { text, from, file, invite: ics } = JSON.parse(m.body) as { text: string; from?: string; file?: { id: string; name: string }; invite?: string }, externalId = `mail:${m.id}`;
         const done = (status: string, caseId: string | null, reason: string | null) =>
           this.db.run("UPDATE mail SET status = ?, case_id = ?, reason = ?, body = NULL, tries = tries + 1, seen_at = ? WHERE id = ?", status, caseId, reason, Date.now(), m.id);
         const bytes = file && (await agentmail.attachment(m.id, file.id, config.maxUploadBytes).catch(() => null)), mime = bytes && sniff(bytes);
@@ -152,7 +160,7 @@ export class Mail {
           done("read", caseId, null);
         } else {
           const invite = ics ? readInvite((await agentmail.attachment(m.id, ics, 500_000)).toString("utf8")) : [];
-          const result = await takeInText(this.office, m.mailbox_id, invite.length ? `${text}\n\n${inviteText(invite)}` : text, { externalId, skipNews: true, invite });
+          const result = await takeInText(this.office, m.mailbox_id, invite.length ? `${text}\n\n${inviteText(invite)}` : text, { externalId, skipNews: true, invite, from });
           if (result.setAside) { done("set_aside", null, "A newsletter or notice"); continue; }
           done("read", result.caseId, null);
         }

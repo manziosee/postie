@@ -33,7 +33,7 @@ Give it a confusing letter. It explains the letter in everyday words and opens a
 ![The dashboard: what needs you, letters week by week, subjects, the next seven days and a note from Postie](docs/images/dashboard.png)
 
 - **A post office of your own.** Register, and your letters, dates and private dashboard are kept until you delete them. Without an account, the open demo at `/#/demo` gives you invented letters for a day.
-- **Email becomes letters.** Set up one Gmail filter, and mail arrives by itself. AgentMail wakes the sleeping Sprite the moment an email lands, so the case is ready before you open the page. Postie sorts bills, bookings, appointments and meetings, sets newsletters aside, and points out what matters to a developer, project manager or founder. It never asks for your email password.
+- **Email becomes letters.** Set up one Gmail filter, and mail arrives by itself. AgentMail wakes the sleeping Sprite the moment an email lands, so the case is ready before you open the page. Postie sorts bills, bookings, appointments, meetings, job replies and weekly reports, closes an outage by itself when the "up again" email comes, sets newsletters aside, and points out what matters to a developer, project manager or founder. It never asks for your email password.
 - **Never misses a meeting.** Meetings, stand-ups, appointments and bookings are caught for everyone. Calendar invites are read by code, including time zones, repeats, changes and cancellations.
 - **Share from your phone.** Install Postie, then share a photo, PDF or message from WhatsApp (Android), or paste the text.
 - **Talk to it.** Press one button, ask "What needs me today?" and hear the answer.

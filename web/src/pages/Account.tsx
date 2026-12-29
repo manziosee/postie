@@ -8,7 +8,7 @@ const ROLES: [Role, string, string, typeof House][] = [["everyday", "Everyday li
 
 function RolePicker({ value, onChange }: { value: Role; onChange: (r: Role) => void }) {
   return (
-    <fieldset><legend className="font-semibold">What should come first?</legend><p className="mt-1 text-[0.875rem] text-soft">Everyone gets bills, bookings, appointments, meetings and stand-ups. Your choice adds what matters most in your day.</p>
+    <fieldset><legend className="font-semibold">What should come first?</legend><p className="mt-1 text-[0.875rem] text-soft">Everyone gets bills, bookings, appointments, meetings, stand-ups and job replies. Your choice adds what matters most in your day.</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">{ROLES.map(([id, name, hint, Icon]) => (
         <label key={id} className={`flex cursor-pointer items-start gap-3 rounded-xl p-3 transition-colors has-focus-visible:outline-3 has-focus-visible:outline-sun ${value === id ? "bg-night text-white" : "bg-ice hover:bg-line"}`}><input type="radio" name="role" className="sr-only" checked={value === id} onChange={() => onChange(id)} /><Icon size={21} className="mt-0.5 shrink-0" aria-hidden="true" /><span className="leading-tight"><strong className="block font-semibold">{name}</strong><span className={`text-[0.875rem] ${value === id ? "text-[#c3cfcd]" : "text-soft"}`}>{hint}</span></span></label>))}</div></fieldset>
   );

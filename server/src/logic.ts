@@ -63,6 +63,14 @@ export function matchCase(letter: Pick<Extraction, "sender" | "reference">, case
   return open.length === 1 && open[0] ? { type: "ask", id: open[0].id } : { type: "new" };
 }
 
+/** True when two automatic messages are about the same thing, from the same address. */
+export function sameService(a: Extraction["about"], b: Extraction["about"]): boolean {
+  if (!a || !b || a.state === "none" || b.state === "none" || !a.from || a.from !== b.from) return false;
+  const [x, y] = [key(a.name), key(b.name)];
+  if (!x || !y || (a.state === "report") !== (b.state === "report")) return false;
+  return x === y || (a.state === "report" && (x.includes(y) || y.includes(x))); // a report's name may be written a little differently each week
+}
+
 export const money = (amount: Pick<Amount, "value" | "currency">) => {
   try {
     return new Intl.NumberFormat("en-US", { style: "currency", currency: amount.currency }).format(amount.value);

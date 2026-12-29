@@ -2,7 +2,7 @@ export type Direction = "in" | "out";
 export type CaseState = "needs_you" | "overdue" | "waiting" | "noted" | "solved" | "scam";
 
 /** What a letter is about. */
-export const CATEGORIES = ["bill", "appointment", "meeting", "reservation", "delivery", "official", "work", "personal", "news", "other"] as const;
+export const CATEGORIES = ["bill", "appointment", "meeting", "reservation", "delivery", "official", "job", "work", "report", "personal", "news", "other"] as const;
 export type Category = (typeof CATEGORIES)[number] | "scam";
 
 /** What someone wants Postie to look out for. */
@@ -52,6 +52,8 @@ export interface Extraction {
   category?: (typeof CATEGORIES)[number];
   events?: CalendarEvent[];
   matters?: { yes: boolean; why: string };
+  /** For automatic messages: which website, build or tool it is about, how it is doing, and the address that said so. */
+  about?: { name: string; state: "problem" | "ok" | "report" | "none"; from?: string };
 }
 
 /** Extraction plus what our own code worked out about it. */

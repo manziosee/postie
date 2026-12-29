@@ -36,8 +36,9 @@ const ExtractionSchema = z.object({
   }),
   orders_to_ai: z.array(Quote).describe("Sentences aimed at an AI or at software rather than at the reader"),
   unreadable: z.array(z.string()).describe("What could not be read, such as 'the date, top right'"),
-  category: z.enum(CATEGORIES).describe("bill: money owed, paid or refunded. appointment: doctor, repair visit. meeting: people meeting for work. reservation: travel, hotel, restaurant, tickets. official: government, school, insurance, bank. work: anything else about the reader's job. news: newsletters, adverts, social media, automatic notices that need nothing"),
+  category: z.enum(CATEGORIES).describe("bill: money owed, paid or refunded. appointment: doctor, repair visit. meeting: people meeting for work. reservation: travel, hotel, restaurant, tickets. official: government, school, insurance, bank. job: getting work, such as applications, replies from recruiters, interviews without a time yet, offers, rejections, freelance work and requests to collaborate. work: anything else about the reader's work, such as builds, outages and limits. report: regular figures about the reader's own website, app, shop or account. news: newsletters, adverts, lists of job adverts, social media"),
   events: z.array(z.object({ what: z.string(), date: z.string().describe("YYYY-MM-DD"), time: z.string().nullable().describe("HH:MM, 24 hours"), place: z.string().nullable().describe("An address, a room or a call link"), repeats: z.enum(["once", "daily", "weekdays", "weekly", "fortnightly", "monthly"]) })).describe("Everything the reader could attend or must be ready for, whatever their job: meetings, stand-ups, calls, interviews, reviews, demos, appointments, visits, trips and bookings. For one that repeats, give the next date. Not payment deadlines."),
+  about: z.object({ name: z.string().describe("The website, project, build or tool, copied as written. Empty if none"), state: z.enum(["problem", "ok", "report", "none"]) }).describe("Only for automatic messages about something the reader runs or uses. problem: it is down, failed, or close to a limit. ok: it works again or passed. report: regular figures about it. none: everything else, and every letter written by a person"),
   matters: z.object({ yes: z.boolean(), why: z.string().describe("Under 12 words, spoken to the reader. Empty if no") }).describe("Is this one of the things this reader asked Postie to look out for?"),
 });
 
@@ -56,7 +57,7 @@ const LOOKS_OUT_FOR: Record<Role, string> = {
   manager: "deadlines that move, decisions someone waits for, blocked work, meetings to prepare, and clients who are unhappy or waiting",
   founder: "contracts and signatures, investors, important customers, money in and out, legal or tax matters, people joining or leaving, and decisions only they can take",
 };
-const forReader = (role: Role) => `\n\nEvery reader wants to know about bills, bookings, appointments, and meetings of any kind, including stand-ups and calls. This reader also asked Postie to look out for: ${LOOKS_OUT_FOR[role]}.`;
+const forReader = (role: Role) => `\n\nEvery reader wants to know about bills, bookings, appointments, and meetings of any kind, including stand-ups and calls. They also want every reply about a job, an interview, an offer or working together, and to know when something they run stops or works again. For regular figures, give the most important numbers in the explanation, and a next_step only if something waits for them. This reader also asked Postie to look out for: ${LOOKS_OUT_FOR[role]}.`;
 
 /** Groq refuses an empty choice, so the model says "once" where Postie keeps nothing. */
 const tidy = (read: z.infer<typeof ExtractionSchema>): Extraction => ({ ...read, events: read.events.map((e) => ({ ...e, repeats: e.repeats === "once" ? null : e.repeats })) });
