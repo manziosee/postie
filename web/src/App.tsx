@@ -134,7 +134,9 @@ export function App() {
   useEffect(() => { if (!shell) return; const t = setInterval(() => { if (!document.hidden) void refresh(); }, 20_000); return () => clearInterval(t); }, [shell, refresh]);
   const fill = { show: data?.mode === "demo" && Boolean(news) && !news!.jobs.length, busy, go: () => void demo("/api/samples/emails") }, radio = () => setPanel("radio");
   const files = (chosen: File[]) => open("Your letter", () => upload(chosen));
-  const hideChat = useCallback(() => { setChat(false); setTimeout(() => document.getElementById("chat-button")?.focus()); }, []);
+  const pressed = useRef(false), hideChat = useCallback(() => { pressed.current = true; setChat(false); }, []);
+  // The keyboard follows: into the chat when its button is pressed, and back to the button when it closes.
+  useEffect(() => { if (!pressed.current) return; pressed.current = false; document.querySelector<HTMLElement>(chat ? ".chat-dock" : "#chat-button")?.focus(); }, [chat]);
   useEffect(() => { if (chat) setBegun(true); }, [chat]);
   const fold = () => { setFolded(!narrow); setNarrow(!narrow); };
   // Right after logging in, Postie says what to follow up. Once, and only if you let it.
@@ -187,7 +189,7 @@ export function App() {
       </div>
       {page === "demo" && !easy && data?.mode === "demo" && data.tray.length > 0 && !envelope && <Tour />}
       {(chat || begun) && data && status && <Chat key={data.account?.email ?? data.mode} open={chat} data={data} status={status} greeting={mine} onClose={hideChat} />}
-      {!chat && data && status && ((inApp && !locked && !easy) || begun) && <ChatButton data={data} high={demoing} onOpen={() => { talk(); setTimeout(() => document.querySelector<HTMLElement>(".chat-dock")?.focus()); }} />}
+      {!chat && data && status && ((inApp && !locked && !easy) || begun) && <ChatButton data={data} high={demoing} onOpen={() => { pressed.current = true; talk(); }} />}
       {panel === "radio" && data && <RadioShow data={data} status={status} onClose={() => setPanel(null)} />}
       {panel === "search" && data && <SearchBox data={data} onClose={() => setPanel((p) => (p === "search" ? null : p))} onTalk={() => talk()} onRadio={radio} onWatch={() => setPanel("watch")} />}
       {panel === "watch" && <Watch onClose={() => setPanel(null)} onDone={changed} />}
