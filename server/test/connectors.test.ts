@@ -2,7 +2,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { readLetter } from "../src/agent/letters.ts";
-import { transcribe } from "../src/connectors/deepgram.ts";
+import { sayAmounts, transcribe } from "../src/connectors/deepgram.ts";
 import { readFindResult } from "../src/connectors/gateway.ts";
 import { recall } from "../src/connectors/pinecone.ts";
 import { samples } from "../src/samples.ts";
@@ -80,4 +80,10 @@ it("uses a local Deepgram key only when there is no Sprite, and never sends it e
   expect(sent).toEqual([["https://api.deepgram.com/v1/speak", "Token local-key"], ["http://gateway.test/pinecone/indexes", null]]);
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+it("never lets the voice turn a bill into a billion", () => {
+  expect(sayAmounts("Pay the $85.00 bill by 15 January.")).toBe("Pay the 85 dollar bill by 15 January.");
+  expect(sayAmounts("A $1,250 bill and a €62.40 Bill")).toBe("A 1,250 dollar bill and a 62 euro 40 cent Bill");
+  expect(sayAmounts("They made $5 billion. You owe $140.")).toBe("They made $5 billion. You owe $140.");
 });
