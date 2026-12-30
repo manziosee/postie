@@ -41,6 +41,12 @@ it("greets with what needs following up, then asks before it reads a letter", as
   expect(asked).not.toHaveBeenCalled();
 });
 
+it("doesn't say a date twice", () => {
+  office.openSample(box, "clinicSecond");
+  office.db.raw.exec("UPDATE cases SET action = 'Send the papers by 8 January 2027' WHERE title = 'Resident card renewal'");
+  expect(chat().greeting().say).toMatch(/send the papers by 8 January 2027\. Second/);
+});
+
 it("finds a letter by its sender, opens it, and moves on when told no", async () => {
   office.openSample(box, "clinicSecond");
   const found = await chat().reply("Read me the email from the clinic", NONE, []);

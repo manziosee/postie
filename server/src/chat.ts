@@ -86,7 +86,7 @@ export class Chat {
     const line = (c: (typeof mine)[number]) => {
       if (c.state === "overdue") return `${c.sender} is late with an answer about “${c.title}”${c.hasDraft ? ", and your reminder is ready to send" : ""}`;
       const left = c.respondBy ? daysBetween(today, c.respondBy) : null;
-      return `“${c.title}” from ${c.sender}${c.action ? `: ${c.action[0]!.toLowerCase()}${c.action.slice(1).replace(/\.$/, "")}` : c.hasDraft ? ": a letter is ready to send" : ""}${left === null ? "" : left < 0 ? `. The date passed on ${dayAndMonth(c.respondBy!)}` : left === 0 ? ", today" : `, by ${dayAndMonth(c.respondBy!)}`}`;
+      return `“${c.title}” from ${c.sender}${c.action ? `: ${c.action[0]!.toLowerCase()}${c.action.slice(1).replace(/\.$/, "")}` : c.hasDraft ? ": a letter is ready to send" : ""}${left === null ? "" : left < 0 ? `. The date passed on ${dayAndMonth(c.respondBy!)}` : left === 0 ? ", today" : c.action?.includes(dayAndMonth(c.respondBy!)) ? "" : `, by ${dayAndMonth(c.respondBy!)}`}`;
     };
     return { cases: mine, say: mine.length ? `${plural(mine.length, "thing")} ${mine.length === 1 ? "needs" : "need"} you. ${mine.slice(0, 3).map((c, i) => stop(`${mine.length > 1 ? `${["First", "Second", "Third"][i]}, ` : ""}${line(c)}`)).join(" ")}${mine.length > 3 ? ` And ${mine.length - 3} more, which are on your dashboard.` : ""}` : "Nothing needs you right now." };
   }
