@@ -197,7 +197,7 @@ TypeScript for both frontend and backend.
 - [x] Empty Services and Money pages explain how they fill up
 - [ ] An alert received on a real phone
 - [x] "I can't pay all of this" in the short video
-- [ ] The other six in a video, and all seven in the long one
+- [x] All of these in the long video (alerts are only shown as a setting), and a spoken conversation in the short one
 
 ## What still needs improving
 

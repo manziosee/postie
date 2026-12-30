@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="docs/video/postie-demo.mp4"><img src="docs/video/preview.gif" width="860" alt="Scenes from the Postie video. Select to open the full video with sound" /></a><br />
-  <sub>Select the picture to open the full video, 11 minutes 22 seconds, with voice and captions (MP4). In a hurry? <a href="docs/video/postie-short.mp4">Watch the short version, 94 seconds</a>.</sub>
+  <sub>Select the picture to open the full video, 14 minutes 30 seconds, with voice and captions (MP4). In a hurry? <a href="docs/video/postie-short.mp4">Watch the short version, just under 2 minutes</a>.</sub>
 </p>
 
 <details>
@@ -29,30 +29,36 @@
 | Time | Part |
 |---|---|
 | 0:00 | The idea, in one clinic bill |
-| 0:37 | A letter explained in plain words, aloud and in four languages |
+| 0:37 | A letter explained in plain words, and aloud |
 | 1:14 | Two letters that don't match, and the question to send |
-| 1:41 | Practise the call: Postie plays the clinic's receptionist |
-| 2:41 | Nobody answers: Postie notices and writes the follow-up |
-| 3:18 | A scam letter that tries to give the AI orders |
-| 3:38 | Scam check: paste one suspicious message |
-| 3:58 | "Real or scam?", the one-minute game |
-| 4:32 | Adding your own letter |
-| 5:03 | Watch Postie work: one morning round, step by step |
-| 5:22 | Nobody pressed a button: Fly.io's own record of a real morning |
-| 5:43 | Talk to Postie: a spoken question, a spoken answer |
-| 6:08 | Ask Postie in writing |
-| 6:20 | Ten emails become jobs, services and money boards, and a clash is spotted |
-| 6:48 | Answer an interview in one tap |
-| 7:02 | Dates, all your letters and the Sunday letter |
-| 7:21 | Postie Radio |
-| 7:56 | The ugly sweater |
-| 8:13 | Postie's terrible carol |
-| 8:43 | Search, the bell, sharing a case and the proof folder |
-| 9:05 | Your own account, and emails that arrive by themselves |
-| 10:04 | The dashboard and settings |
-| 10:23 | On a phone |
-| 10:34 | How it stays safe |
-| 10:53 | The services behind it |
+| 1:41 | "What if I ignore this?", paying in parts, and a list of papers to send |
+| 2:08 | Practise the call: Postie plays the clinic's receptionist |
+| 3:08 | Nobody answers: Postie notices and writes the follow-up |
+| 3:46 | A scam letter that tries to give the AI orders |
+| 4:06 | Scam check: paste one suspicious message |
+| 4:26 | "I already sent money": who to call first, and what to say |
+| 4:40 | Check a contract before signing it |
+| 4:51 | "Real or scam?", the one-minute game |
+| 5:25 | Adding your own letter |
+| 5:56 | Watch Postie work: one morning round, step by step |
+| 6:15 | Nobody pressed a button: Fly.io's own record of a real morning |
+| 6:36 | Talk to Postie: it speaks first, asks before it reads an email, and opens it |
+| 7:55 | Ask Postie in writing |
+| 8:09 | Ten emails become jobs, services and money boards, and a clash is spotted |
+| 8:37 | Answer an interview in one tap, then "Did you send it?" |
+| 8:58 | Dates, all your letters and the Sunday letter |
+| 9:16 | Postie Radio |
+| 9:52 | The ugly sweater |
+| 10:09 | Postie's terrible carol |
+| 10:39 | Search, the bell, sharing a case and the proof folder |
+| 11:00 | Your own account, and emails that arrive by themselves |
+| 11:54 | Several email addresses in one place |
+| 12:08 | Every page of the dashboard, one by one |
+| 12:58 | Big and simple: large words and three buttons |
+| 13:10 | Seven languages, alerts and deleting your account |
+| 13:31 | On a phone |
+| 13:42 | How it stays safe |
+| 14:01 | The services behind it |
 
 </details>
 
