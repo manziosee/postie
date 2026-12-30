@@ -1,3 +1,4 @@
+import { AVATARS } from "./avatars.ts";
 import { config } from "./config.ts";
 import { ROLES } from "./types.ts";
 
@@ -48,6 +49,7 @@ export const openapi = {
       put: route("Account", "Change your name or what Postie looks out for", ok, { body: object({ name: string, role: ROLE }), errors: [400] }),
       delete: route("Account", "Delete the account and every letter in it", ok, { body: object({ password: string }), errors: [400] }),
     },
+    "/api/avatar": { put: route("Account", "Choose your picture", ok, { body: object({ avatar: { type: ["string", "null"], enum: [...AVATARS, null] } }), errors: [400], description: "Send null to go back to the first letter of your name." }) },
     "/api/session": {
       post: route("Account", "Log in", ok, { body: object({ email: string, password: string }), errors: [400] }),
       delete: route("Account", "Log out", ok),

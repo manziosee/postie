@@ -80,6 +80,10 @@ CREATE TABLE IF NOT EXISTS push_subs (
   endpoint TEXT PRIMARY KEY, mailbox_id TEXT NOT NULL REFERENCES mailboxes(id) ON DELETE CASCADE,
   p256dh TEXT NOT NULL, auth TEXT NOT NULL, sent_on TEXT, created_at INTEGER NOT NULL
 );
+-- The picture someone chose for their post office.
+CREATE TABLE IF NOT EXISTS avatars (
+  mailbox_id TEXT PRIMARY KEY REFERENCES mailboxes(id) ON DELETE CASCADE, name TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS kept (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS chats (
   mailbox_id TEXT PRIMARY KEY REFERENCES mailboxes(id) ON DELETE CASCADE, chat_id TEXT UNIQUE, code TEXT NOT NULL

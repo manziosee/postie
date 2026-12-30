@@ -193,3 +193,24 @@ it("files outages at once, and keeps a report that looks like a newsletter", asy
   await takeInText(office, box, "You've used 80%", { from: "alerts@example.org" });
   expect(office.overview(box).cases.find((c) => c.action === "Check Birch-System")!.state).toBe("needs_you");
 });
+
+it("keeps the picture someone chose, on every device, until the account is deleted", async () => {
+  const cookie = await join(), picture = async (c: string) => ((await (await go("GET", "/api/state", undefined, c)).json()) as { avatar: string | null }).avatar;
+  expect(await picture(cookie)).toBeNull();
+  expect((await go("PUT", "/api/avatar", { avatar: "fox" }, cookie)).status).toBe(200);
+  expect((await go("PUT", "/api/avatar", { avatar: "owl" }, cookie)).status).toBe(200);
+  const phone = cookieOf(await go("POST", "/api/session", ada));
+  expect(await picture(phone)).toBe("owl");
+  for (const avatar of ["<svg>", 3, undefined, "toString"]) expect((await go("PUT", "/api/avatar", { avatar }, cookie)).status).toBe(400);
+  expect(await picture(cookie)).toBe("owl");
+  expect(await picture(await join({ ...ada, email: "bea@example.com" }))).toBeNull();
+  expect((await go("PUT", "/api/avatar", { avatar: null }, cookie)).status).toBe(200);
+  expect(await picture(phone)).toBeNull();
+  await go("PUT", "/api/avatar", { avatar: "pig" }, cookie);
+  expect((await go("DELETE", "/api/account", { password: ada.password }, cookie)).status).toBe(200);
+  expect(office.db.all("SELECT * FROM avatars")).toEqual([]);
+});
+
+it("keeps no picture for the open demo", async () => {
+  expect((await go("PUT", "/api/avatar", { avatar: "fox" })).status).toBe(400);
+});

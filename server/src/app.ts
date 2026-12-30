@@ -8,6 +8,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { secureHeaders } from "hono/secure-headers";
 import { lookAtContract, lookForScam, writeDraft } from "./agent/letters.ts";
 import { brain, limits, modelReady, NotConnected } from "./agent/model.ts";
+import { AVATARS } from "./avatars.ts";
 import { Accounts, digest, newToken, type User } from "./accounts.ts";
 import { ask, explainIn, filePath, improveDraft, mailboxDir, seenBefore, sniff, takeIn, takeInText } from "./agent/tasks.ts";
 import { config, keysOnThisMachine, ROOT } from "./config.ts";
@@ -182,7 +183,7 @@ export function createApp(office: PostOffice) {
   });
 
   const isDemo = (c: Context<Env>) => office.mode(c.var.mailbox) === "demo";
-  const view = (c: Context<Env>) => ({ ...office.overview(c.var.mailbox), account: c.var.user ? { name: c.var.user.name, email: c.var.user.email, role: c.var.user.role } : null });
+  const view = (c: Context<Env>) => ({ ...office.overview(c.var.mailbox), avatar: office.db.get<{ name: string }>("SELECT name FROM avatars WHERE mailbox_id = ?", c.var.mailbox)?.name ?? null, account: c.var.user ? { name: c.var.user.name, email: c.var.user.email, role: c.var.user.role } : null });
   const signIn = (c: Context, { token, maxAge }: { token: string; maxAge: number }) =>
     setCookie(c, SESSION, token, { httpOnly: true, sameSite: "Lax", path: "/", maxAge, secure: c.req.header("x-forwarded-proto") === "https" });
   const needsAccount = (c: Context<Env>) => { if (isDemo(c)) throw new Refused("Make your own post office first. The demo keeps nothing."); };
@@ -211,6 +212,14 @@ export function createApp(office: PostOffice) {
     await accounts.remove(c.var.user, (await body(c)).password);
     await fs.rm(mailboxDir(c.var.user.mailbox_id), { recursive: true, force: true });
     deleteCookie(c, SESSION, { path: "/" });
+    return c.json({ ok: true });
+  });
+  app.put("/api/avatar", async (c) => {
+    needsAccount(c);
+    const { avatar } = await body(c);
+    if (avatar === null) office.db.run("DELETE FROM avatars WHERE mailbox_id = ?", c.var.mailbox);
+    else if (AVATARS.some((name) => name === avatar)) office.db.run("INSERT OR REPLACE INTO avatars VALUES (?, ?)", c.var.mailbox, avatar as string);
+    else throw new Refused("Please choose one of the pictures.");
     return c.json({ ok: true });
   });
   app.post("/api/session", async (c) => {

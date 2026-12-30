@@ -112,6 +112,7 @@ TypeScript for both frontend and backend.
 - [x] Dashboard: counts, weekly chart, subjects, the next seven days, what matters to you
 - [x] Three separate places: the website, an open demo marked "Demo", and a dashboard that opens only after logging in
 - [x] Register, log in, settings and "Delete my account"
+- [x] Account menu in the top bar: 24 pictures to choose from, settings and log out
 - [x] Connect page: email steps, phone install, paste a message
 - [x] Talk to Postie: one button, spoken question, spoken answer
 - [x] Watch Postie work: a real round told step by step

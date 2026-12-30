@@ -1,6 +1,7 @@
 import { ArrowUpRight, Bird, Briefcase, CalendarDays, CircleHelp, FileSearch, Gift, Inbox, LayoutDashboard, LifeBuoy, LogOut, Mail, MessageCircleQuestion, NotebookPen, PanelLeftClose, PanelLeftOpen, Server, Settings, ShieldCheck, ShieldQuestion, Store, Wallet, ZoomIn, type LucideIcon } from "lucide-react";
 import type { Overview } from "../api.ts";
 import { useWords } from "../words.ts";
+import { Avatar } from "./Avatar.tsx";
 
 type Item = [id: string, label: string, icon: LucideIcon];
 const MAIN: Item[] = [["dashboard", "Dashboard", LayoutDashboard], ["office", "Post office", Store], ["letters", "Letters", Mail], ["dates", "Dates", CalendarDays], ["diary", "Diary", NotebookPen], ["ask", "Ask Postie", MessageCircleQuestion]];
@@ -23,7 +24,7 @@ export function Sidebar({ page, data, onLogout, narrow = false, onFold }: { page
         {onFold && <button type="button" aria-expanded={!narrow} aria-label={narrow ? "Unfold the menu" : "Fold the menu"} title={narrow ? "Unfold the menu" : "Fold the menu"} onClick={onFold} className="grid size-10 shrink-0 place-items-center rounded-lg text-soft hover:bg-ink/5 hover:text-ink">{narrow ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}</button>}</div>
       <nav aria-label="Your post office" className={`grid ${narrow ? "gap-2" : "gap-5"}`}>{group("Your mail", MAIN)}{group("Stay safe", SAFE)}{group("Boards", BOARDS)}{group("Manage", MANAGE)}{group("Website", SITE, true)}</nav>
       <div className="mt-auto pt-5">
-        <div className={`flex items-center gap-2.5 border-t border-line pt-3.5 ${narrow ? "flex-col" : "px-1.5"}`}><span title={narrow ? data.account?.name ?? "Private Postie" : undefined} className="grid size-9 shrink-0 place-items-center rounded-full bg-dusk text-[0.9rem] font-semibold text-white">{(data.account?.name ?? "P")[0]!.toUpperCase()}</span>
+        <div className={`flex items-center gap-2.5 border-t border-line pt-3.5 ${narrow ? "flex-col" : "px-1.5"}`}><span title={narrow ? data.account?.name ?? "Private Postie" : undefined}><Avatar id={data.avatar} name={data.account?.name ?? "Postie"} /></span>
           <p className={narrow ? "sr-only" : "min-w-0 flex-1 text-[0.875rem] leading-tight"}><strong className="block truncate font-semibold">{data.account?.name ?? "Private Postie"}</strong><span className="block truncate text-[0.8125rem] text-soft">{data.account?.email ?? "Only you can open this"}</span></p>
           {data.mode === "account" && <button type="button" aria-label="Log out" title="Log out" onClick={onLogout} className="grid size-10 shrink-0 place-items-center rounded-lg text-soft hover:bg-ink/5 hover:text-ink"><LogOut size={18} /></button>}</div>
       </div>

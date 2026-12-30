@@ -8,7 +8,7 @@ export interface CaseCard {
   letters: number; hasDraft: boolean; mismatch: boolean;
 }
 export interface Overview {
-  today: string; mode: Mode; account: { name: string; email: string; role: Role } | null; briefing: string; skipped: number; ownLetters: number; lastReview: string | null; cases: CaseCard[];
+  today: string; mode: Mode; account: { name: string; email: string; role: Role } | null; avatar: string | null; briefing: string; skipped: number; ownLetters: number; lastReview: string | null; cases: CaseCard[];
   agenda: Coming[];
   tray: { id: string; sender: string; hint: string }[];
   events: { case_id: string | null; on_date: string; text: string }[];

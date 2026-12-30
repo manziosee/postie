@@ -3,6 +3,8 @@ import { greets, setGreets } from "../greet.ts";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { send, type Overview, type Role } from "../api.ts";
 import { Bird, Problem, Scene } from "../components/ui.tsx";
+import { Avatar } from "../components/Avatar.tsx";
+import { AvatarPicker } from "../components/AvatarPicker.tsx";
 import { LanguagePicker } from "../components/Language.tsx";
 import { setFestive, useFestive } from "../festive.ts";
 import { PhoneAlerts } from "../components/PhoneAlerts.tsx";
@@ -83,13 +85,15 @@ export const Switch = ({ on, label, hint, onChange, disabled }: { on: boolean; l
 );
 
 export function SettingsPage({ data, refresh }: { data: Overview; refresh: () => Promise<void> }) {
-  const t = useWords(), simple = useSimple(), festive = useFestive(), account = data.account, [first, setFirst] = useState(greets());
+  const t = useWords(), simple = useSimple(), festive = useFestive(), account = data.account, [first, setFirst] = useState(greets()), [picking, setPicking] = useState(false);
   const [name, setName] = useState(account?.name ?? ""), [role, setRole] = useState<Role>(account?.role ?? "everyday"), [note, setNote] = useState<string | null>(null), [error, setError] = useState<string | null>(null), [leaving, setLeaving] = useState(false), [password, setPassword] = useState("");
   const run = async (work: () => Promise<unknown>, done: string) => { setError(null); setNote(null); try { await work(); setNote(done); await refresh(); return true; } catch (e) { setError((e as Error).message); return false; } };
   return (
     <div className="wrap"><div className="max-w-3xl"><h1 className="pt-3 text-[clamp(1.404rem,2.486vw,1.814rem)]">{t("Settings")}</h1>
       <div className="mt-4 grid gap-3">
         <Problem>{error}</Problem>{note && <p role="status" className="rounded-xl bg-[#c4f0da] px-4 py-3 font-medium">{note}</p>}
+        <section className="card flex flex-wrap items-center gap-4"><Avatar id={data.avatar} name={account?.name ?? "Postie"} className="size-14 !text-[1.3rem]" /><div className="min-w-0 flex-1"><h2>{t("Your picture")}</h2><p className="text-soft">Shown in the menu, on every device.</p></div><button type="button" className="btn btn-line shrink-0 max-sm:w-full" onClick={() => setPicking(true)}>{t("Change picture")}</button></section>
+        {picking && <AvatarPicker data={data} refresh={refresh} onClose={() => setPicking(false)} />}
         {account ? <form className="card grid gap-5" onSubmit={(e) => { e.preventDefault(); void run(() => send("/api/account", { name, role }, "PUT"), "Saved. Postie uses this for the next letters it reads."); }}>
           <h2>You</h2><p className="text-soft">Logged in as {account.email}</p>
           <div><label htmlFor="set-name" className="font-semibold">Your name</label><input id="set-name" className="field mt-1" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></div>
