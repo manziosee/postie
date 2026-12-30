@@ -8,7 +8,8 @@ import { AppBar } from "./components/AppBar.tsx";
 import { RadioShow } from "./components/Radio.tsx";
 import { SearchBox } from "./components/Search.tsx";
 import { Sidebar } from "./components/Sidebar.tsx";
-import { Chat } from "./components/Chat.tsx";
+import { folded, setFolded } from "./fold.ts";
+import { Chat, ChatButton } from "./components/Chat.tsx";
 import { Tour } from "./components/Tour.tsx";
 import { Watch } from "./components/Watch.tsx";
 import { Problem } from "./components/ui.tsx";
@@ -69,7 +70,7 @@ export function App() {
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [incoming, setIncoming] = useState<File[] | null>(null), [pasted, setPasted] = useState("");
-  const [panel, setPanel] = useState<"watch" | "radio" | "search" | null>(null), [chat, setChat] = useState(false);
+  const [panel, setPanel] = useState<"watch" | "radio" | "search" | null>(null), [chat, setChat] = useState(false), [begun, setBegun] = useState(false), [narrow, setNarrow] = useState(folded());
   const talk = useCallback(() => { setPanel(null); setChat(true); }, []);
   const [news, setNews] = useState<Insights | null>(null), worn = Boolean(useSweater());
   const [envelope, setEnvelope] = useState<{ sender: string; load: () => Promise<Opened> } | null>(null);
@@ -119,7 +120,7 @@ export function App() {
   const known = inApp || ["landing", "game", "awake", "how", "safety", "connections", "api", "login", "register", "shared", "forgot", "reset", "helper"].includes(page);
   const changed = useCallback(() => { void refresh(); setVersion((v) => v + 1); }, [refresh]);
   // Alerts stop first: the next person on this device must not get them.
-  const logout = () => void stopAlerts().catch(() => {}).then(() => send("/api/session", {}, "DELETE")).then(async () => { setChat(false); try { for (const k of ["postie-sender", "postie-seen", "postie-way", "postie-hands"]) localStorage.removeItem(k); setSweater(null); sessionStorage.clear(); } catch { /* private window */ } location.hash = "#/"; await refresh(); setVersion((v) => v + 1); }, (e: Error) => setError(e.message));
+  const logout = () => void stopAlerts().catch(() => {}).then(() => send("/api/session", {}, "DELETE")).then(async () => { setChat(false); setBegun(false); try { for (const k of ["postie-sender", "postie-seen", "postie-way", "postie-hands"]) localStorage.removeItem(k); setSweater(null); sessionStorage.clear(); } catch { /* private window */ } location.hash = "#/"; await refresh(); setVersion((v) => v + 1); }, (e: Error) => setError(e.message));
   // Three separate places: the website, the open demo, and a post office you have to log in to.
   const mine = data?.mode === "account" || data?.mode === "personal", locked = PRIVATE.includes(page) && data?.mode === "demo";
   const simple = useSimple(), easy = simple && (inApp || page === "game" || page === "helper"), shell = (mine && inApp) || easy, demoing = !mine && !easy && MAIL.includes(page);
@@ -133,7 +134,9 @@ export function App() {
   useEffect(() => { if (!shell) return; const t = setInterval(() => { if (!document.hidden) void refresh(); }, 20_000); return () => clearInterval(t); }, [shell, refresh]);
   const fill = { show: data?.mode === "demo" && Boolean(news) && !news!.jobs.length, busy, go: () => void demo("/api/samples/emails") }, radio = () => setPanel("radio");
   const files = (chosen: File[]) => open("Your letter", () => upload(chosen));
-  const hideChat = useCallback(() => setChat(false), []);
+  const hideChat = useCallback(() => { setChat(false); setTimeout(() => document.getElementById("chat-button")?.focus()); }, []);
+  useEffect(() => { if (chat) setBegun(true); }, [chat]);
+  const fold = () => { setFolded(!narrow); setNarrow(!narrow); };
   // Right after logging in, Postie says what to follow up. Once, and only if you let it.
   useEffect(() => { if (mine && page === "dashboard" && status && shouldGreet()) setChat(true); }, [mine, page, status]);
   const inside = async () => { await refresh(); location.hash = pasted || page === "connect" ? "#/connect" : page === "settings" ? "#/settings" : "#/dashboard"; setVersion((v) => v + 1); void recheck(); };
@@ -141,7 +144,7 @@ export function App() {
   return (
     <Shell.Provider value={shell}><div className={`flex min-h-dvh ${shell ? "shell" : "flex-col"}`}>
       <a href="#content" onClick={(e) => { e.preventDefault(); document.getElementById("content")?.focus(); }} className="btn btn-dark fixed left-4 top-4 z-50 -translate-y-24 focus:translate-y-0">Skip to content</a>
-      {shell && !easy && <aside aria-label="Menu" className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r border-line bg-[#fbfbf9] lg:block"><Sidebar page={page} data={data!} onLogout={logout} /></aside>}
+      {shell && !easy && <aside aria-label="Menu" className={`sticky top-0 hidden h-dvh shrink-0 border-r border-line bg-[#fbfbf9] transition-[width] duration-200 motion-reduce:transition-none lg:block ${narrow ? "w-[4.5rem]" : "w-60"}`}><Sidebar page={page} data={data!} onLogout={logout} narrow={narrow} onFold={fold} /></aside>}
       <div className="flex min-w-0 flex-1 flex-col">
       {easy ? <SimpleBar demo={data?.mode === "demo"} home={page === "simple"} onNormal={() => { location.hash = mine ? "#/dashboard" : "#/demo"; setSimple(false); }} /> : shell ? <AppBar page={page} data={data!} notices={news?.notices ?? null} onSearch={() => setPanel("search")} onTalk={() => talk()} onLogout={logout} /> : <Header page={page} demo={demoing} mode={data?.mode} notices={news?.notices ?? null} today={data?.today ?? ""} onSearch={() => setPanel("search")} />}
       <main id="content" tabIndex={-1} className={`flex-1 outline-none ${shell ? "pb-8 pt-2" : "under-nav -mt-[4.75rem]"}`}>
@@ -183,7 +186,8 @@ export function App() {
       )}
       </div>
       {page === "demo" && !easy && data?.mode === "demo" && data.tray.length > 0 && !envelope && <Tour />}
-      {chat && data && status && <Chat key={data.account?.email ?? data.mode} data={data} status={status} greeting={mine} onClose={hideChat} />}
+      {(chat || begun) && data && status && <Chat key={data.account?.email ?? data.mode} open={chat} data={data} status={status} greeting={mine} onClose={hideChat} />}
+      {!chat && data && status && ((inApp && !locked && !easy) || begun) && <ChatButton data={data} high={demoing} onOpen={() => { talk(); setTimeout(() => document.querySelector<HTMLElement>(".chat-dock")?.focus()); }} />}
       {panel === "radio" && data && <RadioShow data={data} status={status} onClose={() => setPanel(null)} />}
       {panel === "search" && data && <SearchBox data={data} onClose={() => setPanel((p) => (p === "search" ? null : p))} onTalk={() => talk()} onRadio={radio} onWatch={() => setPanel("watch")} />}
       {panel === "watch" && <Watch onClose={() => setPanel(null)} onDone={changed} />}
