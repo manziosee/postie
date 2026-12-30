@@ -1,4 +1,4 @@
-// Lets the phone's share menu send a photo, PDF or message to Postie. Letters are never stored for offline use.
+// Lets the phone's share menu send a photo, PDF or message to Postie, and shows Postie's alerts. Letters are never stored for offline use.
 const KEPT = "postie-shared";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
@@ -14,5 +14,20 @@ self.addEventListener("fetch", (e) => {
     const text = [form.get("title"), form.get("text"), form.get("url")].filter(Boolean).join("\n");
     if (text) await box.put("/shared/text", new Response(text));
     return Response.redirect("/#/received", 303);
+  })());
+});
+
+self.addEventListener("push", (e) => {
+  let say = {};
+  try { say = e.data?.json() ?? {}; } catch { /* a message without words */ }
+  e.waitUntil(self.registration.showNotification(String(say.title || "Postie"), { body: String(say.body || "Something needs you today."), icon: "/icon-192.png", tag: "postie", data: "/#/dashboard" }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const open = (await self.clients.matchAll({ type: "window", includeUncontrolled: true }))[0];
+    if (!open) return self.clients.openWindow("/#/dashboard");
+    await open.navigate("/#/dashboard").catch(() => {});
+    return open.focus();
   })());
 });

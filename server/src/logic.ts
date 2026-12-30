@@ -19,11 +19,14 @@ export function verify(extraction: Extraction): Facts {
     ...extraction.deadlines.map((d) => d.quote),
     ...extraction.scam.reasons.map((r) => r.quote),
     ...extraction.orders_to_ai,
+    ...(extraction.consequences ?? []).map((c) => c.quote),
+    ...(extraction.bring ?? []).map((b) => b.quote),
   ];
   return {
     ...extraction,
     letter_date: isDate(extraction.letter_date) ? extraction.letter_date : null,
     deadlines: extraction.deadlines.filter((d) => isDate(d.date)),
+    ...(extraction.consequences && { consequences: extraction.consequences.map((c) => ({ ...c, date: isDate(c.date) ? c.date : null })) }),
     ...(extraction.renewal && !isDate(extraction.renewal.date) && { renewal: { what: "", date: "" } }),
     ...(extraction.events && { events: extraction.events.filter((e) => isDate(e.date)).map((e) => ({ ...e, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time ?? "") ? e.time : null })) }),
     unverified: [...new Set(quotes.filter((q) => !quoteIsInLetter(q, extraction.transcript)))],
@@ -147,7 +150,7 @@ const inWords = (n: number) => WORDS[n] ?? String(n);
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The morning summary, short enough to listen to. Written by code, so it can't get a date wrong. */
-export function briefing(cards: Card[], unopened: number, today: string, on: { what: string; time: string | null }[] = []): string {
+export function briefing(cards: Card[], unopened: number, today: string, on: { what: string; time: string | null }[] = [], pack: string[] = []): string {
   const late = cards.filter((c) => c.state === "overdue"), yours = cards.filter((c) => c.state === "needs_you");
   const n = late.length + yours.length, waiting = cards.filter((c) => c.state === "waiting").length;
   const rest = waiting ? `, and ${inWords(waiting)} ${waiting === 1 ? "is" : "are"} waiting for an answer` : "";
@@ -166,6 +169,7 @@ export function briefing(cards: Card[], unopened: number, today: string, on: { w
   }
   const events = on.slice(0, 4).map((e) => `${e.what}${e.time ? ` at ${e.time}` : ""}`);
   if (events.length) lines.splice(1, 0, `Today you have ${events.length > 1 ? `${events.slice(0, -1).join(", ")} and ${events.at(-1)}` : events[0]}${on.length > 4 ? `, and ${on.length - 4} more` : ""}.`);
+  if (pack.length) lines.push(...pack);
   if (unopened) lines.push(`${capital(inWords(unopened))} new ${unopened === 1 ? "letter is" : "letters are"} on the counter.`);
   return lines.join(" ");
 }

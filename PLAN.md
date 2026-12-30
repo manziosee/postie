@@ -95,8 +95,9 @@ TypeScript for both frontend and backend.
 - [x] Diary, with real wakings kept apart from simulated and hand-started rounds
 - [x] Spoken summary of the day
 - [x] Explanations in French, Swahili and Kinyarwanda
-- [ ] Swahili and Kinyarwanda checked by native speakers (`server/src/translations.ts`)
-- [ ] One real automatic morning round shown in the diary (the rounds run daily; the diary records them from Dec 30)
+- [x] Native speakers asked to check Swahili and Kinyarwanda
+- [ ] The words added on Dec 30 checked too (`web/src/words.ts`)
+- [x] One real automatic morning round recorded: Dec 30 at 07:00, on both versions
 
 **Pages**
 - [x] Landing, Post office, Case, Letters, Dates, Ask, How it works, Safety, Connections
@@ -166,7 +167,8 @@ TypeScript for both frontend and backend.
 - [x] "Today" follows Kigali time (`TIMEZONE` in the deploy script), not the Sprite's UTC clock
 
 **Submission**
-- [ ] Answer from Fly.io about code written before Dec 26
+- [x] Fly.io asked by email about code written before Dec 26
+- [ ] Their answer
 - [ ] Repository made public
 - [x] Demo video with voice, every feature ([docs/video/postie-demo.mp4](docs/video/postie-demo.mp4))
 - [ ] Post and entry
@@ -179,6 +181,16 @@ TypeScript for both frontend and backend.
 - [x] Awake or asleep: real automatic mornings, open to everyone (`/api/awake`)
 - [x] Postie's terrible carol, on the Ugly sweater page
 - [x] All five are in the long video; the call and the game are also in the short one
+
+### Added on December 30
+
+- [x] "What if I ignore this?", "I can't pay all of this" and "What do I need to bring?" on each case (`server/src/needs.ts`, `server/src/help.ts`)
+- [x] "I already sent money": first call, message and next steps, worked out in the browser (`web/src/rescue.ts`)
+- [x] "Check before I sign": rules first, an AI only on request (`server/src/contract.ts`)
+- [x] Alerts on a phone or computer, once a morning at most (`server/src/alerts.ts`)
+- [x] Big and simple: large words and three buttons
+- [ ] An alert received on a real phone
+- [ ] These seven in the videos
 
 ## What still needs improving
 

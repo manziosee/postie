@@ -67,6 +67,16 @@ CREATE TABLE IF NOT EXISTS mail_links (
 CREATE TABLE IF NOT EXISTS resets (
   token TEXT PRIMARY KEY, user_id TEXT UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL
 );
+-- What someone has already found for a case, such as a photo or an ID.
+CREATE TABLE IF NOT EXISTS ticks (
+  case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE, item TEXT NOT NULL, PRIMARY KEY (case_id, item)
+);
+-- Browsers that asked for alerts, and Postie's own keys for signing them.
+CREATE TABLE IF NOT EXISTS push_subs (
+  endpoint TEXT PRIMARY KEY, mailbox_id TEXT NOT NULL REFERENCES mailboxes(id) ON DELETE CASCADE,
+  p256dh TEXT NOT NULL, auth TEXT NOT NULL, sent_on TEXT, created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS kept (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS chats (
   mailbox_id TEXT PRIMARY KEY REFERENCES mailboxes(id) ON DELETE CASCADE, chat_id TEXT UNIQUE, code TEXT NOT NULL
 );

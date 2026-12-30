@@ -21,7 +21,7 @@ const SIGNS: { reason: string; strong: boolean; find: RegExp; not?: RegExp }[] =
   { strong: false, reason: "The link looks wrong: a short link, a plain number, or a name that only looks like the real one.", find: /\bhttps?:\/\/(?:bit\.ly|tinyurl\.com|t\.ly|is\.gd|cutt\.ly|rb\.gy|\d{1,3}(?:\.\d{1,3}){3}|xn--)\S*|\b(?:https?:\/\/)?(?:[a-z0-9]+-){1,}[a-z0-9]+\.(?:xyz|top|info|click|online|site|live|shop|help|icu|cc|buzz|example)\b\S*/i },
 ];
 
-const sentences = (text: string) => text.replace(/\r/g, "").split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+export const sentences = (text: string) => text.replace(/\r/g, "").split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
 
 export function checkMessage(text: string): Checked {
   const lines = sentences(text), clues: (Clue & { strong: boolean })[] = [];

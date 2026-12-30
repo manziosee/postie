@@ -10,7 +10,7 @@ import { samples } from "../src/samples.ts";
 /** A stand-in for the Sprites gateway. It records what leaves the app. */
 const seen: { url: string; headers: http.IncomingHttpHeaders }[] = [];
 const { sender, reference, letter_date, title, explanation, next_step, transcript, amounts, deadlines, scam, orders_to_ai, unreadable } = samples.clinicSecond("2026-12-28");
-const letter = { transcript, sender, reference, letter_date, title, explanation, next_step, amounts, deadlines, scam, orders_to_ai, unreadable, category: "bill", events: [], matters: { yes: false, why: "" }, about: { name: "", state: "none" }, job: "none", renewal: { what: "", date: "" } };
+const letter = { transcript, sender, reference, letter_date, title, explanation, next_step, amounts, deadlines, scam, orders_to_ai, unreadable, consequences: [], bring: [], category: "bill", events: [], matters: { yes: false, why: "" }, about: { name: "", state: "none" }, job: "none", renewal: { what: "", date: "" } };
 
 const server = http.createServer((req, res) => {
   req.resume();

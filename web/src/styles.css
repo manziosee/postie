@@ -120,6 +120,7 @@
   .side-link:hover { background: rgb(23 32 31 / 0.06); color: var(--color-ink); }
   .side-link[aria-current="page"] { background: var(--color-ink); color: #fff; }
   .shell { background: #f4f5f0; }
+  html.simple { font-size: 125%; }
   .shell main h1, .shell main h2 { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.022em; line-height: 1.25; }
   .shell main h1 { font-size: 1.5rem !important; }
   .shell main h2 { font-size: 1.0625rem !important; }

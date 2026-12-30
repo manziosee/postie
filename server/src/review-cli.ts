@@ -5,6 +5,7 @@ import { config } from "./config.ts";
 import { realToday } from "./dates.ts";
 import { Db } from "./db.ts";
 import { PostOffice } from "./postoffice.ts";
+import { Alerts } from "./alerts.ts";
 import { Mail } from "./mail.ts";
 import type { DraftRow, RoundKind } from "./types.ts";
 
@@ -40,4 +41,4 @@ if (config.mode === "personal") {
   console.log(`${expired.length} demo mailboxes deleted, ${open.length} reviewed, ${drafts.length} follow-ups written.`);
 }
 // Never for a round started by hand, so testing can't write to anyone.
-if (kind === "automation") console.log(`${await mail.remind()} reminders sent.`);
+if (kind === "automation") console.log(`${await mail.remind()} reminders and ${await new Alerts(office).morning()} alerts sent.`);

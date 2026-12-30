@@ -1,7 +1,8 @@
-import { Phone, ArrowLeft, Check, Copy, ExternalLink, FolderDown, History, Printer, Share2, TriangleAlert } from "lucide-react";
+import { Phone, ArrowLeft, Check, Copy, LifeBuoy, ExternalLink, FolderDown, History, Printer, Share2, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { count, daysBetween, fullDate, get, gmail, niceDate, send, type Conflict, type Detail, type Draft, type Letter, type Mode, type Remembered, type Status } from "../api.ts";
+import { CaseHelp } from "../components/CaseHelp.tsx";
 import { LanguagePicker, useExplained } from "../components/Language.tsx";
 import { QuickReply } from "../components/QuickReply.tsx";
 import { SenderForm, signed, useSender } from "../components/Sender.tsx";
@@ -76,7 +77,7 @@ export function CasePage({ id, mode, status, version, refresh }: { mode: Mode; i
             </section>
           )}
           <Memory id={id} version={letters.length} />
-          {c.state === "scam" && latest ? <Scam letter={latest} status={status} /> : (
+          {c.state === "scam" && latest ? <Scam id={id} letter={latest} status={status} /> : (
             <>
               {draft && <DraftBox key={draft.id} draft={draft} today={today} busy={busy} act={act} />}
               {!draft && c.state !== "solved" && (
@@ -91,6 +92,7 @@ export function CasePage({ id, mode, status, version, refresh }: { mode: Mode; i
               )}
             </>
           )}
+          {c.state !== "solved" && c.state !== "scam" && <CaseHelp id={id} version={detail} busy={busy} act={act} />}
           {!draft && c.state !== "solved" && c.state !== "scam" && <QuickReply id={id} version={letters.length} busy={busy} act={act} />}
           {conflict && c.state !== "scam" && <Mismatch conflict={conflict} letters={letters} />}
           <div className="flex flex-wrap gap-3">
@@ -269,7 +271,7 @@ function Write({ busy, onWrite }: { busy: boolean; onWrite: (purpose: string) =>
   );
 }
 
-function Scam({ letter, status }: { letter: Letter; status: Status | null }) {
+function Scam({ id, letter, status }: { id: string; letter: Letter; status: Status | null }) {
   const facts = letter.facts!;
   return (
     <>
@@ -277,6 +279,7 @@ function Scam({ letter, status }: { letter: Letter; status: Status | null }) {
         <h2 className="text-[1.44rem]">Why this looks like a scam</h2>
         <ul className="mt-4 grid gap-4">{facts.scam.reasons.map((r) => <li key={r.quote}><strong>{r.reason}</strong><q className="block font-type text-soft">{r.quote}</q></li>)}</ul>
         <p className="mt-5">Not sure? Find the sender's number yourself, on an old bill or their official website. Don't use the one in this letter.</p>
+        <a href={`#/rescue/${id}`} className="btn btn-main mt-4"><LifeBuoy size={19} />I already sent money</a>
       </section>
       {facts.orders_to_ai.length > 0 && (
         <section className="rounded-2xl bg-deep p-6 text-white">

@@ -1,11 +1,12 @@
-import { ArrowUpRight, Bird, Briefcase, CalendarDays, CircleHelp, Gift, Inbox, LayoutDashboard, LogOut, Mail, MessageCircleQuestion, NotebookPen, Server, Settings, ShieldCheck, ShieldQuestion, Store, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Bird, Briefcase, CalendarDays, CircleHelp, FileSearch, Gift, Inbox, LayoutDashboard, LifeBuoy, LogOut, Mail, MessageCircleQuestion, NotebookPen, Server, Settings, ShieldCheck, ShieldQuestion, Store, Wallet, ZoomIn, type LucideIcon } from "lucide-react";
 import type { Overview } from "../api.ts";
 import { useWords } from "../words.ts";
 
 type Item = [id: string, label: string, icon: LucideIcon];
-const MAIN: Item[] = [["dashboard", "Dashboard", LayoutDashboard], ["office", "Post office", Store], ["letters", "Letters", Mail], ["dates", "Dates", CalendarDays], ["diary", "Diary", NotebookPen], ["ask", "Ask Postie", MessageCircleQuestion], ["check", "Scam check", ShieldQuestion]];
+const MAIN: Item[] = [["dashboard", "Dashboard", LayoutDashboard], ["office", "Post office", Store], ["letters", "Letters", Mail], ["dates", "Dates", CalendarDays], ["diary", "Diary", NotebookPen], ["ask", "Ask Postie", MessageCircleQuestion]];
+const SAFE: Item[] = [["check", "Scam check", ShieldQuestion], ["sign", "Check before I sign", FileSearch], ["rescue", "I already sent money", LifeBuoy]];
 const BOARDS: Item[] = [["jobs", "Jobs", Briefcase], ["services", "Services", Server], ["money", "Money", Wallet], ["weekly", "Sunday letter", Bird], ["sweater", "Ugly sweater", Gift]];
-const MANAGE: Item[] = [["connect", "Connect email", Inbox], ["settings", "Settings", Settings]];
+const MANAGE: Item[] = [["connect", "Connect email", Inbox], ["settings", "Settings", Settings], ["simple", "Big and simple", ZoomIn]];
 const SITE: Item[] = [["how", "How it works", CircleHelp], ["safety", "Safety", ShieldCheck]];
 
 /** The menu of a logged-in post office: always there on a computer, in a drawer on a phone. */
@@ -19,7 +20,7 @@ export function Sidebar({ page, data, onLogout }: { page: string; data: Overview
   return (
     <div className="flex h-full flex-col overflow-y-auto p-3.5">
       <a href="#/dashboard" aria-label="Postie, your dashboard" className="logo flex items-center gap-2 px-2 pb-5 pt-1.5 font-title text-[1.4rem] leading-none tracking-[-0.03em]"><img src="/postie.svg" alt="" className="size-8 rounded-[0.55rem]" />Postie</a>
-      <nav aria-label="Your post office" className="grid gap-5">{group("Your mail", MAIN)}{group("Boards", BOARDS)}{group("Manage", MANAGE)}{group("Website", SITE, true)}</nav>
+      <nav aria-label="Your post office" className="grid gap-5">{group("Your mail", MAIN)}{group("Stay safe", SAFE)}{group("Boards", BOARDS)}{group("Manage", MANAGE)}{group("Website", SITE, true)}</nav>
       <div className="mt-auto pt-5">
         <div className="flex items-center gap-2.5 border-t border-line px-1.5 pt-3.5"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-dusk text-[0.9rem] font-semibold text-white">{(data.account?.name ?? "P")[0]!.toUpperCase()}</span>
           <p className="min-w-0 flex-1 text-[0.875rem] leading-tight"><strong className="block truncate font-semibold">{data.account?.name ?? "Private Postie"}</strong><span className="block truncate text-[0.8125rem] text-soft">{data.account?.email ?? "Only you can open this"}</span></p>

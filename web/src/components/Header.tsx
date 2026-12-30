@@ -1,4 +1,4 @@
-import { CalendarDays, CircleHelp, Gamepad2, LayoutGrid, LayoutDashboard, LogIn, Mail, Menu, MessageCircleQuestion, NotebookPen, Plug, Search, UserPlus, ShieldCheck, ShieldQuestion, Store, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, CircleHelp, FileSearch, Gamepad2, LayoutGrid, LayoutDashboard, LifeBuoy, LogIn, Mail, Menu, MessageCircleQuestion, NotebookPen, Plug, Search, UserPlus, ShieldCheck, ShieldQuestion, Store, X, ZoomIn, type LucideIcon } from "lucide-react";
 import type { Mode, Notice } from "../api.ts";
 import { Bell } from "./Bell.tsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -13,6 +13,9 @@ const DIARY: Item = { id: "diary", label: "Diary", hint: "What Postie did while 
 const BOARDS: Item = { id: "boards", label: "Boards", hint: "Jobs, money, services and radio", icon: LayoutGrid };
 const GAME: Item = { id: "game", label: "Real or scam?", hint: "A one-minute game", icon: Gamepad2 };
 const CHECK: Item = { id: "check", label: "Scam check", hint: "Paste a message that worries you", icon: ShieldQuestion };
+const SIGN: Item = { id: "sign", label: "Check before I sign", hint: "The costly sentences in a contract", icon: FileSearch };
+const RESCUE: Item = { id: "rescue", label: "I already sent money", hint: "What to do first after a scam", icon: LifeBuoy };
+const SIMPLE: Item = { id: "simple", label: "Big and simple", hint: "Large words and three buttons", icon: ZoomIn };
 const HOW: Item = { id: "how", label: "How it works", hint: "From envelope to solved", icon: CircleHelp };
 const SAFETY: Item = { id: "safety", label: "Safety", hint: "Scams, keys and your privacy", icon: ShieldCheck };
 const CONNECTIONS: Item = { id: "connections", label: "Connections", hint: "The services that help", icon: Plug };
@@ -30,7 +33,7 @@ export function Header({ page, demo, mode, notices, today, onSearch }: { page: s
   const mine = mode === "account" || mode === "personal";
   const own = mine ? [DASHBOARD] : [LOGIN, REGISTER];
   const links = demo ? [OFFICE, BOARDS, LETTERS, DATES, DIARY, ASK] : [DEMO, GAME, HOW, SAFETY, CONNECTIONS].filter((l) => !mine || l !== DEMO);
-  const groups: [string, Item[]][] = demo ? [["The demo", links], ["Postie", [...own, CHECK, GAME, HOW, SAFETY]]] : [["Postie", [...links, CHECK]], ["Your own post office", own]];
+  const groups: [string, Item[]][] = demo ? [["The demo", links], ["Postie", [...own, SIMPLE, CHECK, SIGN, RESCUE, GAME, HOW, SAFETY]]] : [["Postie", [...links, SIMPLE]], ["Stay safe", [CHECK, SIGN, RESCUE]], ["Your own post office", own]];
 
   useEffect(() => setMenu(false), [page]);
   useEffect(() => {

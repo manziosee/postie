@@ -6,7 +6,7 @@ import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { secureHeaders } from "hono/secure-headers";
-import { lookForScam, writeDraft } from "./agent/letters.ts";
+import { lookAtContract, lookForScam, writeDraft } from "./agent/letters.ts";
 import { brain, limits, modelReady, NotConnected } from "./agent/model.ts";
 import { Accounts, digest, newToken, type User } from "./accounts.ts";
 import { ask, explainIn, filePath, improveDraft, mailboxDir, seenBefore, sniff, takeIn, takeInText } from "./agent/tasks.ts";
@@ -19,6 +19,9 @@ import { Mail } from "./mail.ts";
 import { openapi } from "./openapi.ts";
 import { carol, insights, quickReplies, radio, weekly } from "./insights.ts";
 import { quoteIsInLetter } from "./logic.ts";
+import { Alerts } from "./alerts.ts";
+import { checkContract } from "./contract.ts";
+import { askToPayInParts, help } from "./help.ts";
 import { practiseCall } from "./practice.ts";
 import { checkMessage } from "./scam.ts";
 import * as telegramApi from "./connectors/telegram.ts";
@@ -79,8 +82,9 @@ export function createApp(office: PostOffice) {
   const signUps = new PerDay(8, "Too many accounts were made from your internet connection today. Please try again tomorrow.");
   const logIns = new PerDay(40, "Too many tries. Please try again tomorrow.");
   const perEmail = new PerDay(15, "Too many tries for this email today. Please try again tomorrow.");
-  const accounts = new Accounts(office), mail = new Mail(office), telegram = new Telegram(office);
+  const accounts = new Accounts(office), mail = new Mail(office), telegram = new Telegram(office), alerts = new Alerts(office);
   const resets = new PerDay(3, "Too many tries for this email today. Please try again tomorrow."), resetMails = new PerDay(40, "Postie can't send more emails today. Please try again tomorrow.");
+  const alertTests = new PerDay(6, "That's enough tests for today.");
   const thinking = new DailyBudget(200);
   const voice = new DailyBudget(300);
 
@@ -262,6 +266,19 @@ export function createApp(office: PostOffice) {
   });
   app.delete("/api/telegram", (c) => (telegram.stop(c.var.mailbox), c.json({ ok: true })));
 
+  app.get("/api/alerts", (c) => c.json(alerts.status(c.var.mailbox)));
+  app.post("/api/alerts", async (c) => {
+    needsAccount(c);
+    alerts.add(c.var.mailbox, await body(c));
+    return c.json(alerts.status(c.var.mailbox));
+  });
+  app.delete("/api/alerts", async (c) => (alerts.remove(c.var.mailbox, (await body(c)).endpoint), c.json(alerts.status(c.var.mailbox))));
+  app.post("/api/alerts/test", async (c) => {
+    needsAccount(c);
+    alertTests.take(c.var.mailbox);
+    return c.json({ sent: await alerts.test(c.var.mailbox) });
+  });
+
   app.get("/api/dashboard", (c) => c.json(dashboard(office, c.var.mailbox)));
 
   app.get("/api/mail", async (c) => c.json(await mail.status(c.var.mailbox)));
@@ -319,6 +336,17 @@ export function createApp(office: PostOffice) {
     return c.json({ ok: true });
   });
 
+  app.get("/api/cases/:id/help", (c) => c.json(help(office, c.var.mailbox, c.req.param("id"))));
+  app.post("/api/cases/:id/tick", async (c) => {
+    const { item, done } = await body(c);
+    office.tick(c.var.mailbox, c.req.param("id"), text(item, 80, "The item"), done === true);
+    return c.json({ ok: true });
+  });
+  app.post("/api/cases/:id/plan", async (c) => {
+    const { monthly, first } = await body(c);
+    return c.json(askToPayInParts(office, c.var.mailbox, c.req.param("id"), monthly, first));
+  });
+
   app.post("/api/cases/:id/call", async (c) => {
     const { said = [] } = await body(c);
     if (!Array.isArray(said) || said.length > 8) throw new Refused("That call is too long. Please start again.");
@@ -366,6 +394,18 @@ export function createApp(office: PostOffice) {
     // The rules can't be talked out of what they found.
     const verdict = seen.verdict === "scam" || (found.verdict === "scam" && clues.length) ? "scam" : clues.length || seen.clues.length ? "careful" : "unknown";
     return c.json({ verdict, by: "ai", clues: clues.length ? clues : seen.clues });
+  });
+
+  // The same two steps for a contract: rules first, and an AI only when asked. The text is not kept.
+  app.post("/api/contract", async (c) => {
+    const given = await body(c), contract = text(given.text, 20_000, "The contract"), seen = checkContract(contract);
+    if (given.closer !== true) return c.json(seen);
+    if (!(await modelReady())) throw new NotConnected();
+    if (config.mode === "demo" && given.consent !== "yes") throw new Refused("Please accept how your contract is handled first.");
+    allow(c);
+    thinking.take();
+    const more = (await lookAtContract(contract)).clues.filter((x) => quoteIsInLetter(x.quote, contract) && !seen.clues.some((s) => quoteIsInLetter(x.quote, s.quote) || quoteIsInLetter(s.quote, x.quote)));
+    return c.json({ ...seen, by: "ai", clues: [...seen.clues, ...more.slice(0, 8).map((x, i) => ({ ...x, id: `ai${i}` }))] });
   });
 
   app.post("/api/letters/text", async (c) => {

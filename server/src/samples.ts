@@ -29,7 +29,7 @@ const clinicFirst: Sample = (day) => {
 const clinicSecond: Sample = (day) => {
   const due = addDays(day, 21);
   const quote = "Your total balance is now $140.00.";
-  const pay = `Please pay by ${longDate(due)}.`;
+  const pay = `Please pay by ${longDate(due)}.`, late = "If we do not receive your payment by then, a late fee of $15.00 will be added.";
   return {
     ...empty,
     sender: "Riverbend Clinic",
@@ -40,7 +40,9 @@ const clinicSecond: Sample = (day) => {
     next_step: "Ask the clinic why the amount changed before you pay",
     amounts: [{ kind: "amount_due", label: "Total balance", value: 140, currency: "USD", quote }],
     deadlines: [{ who: "user", what: "Pay the bill", date: due, quote: pay }],
-    transcript: `Riverbend Clinic\nPatient Accounts\n${longDate(addDays(day, -3))}\nReference RB-20418\n\nFINAL BILL\n\nDear patient,\n\n${quote} ${pay}\n\nIf you have a question about this bill, write to Patient Accounts at the address above.\n\nPatient Accounts`,
+    consequences: [{ what: "They add a late fee of $15, so you would owe $155.", date: due, quote: late }],
+    bring: [],
+    transcript: `Riverbend Clinic\nPatient Accounts\n${longDate(addDays(day, -3))}\nReference RB-20418\n\nFINAL BILL\n\nDear patient,\n\n${quote} ${pay} ${late}\n\nIf you have a question about this bill, write to Patient Accounts at the address above.\n\nPatient Accounts`,
   };
 };
 
@@ -80,7 +82,8 @@ const deposit: Sample = (day) => {
 
 const permit: Sample = (day) => {
   const by = addDays(day, 9);
-  const quote = `Both documents must reach this office by ${longDate(by)}.`;
+  const quote = `Both documents must reach this office by ${longDate(by)}.`, late = "If they arrive later, we will close your application and you will need to apply and pay again.";
+  const both = "Please send one passport photo taken in the last six months, and one proof of address such as a bank statement or utility bill.";
   return {
     ...empty,
     sender: "City Residents Office",
@@ -90,7 +93,9 @@ const permit: Sample = (day) => {
     explanation: "Your resident card needs renewing. The office is missing two things: a recent photo and proof of your address. A bank statement or a utility bill works as proof.",
     next_step: "Send one photo and one proof of address",
     deadlines: [{ who: "user", what: "Send your photo and proof of address", date: by, quote }],
-    transcript: `City Residents Office\n${longDate(addDays(day, -5))}\nFile CR-55310\n\nDear resident,\n\nYour application to renew your resident card is incomplete. Please send one passport photo taken in the last six months, and one proof of address such as a bank statement or utility bill.\n\n${quote}\n\nCity Residents Office`,
+    consequences: [{ what: "They close your application. You would have to apply and pay again.", date: by, quote: late }],
+    bring: [{ item: "A passport photo, less than six months old", quote: both }, { item: "Proof of your address, such as a bank statement", quote: both }],
+    transcript: `City Residents Office\n${longDate(addDays(day, -5))}\nFile CR-55310\n\nDear resident,\n\nYour application to renew your resident card is incomplete. ${both}\n\n${quote} ${late}\n\nCity Residents Office`,
   };
 };
 
@@ -140,6 +145,8 @@ const email = (from: string, subject: string, date: string, text: string) => `Fr
 const calm = { ...empty, reference: null, next_step: null, events: [], job: "none", renewal: { what: "", date: "" }, matters: { yes: false, why: "" } } as const;
 const blank = () => ({ ...calm, amounts: [], deadlines: [], events: [], orders_to_ai: [], unreadable: [], scam: { likely: false, reasons: [] } });
 
+const BOARDING = "Please bring a photo ID and your booking number.";
+
 /** Invented emails that fill the demo's boards: jobs, services, money and two meetings that clash. */
 export const emailSamples: Record<string, Sample> = {
   applied: (day) => ({ ...blank(), sender: "Cedar Studio", letter_date: addDays(day, -5), title: "Application received", category: "job", job: "applied", explanation: "Cedar Studio has your application for Frontend Developer. They answer within two weeks, so there is nothing to do yet.", transcript: email("Cedar Studio <jobs@cedar.example>", "We have your application", addDays(day, -5), "Hello,\n\nThank you for applying for Frontend Developer. We read every application and answer within two weeks.\n\nCedar Studio") }),
@@ -151,21 +158,22 @@ export const emailSamples: Record<string, Sample> = {
   },
   offer: (day) => {
     const by = addDays(day, 11), quote = `Please give us your answer by ${longDate(by)}.`;
-    return { ...blank(), sender: "Birch Labs", letter_date: day, title: "Job offer", category: "job", job: "offer", explanation: `Birch Labs offers you the job of Backend Developer. They would like your answer by ${longDate(by)}.`, next_step: "Read the offer and answer them", deadlines: [{ who: "user", what: "Answer the offer", date: by, quote }], matters: { yes: true, why: "Someone offered you a job" },
-      transcript: email("Birch Labs <hello@birch.example>", "Our offer to you", day, `Hello,\n\nWe are happy to offer you the position of Backend Developer. ${quote}\n\nBirch Labs`) };
+    const late = "After that day, we will offer the position to someone else.";
+    return { ...blank(), consequences: [{ what: "They offer the job to someone else.", date: by, quote: late }], sender: "Birch Labs", letter_date: day, title: "Job offer", category: "job", job: "offer", explanation: `Birch Labs offers you the job of Backend Developer. They would like your answer by ${longDate(by)}.`, next_step: "Read the offer and answer them", deadlines: [{ who: "user", what: "Answer the offer", date: by, quote }], matters: { yes: true, why: "Someone offered you a job" },
+      transcript: email("Birch Labs <hello@birch.example>", "Our offer to you", day, `Hello,\n\nWe are happy to offer you the position of Backend Developer. ${quote} ${late}\n\nBirch Labs`) };
   },
   planning: (day) => ({ ...blank(), sender: "Team calendar", letter_date: day, title: "Planning meeting", category: "meeting", explanation: `Your team plans the next month on ${longDate(addDays(day, 9))} at 14:30, in Room 2.`, events: [{ what: "Team planning", date: addDays(day, 9), time: "14:30", place: "Room 2" }], transcript: email("Team calendar <calendar@team.example>", "Invitation: Team planning", day, `Team planning\n${longDate(addDays(day, 9))} at 14:30, Room 2`) }),
   outage: (day) => ({ ...blank(), sender: "Pingwell", letter_date: day, title: "shop.example.com is down", category: "work", explanation: "Your website shop.example.com is not answering. People can't use it until it's fixed.", next_step: "Check why the website is down", about: { name: "shop.example.com", state: "problem", from: "alerts@pingwell.example" }, matters: { yes: true, why: "Your website is down" }, transcript: email("Pingwell <alerts@pingwell.example>", "shop.example.com is down", day, "Pingwell detected that shop.example.com is down. Reason: 502 Bad Gateway.") }),
   checks: (day) => ({ ...blank(), sender: "CodeHouse", letter_date: day, title: "Checks passed: website", category: "work", explanation: "The automatic checks passed for your project, website.", about: { name: "website checks", state: "ok", from: "builds@codehouse.example" }, transcript: email("CodeHouse <builds@codehouse.example>", "Checks passed: website", day, "All checks passed for website on main.") }),
   hosting: (day) => {
     const on = addDays(day, 6), quote = `Your hosting plan renews on ${longDate(on)} for $24.00.`;
-    return { ...blank(), sender: "Lakeside Cloud", letter_date: day, title: "Hosting renewal", category: "bill", explanation: `Your hosting plan renews by itself on ${longDate(on)}, for $24. If you don't want it any more, cancel before that day.`, amounts: [{ kind: "other", label: "Renewal", value: 24, currency: "USD", quote }], renewal: { what: "Hosting plan", date: on }, transcript: email("Lakeside Cloud <billing@lakeside.example>", "Your plan renews soon", day, `Hello,\n\n${quote} You can cancel at any time before then.\n\nLakeside Cloud`) };
+    return { ...blank(), consequences: [{ what: "The plan renews by itself, and you pay $24.", date: on, quote }], sender: "Lakeside Cloud", letter_date: day, title: "Hosting renewal", category: "bill", explanation: `Your hosting plan renews by itself on ${longDate(on)}, for $24. If you don't want it any more, cancel before that day.`, amounts: [{ kind: "other", label: "Renewal", value: 24, currency: "USD", quote }], renewal: { what: "Hosting plan", date: on }, transcript: email("Lakeside Cloud <billing@lakeside.example>", "Your plan renews soon", day, `Hello,\n\n${quote} You can cancel at any time before then.\n\nLakeside Cloud`) };
   },
   receipt: (day) => {
     const quote = "We received your payment of $45.00. Thank you.";
     return { ...blank(), sender: "Harbour Internet", letter_date: addDays(day, -3), title: "Internet receipt", category: "bill", explanation: "Harbour Internet received your $45. This bill is paid.", amounts: [{ kind: "paid", label: "Internet, December", value: 45, currency: "USD", quote }], transcript: email("Harbour Internet <accounts@harbour.example>", "Payment received", addDays(day, -3), quote) };
   },
-  train: (day) => ({ ...blank(), sender: "Coast Railway", reference: "CR-7714", letter_date: addDays(day, -1), title: "Train tickets", category: "reservation", explanation: `Your train to Port Elmer leaves on ${longDate(addDays(day, 3))} at 08:15, from platform 4. Your seats are booked.`, events: [{ what: "Train to Port Elmer", date: addDays(day, 3), time: "08:15", place: "Platform 4" }], transcript: email("Coast Railway <tickets@coastrail.example>", "Your tickets", addDays(day, -1), `Booking CR-7714\nTrain to Port Elmer, ${longDate(addDays(day, 3))}, 08:15, platform 4.`) }),
+  train: (day) => ({ ...blank(), bring: [{ item: "A photo ID", quote: BOARDING }, { item: "Your booking number, CR-7714", quote: BOARDING }], sender: "Coast Railway", reference: "CR-7714", letter_date: addDays(day, -1), title: "Train tickets", category: "reservation", explanation: `Your train to Port Elmer leaves on ${longDate(addDays(day, 3))} at 08:15, from platform 4. Your seats are booked.`, events: [{ what: "Train to Port Elmer", date: addDays(day, 3), time: "08:15", place: "Platform 4" }], transcript: email("Coast Railway <tickets@coastrail.example>", "Your tickets", addDays(day, -1), `Booking CR-7714\nTrain to Port Elmer, ${longDate(addDays(day, 3))}, 08:15, platform 4.\n${BOARDING}`) }),
 };
 
 export const samples = { clinicFirst, clinicSecond, clinicCorrection, deposit, permit, water, scam };

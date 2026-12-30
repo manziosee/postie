@@ -61,6 +61,10 @@ export interface Extraction {
   job?: JobStage;
   /** A subscription, contract or document that renews or runs out. Without one, "what" is empty. */
   renewal?: { what: string; date: string };
+  /** What the letter says will happen if the reader does nothing. */
+  consequences?: { what: string; date: string | null; quote: string }[];
+  /** Documents and things the reader has to bring or send. */
+  bring?: { item: string; quote: string }[];
 }
 
 /** Extraction plus what our own code worked out about it. */

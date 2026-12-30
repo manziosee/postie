@@ -1,4 +1,4 @@
-import { ArrowRight, Check, RotateCcw, Search, Share2, ShieldAlert, ShieldCheck, ShieldQuestion, Sparkles, X } from "lucide-react";
+import { ArrowRight, Check, LifeBuoy, RotateCcw, Search, Share2, ShieldAlert, ShieldCheck, ShieldQuestion, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { send, type Checked, type Mode, type Status } from "../api.ts";
 import { Consent, hasAgreed } from "../components/Consent.tsx";
@@ -92,7 +92,7 @@ export function ScamCheck({ mode, status }: { mode: Mode; status: Status | null 
           <section ref={result} tabIndex={-1} aria-live="polite" className="rounded-2xl p-5 text-ink outline-none" style={{ background: s.paper }}>
             <h2 className="flex items-center gap-2.5 text-[1.44rem]"><s.icon className="shrink-0" aria-hidden="true" />{s.title}</h2><p className="mt-1.5">{s.text}</p>
             {found.clues.length > 0 && <ul className="mt-4 grid gap-2">{found.clues.map((c) => <li key={c.reason} className="rounded-xl bg-white/85 px-4 py-3"><strong className="block font-semibold">{c.reason}</strong><q className="mt-1 block break-words font-type text-[0.95rem]">{c.quote}</q></li>)}</ul>}
-            {found.verdict !== "unknown" && <p className="mt-4">Already sent money or a code? Call your bank now, on the number on your card.</p>}
+            {found.verdict !== "unknown" && <a href="#/rescue" className="btn btn-dark mt-4"><LifeBuoy size={18} />I already sent money or a code</a>}
             {found.by === "ai" ? <p className="mt-4 text-[0.875rem]">An AI looked closer. It can be wrong too.</p>
               : status?.canRead && <button type="button" className="btn btn-line mt-4" disabled={busy} onClick={() => hasAgreed(mode) ? void look(true) : setAsking(true)}><Sparkles size={18} />Ask the AI to look closer</button>}
           </section>

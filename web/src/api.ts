@@ -60,6 +60,13 @@ export interface Insights {
 export interface Show { date: string; parts: { kind: string; text: string }[]; seconds: number }
 export interface Checked { verdict: "scam" | "careful" | "unknown"; clues: { reason: string; quote: string }[]; by: "rules" | "ai" }
 export interface Call { with: string; lines: { who: "clerk" | "you"; text: string }[]; over: boolean; goals: { id: string; label: string; done: boolean }[]; tips: string[]; say: string }
+export interface Help {
+  ignore: { items: { what: string; date: string | null; quote: string }[]; by: string | null } | null;
+  bring: { date: string | null; going: boolean; items: { id: string; item: string; quote: string; done: boolean }[] } | null;
+  plan: { owed: number; currency: string; quote: string; first: string; clash: { earlier: string; later: string } | null } | null;
+  contract: boolean;
+}
+export interface ContractCheck { clues: { id: string; title: string; means: string; ask: string; quote: string }[]; missing: string[]; by: "rules" | "ai" }
 export interface Morning { date: string; time: string; checked: number; followUps: number }
 export interface Awake { today: string; time: string; zone: string; last: Morning | null; mornings: Morning[]; next: { date: string; time: string } }
 export interface Carol { title: string; verses: string[][] }

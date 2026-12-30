@@ -2,6 +2,7 @@ import { AlarmClock, Bell as BellIcon, Briefcase, CalendarClock, CalendarX2, Cir
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { count, niceDate, type Notice } from "../api.ts";
+import { useShell } from "../shell.ts";
 import { useWords } from "../words.ts";
 
 const LOOK: Record<Notice["kind"], [LucideIcon, string]> = {
@@ -20,7 +21,7 @@ const Line = ({ n, fresh, today }: { n: Notice; fresh: boolean; today: string })
 
 /** What changed since the reader last looked. Read marks stay in this browser. */
 export function Bell({ notices, today }: { notices: Notice[] | null; today: string }) {
-  const t = useWords(), [open, setOpen] = useState(false), [seen, setSeen] = useState<Set<string>>(() => new Set(kept())), [toast, setToast] = useState<Notice | null>(null);
+  const t = useWords(), shell = useShell(), [open, setOpen] = useState(false), [seen, setSeen] = useState<Set<string>>(() => new Set(kept())), [toast, setToast] = useState<Notice | null>(null);
   const box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), known = useRef<Set<string> | null>(null);
   const list = notices ?? [], fresh = list.filter((n) => !seen.has(n.id));
   const see = useCallback((ids: string[]) => setSeen((old) => {
@@ -52,7 +53,7 @@ export function Bell({ notices, today }: { notices: Notice[] | null; today: stri
         <div className="flex min-h-13 items-center justify-between gap-3 border-b border-line px-4"><p className="font-semibold">{t("Notifications")}</p>{fresh.length > 0 && <button type="button" className="min-h-10 text-[0.875rem] font-medium text-dusk underline" onClick={() => see(list.map((n) => n.id))}>{t("Mark all as read")}</button>}</div>
         {list.length ? <ul className="max-h-[min(28rem,65dvh)] overflow-y-auto p-1.5">{list.map((n) => <li key={n.id}><a href={n.href} onClick={() => { see([n.id]); setOpen(false); }} className={`flex items-start gap-3 rounded-xl px-2.5 py-2.5 hover:bg-ice ${seen.has(n.id) ? "" : "bg-[#fbf7ee]"}`}><Line n={n} fresh={!seen.has(n.id)} today={today} /></a></li>)}</ul>
           : <p className="px-4 py-8 text-center text-soft">{t("Nothing new. Enjoy the quiet.")}</p>}
-        {list.length > 0 && <p className="border-t border-line px-4 py-2.5 text-[0.8125rem] text-soft">{count(list.length, "notice")}</p>}
+        {list.length > 0 && <p className="border-t border-line px-4 py-2.5 text-[0.8125rem] text-soft">{count(list.length, "notice")}</p>}{shell && <p className="border-t border-line px-4 py-1.5 text-[0.875rem]"><a href="#/settings" onClick={() => setOpen(false)} className="inline-flex min-h-10 items-center font-medium text-dusk underline">Get alerts on this device</a></p>}
       </section>}
       {createPortal(<div role="status">{toast && !open && <div className="drop fixed bottom-5 right-3 z-50 flex w-[min(23rem,calc(100vw-1.5rem))] items-start gap-3 rounded-2xl bg-white p-3.5 text-ink shadow-[0_0_0_1px_rgb(23_32_31/0.12),0_26px_44px_-16px_rgb(23_32_31/0.55)] sm:right-5">
         <a href={toast.href} onClick={() => { see([toast.id]); setToast(null); }} className="flex min-w-0 flex-1 items-start gap-3"><Line n={toast} fresh={false} today={today} /></a><button type="button" aria-label="Close" className="-m-1 grid size-9 shrink-0 place-items-center rounded-lg hover:bg-ink/5" onClick={() => setToast(null)}><X size={17} /></button></div>}</div>, document.body)}

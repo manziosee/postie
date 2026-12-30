@@ -77,6 +77,13 @@ Postie is a personal agent for people who find official mail hard: older people,
 | **Your language** | Explanations, menus and the dashboard in English, French, Swahili and Kinyarwanda. No native speaker has checked the translations yet. |
 | **Voice** | Reads letters aloud in English or French, and answers spoken questions: "What needs me today?" |
 
+### Answers the questions you really have
+| Feature | What it does |
+|---|---|
+| **What if I ignore this?** | What the letter says will happen, and when, with its exact sentence. If the letter doesn't say, Postie tells you that too. |
+| **I can't pay all of this** | Say what you can pay each month. Postie counts the payments, writes the request, and writes again if nobody answers. You send it yourself. |
+| **What do I need to bring?** | The letter becomes a list to tick: ID, photo, proof of address. The day before, Postie says what is still missing. |
+
 ### Stays on it
 | Feature | What it does |
 |---|---|
@@ -86,6 +93,7 @@ Postie is a personal agent for people who find official mail hard: older people,
 | **Practise the call** | Postie plays the clinic's receptionist. Say your part aloud, resist "Would you like to pay it now?", and get two tips for the real call. |
 | **Remembers** | Tells you when the same sender has overcharged you or answered late before. |
 | **Keeps the dates** | Meetings, bookings and deadlines on one page, with a calendar file for each. |
+| **Alerts on your phone** | One alert on a morning when something is due or late, even with Postie closed. It says how many things wait, never which. |
 | **Gets you help** | Share one case by a read-only link for 14 days, or save a proof folder with every letter and date. |
 
 ### Helps you against scams
@@ -93,6 +101,8 @@ Postie is a personal agent for people who find official mail hard: older people,
 |---|---|
 | **Real or scam?** | A one-minute game with five invented messages. After each answer you see the clues, and at the end a score to share. Runs in the browser. |
 | **Scam check** | Paste one message and see the tricks in it, each with the words that gave it away. Rules in code look first; an AI looks closer only if you ask. It never says a message is safe. |
+| **I already sent money** | Whom to contact first for a card, transfer, mobile money, gift card or crypto payment, and a message ready to read out. It stays in your browser. |
+| **Check before I sign** | Points at up to 13 kinds of costly sentence in a contract, such as renewing by itself or paying to leave, says what each means and what to ask. It never says a contract is safe. |
 
 ### Handles your email
 | Feature | What it does |
@@ -105,6 +115,7 @@ Postie is a personal agent for people who find official mail hard: older people,
 ### Makes your day lighter
 | Feature | What it does |
 |---|---|
+| **Big and simple** | Large words and three buttons: add a letter, listen, get help. Open [`/#/simple`](https://postie-demo-bq36i.sprites.app/#/simple). |
 | **A desk of your own** | Register for a private dashboard. Without an account, the open demo gives you invented letters for a day. |
 | **Boards** | Job applications by stage, green and red lights for your websites and builds, what you owe and what renews soon, and a warning when two appointments may overlap. Counted by code, without AI requests. |
 | **Postie Radio** | About a minute of news about your own mail, spoken by Deepgram. |
@@ -267,6 +278,10 @@ server/src/connectors/     Gateway, Box, Deepgram, Pinecone, AgentMail, Telegram
 server/src/accounts.ts     Register, log in, sessions
 server/src/mail.ts         Whose email this is, and what to do with it
 server/src/insights.ts     Boards, clashes, radio, the Sunday letter and one-tap replies
+server/src/needs.ts        What a letter threatens, and what it asks you to bring
+server/src/help.ts         Those questions for one case, and the request to pay in parts
+server/src/contract.ts     Costly sentences in a contract
+server/src/alerts.ts       Alerts through the browser's push service
 server/src/telegram.ts     Postie as a Telegram contact
 server/src/round.ts        The morning round, told step by step
 server/src/app.ts          HTTP API
@@ -283,6 +298,9 @@ PLAN.md                    What we are building, and what is left
 - Postie can be wrong. Check important dates and amounts against the letter.
 - It only knows about letters it has been given, so it asks before assuming nobody replied.
 - It doesn't give legal, medical or financial advice.
+- "What if I ignore this?" repeats what the letter says. It doesn't know the law where you live.
+- The rules for contracts and scams know English best, and can miss things.
+- Alerts were tested with a simulated push message, not yet on a real phone. On an iPhone, add Postie to the Home Screen first.
 - Postie knows a service is down only when an email says so. It doesn't visit your websites.
 - The Gmail filter file follows the format Gmail exports. We haven't tested importing it in a real account, so the page also shows the words to paste.
 - Telegram works in the code, but it needs a bot of its own ([how](docs/CONNECTORS.md#telegram-optional)). It hasn't been tried with a real bot.

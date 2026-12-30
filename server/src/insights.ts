@@ -125,6 +125,7 @@ export function insights(office: PostOffice, mailboxId: string) {
   for (const j of board) if ((j.stage === "offer" || j.stage === "interview") && daysBetween(j.date, today) <= 7) add("job", `${j.caseId}:${j.stage}`, j.stage === "offer" ? `An offer from ${j.company}` : `An interview with ${j.company}`, j.next ? `${j.next}${j.by ? `, by ${dayAndMonth(j.by)}` : ""}.` : `${j.title}.`, `#/case/${j.caseId}`, j.date);
   for (const e of agenda.filter((x) => x.date === today)) add("today", `${today}:${key(e.what)}:${e.time}`, e.what, [e.time ? `Today at ${e.time}` : "Today", e.place].filter(Boolean).join(", "), `#/case/${e.caseId}`);
   for (const r of cash.renewals) if (daysBetween(today, r.date) <= 7) add("renewal", `${r.caseId}:${r.date}`, `${r.what} renews soon`, `${dayAndMonth(r.date)}${r.value !== null ? `, for ${money({ value: r.value, currency: r.currency! })}` : ""}.`, `#/case/${r.caseId}`);
+  for (const p of office.toPack(mailboxId, today)) add("due", `pack:${p.caseId}`, "Get ready for tomorrow", p.text, `#/case/${p.caseId}`);
   const told = new Set(notices.map((n) => n.href));
   for (const l of letters.filter((x) => x.letter.source !== "sample" || x.letter.external_id?.startsWith("sample:")).reverse()) {
     const href = `#/case/${l.row.id}`;

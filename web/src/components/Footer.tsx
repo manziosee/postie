@@ -7,7 +7,7 @@ import { Bird, Scene } from "./ui.tsx";
 
 const COLUMNS = [
   ["Post office", [["#/demo", "Try the demo"], ["#/register", "Make your own"], ["#/login", "Log in"], ["#/dashboard", "Dashboard"], ["#/connect", "Connect email"]]],
-  ["Try it", [["#/game", "Real or scam?"], ["#/check", "Scam check"], ["#/sweater", "Ugly sweater"], ["#/awake", "Awake or asleep"]]],
+  ["Try it", [["#/game", "Real or scam?"], ["#/check", "Scam check"], ["#/sign", "Before I sign"], ["#/rescue", "I already sent money"], ["#/simple", "Big and simple"], ["#/sweater", "Ugly sweater"], ["#/awake", "Awake or asleep"]]],
   ["About", [["#/", "Meet Postie"], ["#/how", "How it works"], ["#/safety", "Safety"], ["#/connections", "Connections"], ["#/api", "API"]]],
 ] as const;
 const SITES: Record<string, string> = { sprite: "https://fly.io/sprites", gemini: "https://ai.google.dev", groq: "https://groq.com", anthropic: "https://claude.com", box: "https://box.com", deepgram: "https://deepgram.com", pinecone: "https://pinecone.io" };

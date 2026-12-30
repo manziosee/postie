@@ -80,8 +80,13 @@ export function Landing({ status }: { status: Status | null }) {
         </div>
       </Section>
 
+      <Section title={<>The questions <em>you really have</em></>} text="Postie answers them from the letter itself, and shows you the sentence.">
+        <div className="grid gap-4 lg:grid-cols-3">{([["peach", "What if I ignore this?", "What the letter says will happen, and when. If it doesn't say, Postie tells you that too."], ["sand", "I can't pay all of this", "Say what you can pay each month. Postie writes the request, and writes again if nobody answers."], ["sky", "What do I need to bring?", "Your letter becomes a list to tick. The day before, Postie says what's still missing."]] as const).map(([paper, title, text]) => <Box key={title} paper={paper} title={title}>{text}</Box>)}</div>
+        <a href="#/demo" className="btn btn-dark mt-6">Ask about a sample letter<ArrowRight size={17} /></a>
+      </Section>
+
       <Section title={<>Try it <em>in one minute</em></>} text="No account, and nothing to set up.">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">{([["lilac", "Real or scam?", "Five messages. Can you tell which ones lie?", "#/game", "Play"], ["sand", "Scam check", "Paste a message that worries you, and see its tricks.", "#/check", "Check one"], ["mint", "Practise a call", "Open a letter in the demo, then rehearse the phone call aloud.", "#/demo", "Open the demo"], ["sky", "Awake or asleep?", "See when Postie last got up by itself.", "#/awake", "Look"]] as const).map(([paper, title, text, href, go]) => (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{([["lilac", "Real or scam?", "Five messages. Can you tell which ones lie?", "#/game", "Play"], ["sand", "Scam check", "Paste a message that worries you, and see its tricks.", "#/check", "Check one"], ["mint", "Practise a call", "Open a letter in the demo, then rehearse the phone call aloud.", "#/demo", "Open the demo"], ["sky", "Awake or asleep?", "See when Postie last got up by itself.", "#/awake", "Look"], ["peach", "Check before I sign", "Paste a contract, and see the sentences that cost money later.", "#/sign", "Check one"], ["stone", "Big and simple", "Large words and three buttons, for you or for someone you love.", "#/simple", "Try it"]] as const).map(([paper, title, text, href, go]) => (
           <Box key={title} paper={paper} title={title}>{text}<a href={href} aria-label={`${go}: ${title}`} className="btn btn-dark mt-5 !flex w-fit">{go}<ArrowRight size={17} /></a></Box>))}</div>
       </Section>
 

@@ -3,6 +3,8 @@ import { config } from "./config.ts";
 import { addDays, clockTime, dayAndMonth, daysBetween, inWords, longDate, realToday } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { agenda, HORIZON } from "./calendar.ts";
+import { neededIn } from "./needs.ts";
+import { packing } from "./help.ts";
 import { briefing, caseState, draftDispute, draftFollowUp, findMismatch, isAutomatic, matchCase, sameService, type Match, money, verify } from "./logic.ts";
 import { depositRequest, emailSamples, samples, trayLabels, type SampleId } from "./samples.ts";
 import type { CaseRow, ConflictRow, DraftRow, Extraction, Facts, LetterRow, Mode, Role, RoundKind, RoundRow } from "./types.ts";
@@ -311,6 +313,8 @@ export class PostOffice {
           this.log(mailboxId, c.id, today, `No answer from ${c.sender}. Postie wrote a follow-up for you to check.`);
         }
         const left = c.respond_by ? daysBetween(today, c.respond_by) : null;
+        const pack = this.missingFor(c, today);
+        if (pack) this.logOnce(mailboxId, c.id, today, pack);
         if (left !== null && left <= 3) this.logOnce(mailboxId, c.id, today, left < 0 ? `The date for ${c.title}, ${dayAndMonth(c.respond_by!)}, has passed.` : `${c.title} is due by ${dayAndMonth(c.respond_by!)}.`);
       }
       this.db.run("UPDATE mailboxes SET last_review = ? WHERE id = ?", today, mailboxId);
@@ -325,7 +329,6 @@ export class PostOffice {
       r.mailbox_id, r.kind, r.on_date, r.kind === "simulated" ? null : clockTime(this.now()), r.checked, r.collected, r.follow_ups, r.note);
   }
 
-  /** What Postie did, day by day, and the last mornings on which the Sprite really woke by itself. */
   /** Mornings on which Fly.io's schedule woke this machine. Only times and counts, so anyone may see them. */
   awake() {
     const real = this.db.all<RoundRow>("SELECT * FROM rounds WHERE kind = 'automation' AND mailbox_id IS ? ORDER BY seq DESC LIMIT 7", config.mode === "demo" ? null : "me");
@@ -334,6 +337,7 @@ export class PostOffice {
     return { today: realToday(this.now()), time: clockTime(this.now()), zone: Intl.DateTimeFormat().resolvedOptions().timeZone, last: mornings[0] ?? null, mornings, next: { date: next, time: WAKES_AT } };
   }
 
+  /** What Postie did, day by day, and the last mornings on which the Sprite really woke by itself. */
   diary(mailboxId: string) {
     const rounds = this.db.all<RoundRow>("SELECT * FROM rounds WHERE mailbox_id = ? ORDER BY seq DESC LIMIT 400", mailboxId);
     const events = this.db.all<{ case_id: string | null; on_date: string; text: string }>(
@@ -383,6 +387,37 @@ export class PostOffice {
     }
   }
 
+  // Things to bring or send, and which of them the reader has found
+
+  needed(mailboxId: string, caseId: string) {
+    const c = this.ownCase(mailboxId, caseId), today = this.today(mailboxId);
+    if (c.is_scam || c.solved_at) return null;
+    const lists = this.lettersOf(caseId).flatMap((l) => (l.direction === "in" && l.facts ? [JSON.parse(l.facts) as Facts] : []));
+    const facts = lists.findLast((f) => neededIn(f).length);
+    if (!facts) return null;
+    const event = (facts.events ?? []).filter((e) => !e.cancelled).map((e) => e.date).sort().at(0), date = event ?? c.respond_by;
+    // Once the day is over, or the papers have been sent, the list has done its work.
+    if (event ? event < today : !c.respond_by) return null;
+    const ticked = new Set(this.db.all<{ item: string }>("SELECT item FROM ticks WHERE case_id = ?", caseId).map((t) => t.item));
+    return { date, going: Boolean(event), items: neededIn(facts).map((n) => ({ ...n, done: ticked.has(n.id) })) };
+  }
+
+  tick(mailboxId: string, caseId: string, item: string, done: boolean) {
+    if (!this.needed(mailboxId, caseId)?.items.some((i) => i.id === item)) throw new Refused("That isn't on this list.");
+    this.db.run(done ? "INSERT OR IGNORE INTO ticks (case_id, item) VALUES (?, ?)" : "DELETE FROM ticks WHERE case_id = ? AND item = ?", caseId, item);
+  }
+
+  /** The day before, a sentence about what is still missing. */
+  private missingFor(c: CaseRow, today: string) {
+    const list = this.needed(c.mailbox_id, c.id), missing = list?.items.filter((i) => !i.done) ?? [];
+    return list?.date && missing.length && daysBetween(today, list.date) === 1 ? packing(c.title, list.date, missing.map((m) => m.item)) : null;
+  }
+
+  toPack(mailboxId: string, today = this.today(mailboxId)) {
+    return this.db.all<CaseRow>("SELECT * FROM cases WHERE mailbox_id = ? AND solved_at IS NULL AND is_scam = 0", mailboxId)
+      .flatMap((c) => { const text = this.missingFor(c, today); return text ? [{ caseId: c.id, title: c.title, text }] : []; });
+  }
+
   // Sharing one case with someone you trust. They can read it; they can't change it.
 
   share(mailboxId: string, caseId: string, token: string, days: number) {
@@ -430,7 +465,6 @@ export class PostOffice {
 
   // Views
 
-  /** Meetings, appointments and bookings from now on, in order. Solved cases and scams are left out. */
   /** Meetings stay here after a case is solved, because the reader still has to go. Saying no takes them away. */
   agenda(mailboxId: string, today = this.today(mailboxId)) {
     const rows = this.db.all<{ facts: string; sender: string; case_id: string }>(
@@ -447,7 +481,7 @@ export class PostOffice {
       today,
       agenda: coming.slice(0, 40),
       mode: this.mode(mailboxId),
-      briefing: briefing(cases, tray.length, today, coming.filter((e) => e.date === today)),
+      briefing: briefing(cases, tray.length, today, coming.filter((e) => e.date === today), this.toPack(mailboxId, today).map((p) => p.text)),
       skipped: box.day_offset,
       ownLetters: this.db.get<{ n: number }>("SELECT count(*) AS n FROM letters WHERE mailbox_id = ? AND direction = 'in' AND source <> 'sample'", mailboxId)!.n,
       lastReview: box.last_review,
