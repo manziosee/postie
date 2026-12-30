@@ -189,6 +189,12 @@ TypeScript for both frontend and backend.
 - [x] "Check before I sign": rules first, an AI only on request (`server/src/contract.ts`)
 - [x] Alerts on a phone or computer, once a morning at most (`server/src/alerts.ts`)
 - [x] Big and simple: large words and three buttons
+- [x] A conversation with Postie that starts by itself after logging in (`server/src/chat.ts`, `web/src/components/Chat.tsx`)
+- [x] "Did you send it?" when someone comes back from their email
+- [x] Several email addresses in one post office, each with its own proof
+- [x] Spanish, Portuguese and Indonesian
+- [x] Read notices stay read, on every device and after logging out
+- [x] Empty Services and Money pages explain how they fill up
 - [ ] An alert received on a real phone
 - [x] "I can't pay all of this" in the short video
 - [ ] The other six in a video, and all seven in the long one
@@ -205,7 +211,7 @@ TypeScript for both frontend and backend.
 ## Features to add, in this order
 
 1. **WhatsApp contact.** Needs a business account with Meta.
-2. **"Connect Gmail" button.** Google must review the app first.
+2. **"Connect Gmail" button**, after the submission. Sign in once, then send a reply from your own address inside Postie. Needs a Google Cloud project, and Google must review the app before everyone can use it.
 3. **The remaining pages** in French, Swahili and Kinyarwanda, with native speakers to check them.
 4. **Sign-in** with WorkOS.
 

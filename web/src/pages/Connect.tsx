@@ -1,4 +1,4 @@
-import { BellRing, ClipboardPaste, HeartHandshake, MessageCircle, RefreshCw, Send, Share2, Smartphone, UserPlus, Wand2 } from "lucide-react";
+import { BellRing, ClipboardPaste, HeartHandshake, MessageCircle, Plus, RefreshCw, Send, Share2, Smartphone, UserPlus, Wand2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { count, get, gmail, niceDate, send, type MailState, type Overview, type Role, type Status, type TelegramState } from "../api.ts";
 import { Consent, hasAgreed } from "../components/Consent.tsx";
@@ -50,7 +50,7 @@ function Email({ data, refresh }: { data: Overview; refresh: () => Promise<void>
   const load = useCallback(() => get<MailState>("/api/mail").then(setMail, (e: Error) => setError(e.message)), []);
   useEffect(() => { void load(); }, [load]);
   const run = async (work: () => Promise<MailState>) => { setBusy(true); setError(null); try { setMail(await work()); await refresh(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } };
-  const link = mail?.link, to = mail?.address, connected = Boolean(link), proven = Boolean(link?.verified);
+  const links = mail?.links ?? [], link = links.find((l) => !l.verified), good = links.filter((l) => l.verified), to = mail?.address, connected = links.length > 0, proven = !link, [adding, setAdding] = useState(false);
   const [looks, setLooks] = useState(0), [welcome, setWelcome] = useState(false);
   // Email takes a moment to arrive, so the page keeps looking by itself while it's open.
   useEffect(() => {
@@ -61,7 +61,7 @@ function Email({ data, refresh }: { data: Overview; refresh: () => Promise<void>
       const now = await send<MailState>("/api/mail/check").catch(() => null);
       if (off || !now) return;
       setMail(now); setLooks((n) => n + 1);
-      if (!proven && now.link?.verified) setWelcome(true);
+      if (!proven && now.links.every((l) => l.verified)) { setWelcome(true); setAdding(false); }
       void refresh();
     };
     if (!proven) void look();
@@ -70,8 +70,8 @@ function Email({ data, refresh }: { data: Overview; refresh: () => Promise<void>
     return () => { off = true; clearInterval(timer); document.removeEventListener("visibilitychange", back); };
   }, [connected, proven, refresh]);
 
-  const proof = link && !link.verified && to && (
-    <div><h3 className="text-xl">First, show that {link.email} is yours</h3><p className="mt-1.5 max-w-[60ch] text-soft">Press the button. An email to Postie opens with everything filled in, and you only press Send.</p>
+  const proof = link && to && (
+    <div><h3 className="text-xl">Show that {link.email} is yours</h3><p className="mt-1.5 max-w-[60ch] text-soft">Press the button. An email to Postie opens with everything filled in, and you only press Send.</p>
       <a className="btn btn-main mt-4 !min-h-14 w-full !text-lg sm:w-auto sm:!px-8" target="_blank" rel="noreferrer" href={gmail(to, link.code, "")}><Send size={20} />Open Gmail and press Send</a>
       <p className="mt-3 text-[0.9rem] text-soft">Not Gmail? <a className="font-medium text-dusk underline" href={`mailto:${to}?subject=${link.code}`}>Open your email app</a>, or write to <strong className="break-all text-ink">{to}</strong> with the subject <strong className="text-ink">{link.code}</strong>.</p>
       <div role="status" className="mt-4 flex items-start gap-3 rounded-xl bg-ice p-3.5"><RefreshCw size={17} className="mt-0.5 shrink-0 animate-spin" aria-hidden="true" /><p><strong className="font-semibold">Waiting for your email.</strong> This page changes when it arrives.{looks > 6 && <> Still nothing? Check that you sent it from {link.email}, not another account, and that the code is in the subject.</>}</p></div></div>
@@ -85,17 +85,19 @@ function Email({ data, refresh }: { data: Overview; refresh: () => Promise<void>
           : !mail ? !error && <p role="status">Asking the mail desk…</p>
             : data.mode === "demo" ? <div><p>Email needs a post office of your own, because the demo keeps nothing.</p><a href="#/register" className="btn btn-main mt-3">Make mine</a></div>
               : !mail.available || !to ? <p className="rounded-xl bg-[#fff0dc] p-4">Email isn't switched on here yet. You can paste a message below for now.</p>
-                : !link ? <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); void run(() => send<MailState>("/api/mail", { email })); }}><div className="flex-1 basis-64"><label htmlFor="mail-address" className="font-semibold">Your email address</label><input id="mail-address" type="email" required className="field mt-1" value={email} onChange={(e) => setEmail(e.target.value)} /></div><button className="btn btn-main" disabled={busy}>Continue</button></form>
+                : !link && (!good.length || adding) ? <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setWelcome(false); void run(() => send<MailState>("/api/mail", { email })); }}><div className="flex-1 basis-64"><label htmlFor="mail-address" className="font-semibold">{good.length ? "Another email address" : "Your email address"}</label><input id="mail-address" type="email" required className="field mt-1" value={email} onChange={(e) => setEmail(e.target.value)} /></div><button className="btn btn-main" disabled={busy}>Continue</button>{adding && <button type="button" className="btn btn-line" onClick={() => setAdding(false)}>Cancel</button>}</form>
                   : proof || <>
-                    {welcome && <p role="status" className="mb-5 rounded-lg bg-[#c4f0da] p-4 font-medium">Your email is connected.</p>}
+                    {welcome && <p role="status" className="mb-5 rounded-lg bg-[#c4f0da] p-4 font-medium">{good.length > 1 ? `${good.length} addresses are connected.` : "Your email is connected."}</p>}
                     {way === "self" ? <div className="grid items-start gap-6 md:grid-cols-2"><div><h3 className="text-xl">Save Postie as a contact</h3><p className="mt-1.5 text-soft">Then you only have to type “Postie” when you forward something.</p><button type="button" className="btn btn-main mt-4 !min-h-14 w-full !text-lg sm:w-auto sm:!px-8" onClick={() => save("Postie.vcf", "text/vcard", contact(to))}><UserPlus size={20} />Save the contact</button><p className="mt-3 flex flex-wrap items-center gap-3"><strong className="break-all">{to}</strong><CopyText text={to} /></p></div>
                       <div><h3 className="text-xl">Forward anything confusing</h3><ol className="mt-3 grid gap-3">{["Open the email.", "Press Forward.", "Type “Postie” and press Send."].map((x, i) => <li key={x} className="flex items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink font-semibold text-white">{i + 1}</span>{x}</li>)}</ol><p className="mt-4 text-soft">The explanation is here{mail.instant ? " within a minute, even when this page is closed" : " within the hour, or as soon as you open Postie"}.</p></div></div>
                       : finished ? <p role="status" className="rounded-xl bg-[#c4f0da] p-4"><strong className="font-semibold">That's everything.</strong> From now on Gmail sends the important mail by itself. The next one that fits shows up below.</p>
-                        : <Wizard steps={gmailSteps({ to, role, code: link.gmailCode, waiting: true })} onDone={() => setFinished(true)} />}</>}
+                        : <Wizard steps={gmailSteps({ to, role, code: good.findLast((l) => l.gmailCode)?.gmailCode ?? null, waiting: true })} onDone={() => setFinished(true)} />}</>}
       </div>}
-      {link && mail && <div className="mt-6 grid gap-4 border-t border-line pt-5">
-        <div className="flex flex-wrap items-center gap-3"><p className="flex min-w-0 flex-1 basis-56 items-center gap-2"><i className={`size-2.5 shrink-0 rounded-full ${proven ? "bg-leaf" : "bg-sun"}`} /><span className="break-all">{link.email}</span><span className="shrink-0 text-soft">{proven ? "connected" : "not proven yet"}</span></p>{proven && <button type="button" className="btn btn-line" disabled={busy} onClick={() => run(() => send<MailState>("/api/mail/check"))}><RefreshCw size={17} className={busy ? "animate-spin" : ""} />Check for mail</button>}<button type="button" className="btn text-soft hover:underline" disabled={busy} onClick={() => run(async () => { await send("/api/mail", {}, "DELETE"); return get<MailState>("/api/mail"); })}>Disconnect</button></div>
-        {proven && <Switch on={link.reminders} label="Morning reminder by email" hint="Only on days when something needs you, plus a short letter on Sundays" disabled={busy} onChange={(reminders) => run(() => send<MailState>("/api/mail", { reminders }, "PUT"))} />}
+      {connected && mail && <div className="mt-6 grid gap-4 border-t border-line pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-lg">Your email addresses</h3>{good.length > 0 && <button type="button" className="btn btn-line" disabled={busy} onClick={() => run(() => send<MailState>("/api/mail/check"))}><RefreshCw size={17} className={busy ? "animate-spin" : ""} />Check for mail</button>}</div>
+        <ul className="grid gap-2">{links.map((l) => <li key={l.email} className="flex flex-wrap items-center gap-x-3 rounded-xl bg-[#f4f5f0] py-1.5 pl-4 pr-1.5"><i className={`size-2.5 shrink-0 rounded-full ${l.verified ? "bg-leaf" : "bg-sun"}`} /><span className="min-w-0 flex-1 basis-40 break-all font-medium">{l.email}</span><span className="text-[0.875rem] text-soft">{l.verified ? "Connected" : "Waiting for your email"}</span><button type="button" aria-label={`Remove ${l.email}`} className="btn !min-h-11 text-soft hover:underline" disabled={busy} onClick={() => run(() => send<MailState>("/api/mail", { email: l.email }, "DELETE"))}>Remove</button></li>)}</ul>
+        {proven && good.length < mail.most && !adding && <button type="button" className="btn btn-dark justify-self-start" onClick={() => { setAdding(true); setEmail(""); setWelcome(false); if (!way || way === "help") pick("self"); document.getElementById("ways")?.scrollIntoView({ behavior: "smooth" }); }}><Plus size={18} />Add another email</button>}
+        {good.length > 0 && <Switch on={Boolean(mail.reminders)} label="Morning reminder by email" hint={`To ${good[0]!.email}, only on days when something needs you, plus a short letter on Sundays`} disabled={busy} onChange={(reminders) => run(() => send<MailState>("/api/mail", { reminders }, "PUT"))} />}
         {mail.items.length > 0 && <ul className="divide-y divide-line border-t border-line">{mail.items.map((m, i) => <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 py-3"><span className="min-w-0"><strong className="block truncate font-semibold">{m.subject || "No subject"}</strong><span className="text-soft">{m.sender}, {niceDate(m.date)}</span></span>{m.caseId ? <a className="font-semibold text-dusk underline" href={`#/case/${m.caseId}`}>Open the case</a> : <span className="text-soft">{m.reason ?? STATUS[m.status] ?? m.status}</span>}</li>)}</ul>}
       </div>}
     </section>

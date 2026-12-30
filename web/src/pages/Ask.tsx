@@ -20,17 +20,18 @@ export function Ask({ status, version, first }: { status: Status | null; version
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [recording, setRecording] = useState(false);
+  const [recording, setRecording] = useState(false), [aloud, setAloud] = useState(false);
   const [letters, setLetters] = useState<ListedLetter[]>([]);
   useEffect(() => { get<ListedLetter[]>("/api/letters").then(setLetters, () => {}); }, [version]);
   const recorder = useRef<Recording | null>(null);
   useEffect(() => () => recorder.current?.cancel(), []);
   useEffect(() => { if (first) void ask(first); }, [first]);
 
-  async function ask(q: string) {
+  async function ask(q: string, spoken = false) {
     if (!q.trim() || busy) return;
     setQuestion(q);
     setBusy(true);
+    setAloud(spoken);
     setError(null);
     setAnswer(null);
     try { setAnswer(await send<Answer>("/api/ask", { question: q })); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
@@ -42,7 +43,7 @@ export function Ask({ status, version, first }: { status: Status | null; version
     try {
       recorder.current = await listen({ done: async (audio) => {
         setRecording(false);
-        try { const { text } = await transcribe(audio); if (text) await ask(text); else setError("Postie didn't hear anything. Please try again."); } catch (e) { setError((e as Error).message); }
+        try { const { text } = await transcribe(audio); if (text) await ask(text, true); else setError("Postie didn't hear anything. Please try again."); } catch (e) { setError((e as Error).message); }
       } });
       setRecording(true);
     } catch (e) { setError((e as Error).message); }
@@ -75,7 +76,7 @@ export function Ask({ status, version, first }: { status: Status | null; version
           {answer && (
             <div className="mb-14 grid items-start gap-4 lg:grid-cols-[1.15fr_1fr]">
               <div className="rounded-3xl bg-night p-7 text-white sm:p-8"><p className="font-title text-[clamp(1.14rem,1.92vw,1.44rem)] leading-tight tracking-[-0.02em]">{answer.answer}</p>
-                {answer.mode === "answer" && <div className="mt-7"><ReadAloud className="btn btn-night" viaDeepgram={status?.canSpeak ?? false} text={answer.answer} /></div>}</div>
+                {answer.mode === "answer" && <div className="mt-7"><ReadAloud auto={aloud} className="btn btn-night" viaDeepgram={status?.canSpeak ?? false} text={answer.answer} /></div>}</div>
               <ul className="grid gap-3">{answer.sources.map((s, i) => (
                 <li key={i}><a href={`#/case/${s.caseId}`} className="paper block rounded-2xl p-5 transition-transform hover:-translate-y-1"><q className="font-type text-lg leading-snug">{s.quote}</q><span className="mt-2 block text-soft">{s.title}, {niceDate(s.date)}</span></a></li>
               ))}</ul>

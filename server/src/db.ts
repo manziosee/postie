@@ -58,10 +58,14 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE TABLE IF NOT EXISTS shares (
   token TEXT PRIMARY KEY, case_id TEXT UNIQUE NOT NULL REFERENCES cases(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL
 );
--- An email address that forwards to Postie. It counts only once its owner has written from it with the code.
+-- Email addresses that forward to Postie. Each counts only once its owner has written from it with the code.
 CREATE TABLE IF NOT EXISTS mail_links (
-  mailbox_id TEXT PRIMARY KEY REFERENCES mailboxes(id) ON DELETE CASCADE, email TEXT NOT NULL, code TEXT NOT NULL,
-  verified_at INTEGER, reminders INTEGER NOT NULL DEFAULT 0, reminded_on TEXT, gmail_code TEXT
+  mailbox_id TEXT NOT NULL REFERENCES mailboxes(id) ON DELETE CASCADE, email TEXT NOT NULL, code TEXT NOT NULL,
+  verified_at INTEGER, reminders INTEGER NOT NULL DEFAULT 0, reminded_on TEXT, gmail_code TEXT, PRIMARY KEY (mailbox_id, email)
+);
+-- Notices someone has read, so they stay read on every device.
+CREATE TABLE IF NOT EXISTS notices_read (
+  mailbox_id TEXT NOT NULL REFERENCES mailboxes(id) ON DELETE CASCADE, id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (mailbox_id, id)
 );
 -- A link that sets a new password, once and for one hour. Only its digest is kept.
 CREATE TABLE IF NOT EXISTS resets (
@@ -100,6 +104,20 @@ export class Db {
     this.raw = new DatabaseSync(file);
     this.raw.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON;");
     this.raw.exec(SCHEMA);
+    this.allowSeveralAddresses();
+  }
+
+  /** Before December 30 a mailbox had one address, and its table allowed no second one. */
+  private allowSeveralAddresses() {
+    const old = () => this.raw.prepare("SELECT 1 FROM pragma_table_info('mail_links') WHERE name = 'email' AND pk = 0").get();
+    if (!old()) return;
+    this.tx(() => {
+      if (!old()) return; // the morning round, another program, was first
+      const { sql } = this.raw.prepare("SELECT sql FROM sqlite_master WHERE name = 'mail_links'").get() as { sql: string };
+      this.raw.exec("ALTER TABLE mail_links RENAME TO mail_links_old");
+      this.raw.exec(sql.replace("mailbox_id TEXT PRIMARY KEY", "mailbox_id TEXT NOT NULL").replace(/\)\s*$/, ", PRIMARY KEY (mailbox_id, email))"));
+      this.raw.exec("INSERT INTO mail_links SELECT * FROM mail_links_old; DROP TABLE mail_links_old;");
+    });
   }
 
   all<T>(sql: string, ...args: SQLInputValue[]) {

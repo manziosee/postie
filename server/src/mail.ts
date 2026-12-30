@@ -15,7 +15,7 @@ import type { Role } from "./types.ts";
 interface Link { mailbox_id: string; email: string; code: string; verified_at: number | null; reminders: number; reminded_on: string | null; gmail_code: string | null }
 interface Queued { id: string; mailbox_id: string; body: string; tries: number; subject: string }
 
-const DAY = 86_400_000, LONGEST = 9_000;
+const DAY = 86_400_000, LONGEST = 9_000, MOST_ADDRESSES = 5;
 const bare = (from: string) => (/<([^>]+)>/.exec(from)?.[1] ?? from).trim().toLowerCase();
 const plain = (html: string) => html.replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, " ").replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d)[^>]*>/gi, "\n").replace(/<[^>]+>/g, " ")
   .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*/g, "\n\n").trim();
@@ -44,16 +44,19 @@ export class Mail {
   constructor(private readonly office: PostOffice) {}
   private get db() { return this.office.db; }
 
-  link(mailboxId: string) {
-    return this.db.get<Link>("SELECT * FROM mail_links WHERE mailbox_id = ?", mailboxId);
+  /** Someone's addresses, the proven ones first. */
+  links(mailboxId: string) {
+    return this.db.all<Link>("SELECT * FROM mail_links WHERE mailbox_id = ? ORDER BY verified_at IS NULL, verified_at, rowid", mailboxId);
   }
+  link(mailboxId: string): Link | undefined { return this.links(mailboxId)[0]; }
 
   async status(mailboxId: string) {
-    const available = await isConnected("agentmail"), link = this.link(mailboxId);
+    const available = await isConnected("agentmail"), links = this.links(mailboxId);
     const address = available ? await agentmail.inbox().catch(() => null) : null;
     return {
       available: Boolean(address), address, instant: Boolean(config.publicUrl),
-      link: link ? { email: link.email, code: link.code, verified: Boolean(link.verified_at), reminders: Boolean(link.reminders), gmailCode: link.verified_at ? link.gmail_code : null } : null,
+      links: links.map((l) => ({ email: l.email, code: l.code, verified: Boolean(l.verified_at), gmailCode: l.verified_at ? l.gmail_code : null })), most: MOST_ADDRESSES,
+      reminders: links.find((l) => l.reminders)?.email ?? null,
       ...this.office.mailCounts(mailboxId),
       items: this.db.all<Record<string, string | null>>("SELECT on_date AS date, sender, subject, status, reason, case_id AS caseId FROM mail WHERE mailbox_id = ? ORDER BY seen_at DESC LIMIT 12", mailboxId),
     };
@@ -62,17 +65,27 @@ export class Mail {
   /** Nothing is accepted for an address until its owner has written from it with this code. */
   start(mailboxId: string, email: unknown) {
     const address = cleanEmail(email), code = `POSTIE-${randomBytes(4).toString("hex").toUpperCase()}`;
-    this.db.run("INSERT OR REPLACE INTO mail_links (mailbox_id, email, code) VALUES (?, ?, ?)", mailboxId, address, code);
+    const proven = this.links(mailboxId).filter((l) => l.verified_at);
+    if (proven.some((l) => l.email === address)) throw new Refused("This address is connected already.");
+    if (proven.length >= MOST_ADDRESSES) throw new Refused(`Postie can follow ${MOST_ADDRESSES} addresses. Remove one first.`);
+    this.db.run("DELETE FROM mail_links WHERE mailbox_id = ? AND verified_at IS NULL", mailboxId); // one at a time waits for its proof
+    this.db.run("INSERT INTO mail_links (mailbox_id, email, code) VALUES (?, ?, ?)", mailboxId, address, code);
   }
 
-  stop(mailboxId: string) {
-    this.db.run("DELETE FROM mail_links WHERE mailbox_id = ?", mailboxId);
-    this.db.run("DELETE FROM mail WHERE mailbox_id = ? AND status = 'queued'", mailboxId);
+  /** Removes one address, or all of them. Mail that hasn't been read yet goes with the last one. */
+  stop(mailboxId: string, email?: string) {
+    const had = this.links(mailboxId).some((l) => l.reminders && (!email || l.email === email));
+    this.db.run("DELETE FROM mail_links WHERE mailbox_id = ? AND (? IS NULL OR email = ?)", mailboxId, email ?? null, email ?? null);
+    const left = this.links(mailboxId).filter((l) => l.verified_at);
+    if (!left.length) this.db.run("DELETE FROM mail WHERE mailbox_id = ? AND status = 'queued'", mailboxId);
+    else if (had) this.setReminders(mailboxId, true);
   }
 
   setReminders(mailboxId: string, on: boolean) {
-    if (!this.link(mailboxId)?.verified_at) throw new Refused("Connect your email first.");
-    this.db.run("UPDATE mail_links SET reminders = ? WHERE mailbox_id = ?", on ? 1 : 0, mailboxId);
+    const first = this.link(mailboxId);
+    if (!first?.verified_at) throw new Refused("Connect your email first.");
+    // One reminder in the morning is enough, so only the first address gets it.
+    this.db.run("UPDATE mail_links SET reminders = (? AND email = ?) WHERE mailbox_id = ?", on ? 1 : 0, first.email, mailboxId);
   }
 
   /** Looks in the inbox, at most once in `gap` milliseconds. Returns how many letters were read. */
@@ -113,7 +126,7 @@ export class Mail {
       const link = this.db.get<Link>("SELECT * FROM mail_links WHERE code = ? AND email = ? AND verified_at IS NULL", code, from);
       if (link) {
         this.db.run("DELETE FROM mail_links WHERE email = ? AND mailbox_id <> ?", from, link.mailbox_id);
-        this.db.run("UPDATE mail_links SET verified_at = ? WHERE mailbox_id = ?", Date.now(), link.mailbox_id);
+        this.db.run("UPDATE mail_links SET verified_at = ? WHERE mailbox_id = ? AND email = ?", Date.now(), link.mailbox_id, from);
       }
       return put(null, "ignored");
     }
@@ -128,6 +141,7 @@ export class Mail {
     const people = [from, ...header("x-forwarded-for").split(/[\s,]+/), ...(m.to ?? []), ...(m.cc ?? [])].map(bare).filter((a) => a.includes("@"));
     const link = people.map((a) => this.db.get<Link>("SELECT * FROM mail_links WHERE email = ? AND verified_at IS NOT NULL", a)).find(Boolean);
     if (!link) return put(null, "ignored");
+    const byOwner = this.links(link.mailbox_id).some((l) => l.verified_at && l.email === from);
     const text = (m.text?.trim() || plain(m.html ?? "")).slice(0, LONGEST), date = m.timestamp.slice(0, 10), whole = `From: ${m.from}\nSubject: ${subject}\nDate: ${date}\n\n${text}`;
     // Kept by its id only: not even the subject, because the code is often in it.
     if (OPENS_ACCOUNT.test(subject) || CODE_INSIDE.test(text)) return put(null, "ignored");
@@ -138,9 +152,9 @@ export class Mail {
       const { caseId } = this.office.receive(link.mailbox_id, notice, { source: "claude", externalId: `mail:${m.message_id}` });
       return this.db.run("UPDATE mail SET case_id = ? WHERE id = ?", caseId, m.message_id);
     }
-    if (from !== link.email && JOB_ADVERTS.test(subject)) return put(link.mailbox_id, "set_aside", { reason: "A list of job adverts" });
+    if (!byOwner && JOB_ADVERTS.test(subject)) return put(link.mailbox_id, "set_aside", { reason: "A list of job adverts" });
     const invite = (m.attachments ?? []).find((a) => a.size <= 500_000 && (/calendar/i.test(a.content_type ?? "") || /\.ics$/i.test(a.filename ?? "")));
-    if (from !== link.email && (header("list-unsubscribe") || /bulk|list/i.test(header("precedence"))) && !WORTH_READING.test(subject) && !ALSO[this.office.role(link.mailbox_id)].test(subject) && !invite) return put(link.mailbox_id, "set_aside", { reason: "Sent to many people" });
+    if (!byOwner && (header("list-unsubscribe") || /bulk|list/i.test(header("precedence"))) && !WORTH_READING.test(subject) && !ALSO[this.office.role(link.mailbox_id)].test(subject) && !invite) return put(link.mailbox_id, "set_aside", { reason: "Sent to many people" });
     const files = (m.attachments ?? []).filter((a) => a.content_disposition !== "inline" && a.size <= config.maxUploadBytes && /pdf|jpe?g|png|webp/i.test(a.content_type ?? ""));
     put(link.mailbox_id, "queued", { body: JSON.stringify({ text: whole, from, file: files[0] && { id: files[0].attachment_id, name: files[0].filename ?? "attachment" }, invite: invite?.attachment_id }) });
   }

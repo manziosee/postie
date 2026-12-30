@@ -129,7 +129,7 @@ export async function improveDraft(office: PostOffice, draft: DraftRow) {
   });
 }
 
-export async function ask(office: PostOffice, mailboxId: string, question: string) {
+export async function ask(office: PostOffice, mailboxId: string, question: string, talk?: string) {
   const all = office.searchable(mailboxId);
   if (!(await modelReady())) return { mode: "search" as const, ...search(question, all) };
 
@@ -141,7 +141,7 @@ export async function ask(office: PostOffice, mailboxId: string, question: strin
       if (found.length) letters = found;
     });
   }
-  const result = await answer(question, letters, office.today(mailboxId));
+  const result = await answer(question, letters, office.today(mailboxId), talk);
   const sources = result.sources.flatMap((s) => {
     const letter = letters.find((l) => l.id === s.letter_id);
     return letter && quoteIsInLetter(s.quote, letter.body) ? [source(letter, s.quote)] : [];
@@ -149,7 +149,7 @@ export async function ask(office: PostOffice, mailboxId: string, question: strin
   return { mode: "answer" as const, answer: result.answer, sources };
 }
 
-const source = (letter: LetterRow, quote: string) => ({ caseId: letter.case_id, title: letter.title, date: letter.letter_date, quote });
+const source = (letter: LetterRow, quote: string) => ({ caseId: letter.case_id, letterId: letter.id, title: letter.title, date: letter.letter_date, quote });
 
 const COMMON = new Set("a about an and are as at be by can did do does for from has have how i in is it me my of on or our say said tell that the their them they this to was we what when where which who why will with you your".split(" "));
 

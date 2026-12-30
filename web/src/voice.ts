@@ -26,7 +26,7 @@ export function say(text: string, { viaDeepgram, lang = "en", who, started, done
   const browserVoice = () => {
     if (!("speechSynthesis" in window)) return finish(false);
     const speech = new SpeechSynthesisUtterance(text);
-    speech.lang = lang === "fr" ? "fr-FR" : "en-US";
+    speech.lang = ({ fr: "fr-FR", es: "es-ES", pt: "pt-BR", id: "id-ID" } as Record<string, string>)[lang] ?? "en-US";
     speech.rate = 0.95;
     speech.onend = () => finish();
     speech.onerror = () => finish(false);
@@ -51,8 +51,12 @@ export function say(text: string, { viaDeepgram, lang = "en", who, started, done
 
 export interface Recording { stop: () => void; cancel: () => void }
 
-/** Records until `stop`, 30 seconds, or a pause after someone has spoken. `level` gives the loudness, from 0 to 1. */
-export async function listen({ level, done }: { level?: (n: number) => void; done: (audio: Blob) => void }): Promise<Recording> {
+/** Languages Deepgram can speak. For the others, a phone or computer may have a voice of its own. */
+export const SPOKEN = ["en", "fr", "es"];
+export const hasOwnVoice = (lang: string) => "speechSynthesis" in window && speechSynthesis.getVoices().some((v) => v.lang.toLowerCase().startsWith(lang));
+
+/** Records until `stop`, 30 seconds, a pause after someone has spoken, or `patience` without a word. `level` gives the loudness, from 0 to 1. */
+export async function listen({ level, patience = 30_000, done }: { level?: (n: number) => void; patience?: number; done: (audio: Blob, spoke: boolean) => void }): Promise<Recording> {
   let stream: MediaStream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { throw new Error("Postie can't use the microphone. Allow it in your browser, or type your question."); }
   const parts: Blob[] = [], recorder = new MediaRecorder(stream);
@@ -66,7 +70,7 @@ export async function listen({ level, done }: { level?: (n: number) => void; don
     const loud = Math.sqrt(wave.reduce((sum, v) => sum + (v - 128) ** 2, 0) / wave.length) / 128, now = Date.now();
     level?.(Math.min(1, loud * 6));
     if (loud > 0.03) { heard++; quietSince = now; }
-    if ((heard > 3 && now - quietSince > 1600) || now - start > 30_000) end();
+    if ((heard > 3 && now - quietSince > 1600) || (heard <= 3 && now - start > patience) || now - start > 30_000) end();
   }, 80);
   const end = () => { if (recorder.state === "recording") recorder.stop(); };
   recorder.ondataavailable = (e) => parts.push(e.data);
@@ -74,7 +78,7 @@ export async function listen({ level, done }: { level?: (n: number) => void; don
     clearInterval(watch);
     void context.close();
     stream.getTracks().forEach((t) => t.stop());
-    if (!dropped) done(new Blob(parts, { type: recorder.mimeType.split(";")[0] }));
+    if (!dropped) done(new Blob(parts, { type: recorder.mimeType.split(";")[0] }), heard > 3);
   };
   recorder.start();
   return { stop: end, cancel: () => { dropped = true; end(); } };

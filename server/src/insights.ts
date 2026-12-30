@@ -103,13 +103,14 @@ export function clashes(agenda: Coming[]) {
 }
 const clashText = (c: ReturnType<typeof clashes>[number]) => (c.same ? `${c.a.what} is at the same time as ${c.b.what}: ${weekday(c.date)} ${dayAndMonth(c.date)} at ${c.a.time}.` : `${c.a.what} at ${c.a.time} and ${c.b.what} at ${c.b.time} may overlap on ${weekday(c.date)} ${dayAndMonth(c.date)}.`);
 
-export interface Notice { id: string; kind: "late" | "due" | "clash" | "down" | "up" | "job" | "today" | "renewal" | "letter"; title: string; text: string; href: string; date: string }
+export interface Notice { id: string; kind: "late" | "due" | "clash" | "down" | "up" | "job" | "today" | "renewal" | "letter"; title: string; text: string; href: string; date: string; read: boolean }
 
-export function insights(office: PostOffice, mailboxId: string) {
+export function insights(office: PostOffice, mailboxId: string, most = 30) {
   const today = office.today(mailboxId), letters = readLetters(office, mailboxId), agenda = office.agenda(mailboxId, today);
   const board = jobs(letters), wall = services(letters), cash = moneyView(office, letters, today), overlap = clashes(agenda);
   const cases = office.db.all<CaseRow>("SELECT * FROM cases WHERE mailbox_id = ? AND is_scam = 0 AND solved_at IS NULL", mailboxId);
-  const notices: Notice[] = [], add = (kind: Notice["kind"], id: string, title: string, text: string, href: string, date = today) => notices.push({ id: `${kind}:${id}`, kind, title, text, href, date });
+  const seen = new Set(office.db.all<{ id: string }>("SELECT id FROM notices_read WHERE mailbox_id = ?", mailboxId).map((r) => r.id));
+  const notices: Notice[] = [], add = (kind: Notice["kind"], id: string, title: string, text: string, href: string, date = today) => notices.push({ id: `${kind}:${id}`, kind, title, text, href, date, read: seen.has(`${kind}:${id}`) });
 
   for (const c of cases) {
     const state = caseState(c, today, false);
@@ -140,7 +141,7 @@ export function insights(office: PostOffice, mailboxId: string) {
   return {
     today, jobs: board, services: wall, money: cash,
     clashes: overlap.map((c) => ({ date: c.date, text: clashText(c), cases: [c.a.caseId, c.b.caseId] })),
-    notices: notices.slice(0, 30),
+    notices: notices.slice(0, most),
     sweater: {
       letters: letters.length, bills: letters.filter((l) => l.facts.category === "bill" || (!l.facts.category && l.facts.amounts.some((a) => a.kind === "amount_due"))).length, meetings: of("meeting", "appointment"), trips: of("reservation"), jobs: of("job"),
       solved: n("SELECT count(*) AS n FROM cases WHERE mailbox_id = ? AND solved_at IS NOT NULL"), scams: n("SELECT count(*) AS n FROM cases WHERE mailbox_id = ? AND is_scam = 1"),
@@ -205,6 +206,12 @@ export function weekly(office: PostOffice, mailboxId: string, name: string | nul
     now.money.owe.length ? `To pay: ${joined(now.money.totals.owe.map(money))}${now.money.owe[0]!.date ? `, the first by ${dayAndMonth(now.money.owe[0]!.date)}` : ""}.` : "",
   ].filter(Boolean);
   return { from, to: today, greeting: `Dear ${name ?? "friend"},`, text, closing: "Rest today. I'll watch the post.", sunday: new Date(`${today}T00:00:00Z`).getUTCDay() === 0 };
+}
+
+/** Remembers what someone has read, so it stays read on every device and after logging out. */
+export function markRead(office: PostOffice, mailboxId: string, ids: string[] | null) {
+  const known = insights(office, mailboxId, Infinity).notices.map((n) => n.id);
+  office.db.tx(() => { for (const id of known) if (!ids || ids.includes(id)) office.db.run("INSERT OR IGNORE INTO notices_read (mailbox_id, id, at) VALUES (?, ?, ?)", mailboxId, id, Date.now()); });
 }
 
 // One-tap replies. Postie writes them, and only the reader sends them.

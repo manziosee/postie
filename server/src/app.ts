@@ -17,9 +17,10 @@ import { dashboard } from "./dashboard.ts";
 import { realToday } from "./dates.ts";
 import { Mail } from "./mail.ts";
 import { openapi } from "./openapi.ts";
-import { carol, insights, quickReplies, radio, weekly } from "./insights.ts";
+import { carol, insights, markRead, quickReplies, radio, weekly } from "./insights.ts";
 import { quoteIsInLetter } from "./logic.ts";
 import { Alerts } from "./alerts.ts";
+import { Chat, cleanState, cleanTurns } from "./chat.ts";
 import { checkContract } from "./contract.ts";
 import { askToPayInParts, help } from "./help.ts";
 import { practiseCall } from "./practice.ts";
@@ -249,6 +250,11 @@ export function createApp(office: PostOffice) {
 
   const nameOf = (c: Context<Env>) => c.var.user?.name ?? null, firstName = (c: Context<Env>) => nameOf(c)?.split(" ")[0] ?? null;
   app.get("/api/insights", (c) => c.json(insights(office, c.var.mailbox)));
+  app.post("/api/notices/read", async (c) => {
+    const { ids } = await body(c);
+    markRead(office, c.var.mailbox, Array.isArray(ids) ? ids.filter((x): x is string => typeof x === "string").slice(0, 100) : null);
+    return c.json({ ok: true });
+  });
   app.get("/api/radio", (c) => {
     const asked = Number(c.req.query("hour") ?? NaN);
     return c.json(radio(office, c.var.mailbox, firstName(c), Number.isInteger(asked) && asked >= 0 && asked < 24 ? asked : new Date().getHours()));
@@ -292,7 +298,11 @@ export function createApp(office: PostOffice) {
     mail.setReminders(c.var.mailbox, (await body(c)).reminders === true);
     return c.json(await mail.status(c.var.mailbox));
   });
-  app.delete("/api/mail", (c) => (mail.stop(c.var.mailbox), c.json({ ok: true })));
+  app.delete("/api/mail", async (c) => {
+    const { email } = await body(c);
+    mail.stop(c.var.mailbox, typeof email === "string" ? email : undefined);
+    return c.json(await mail.status(c.var.mailbox));
+  });
   app.post("/api/mail/check", async (c) => {
     needsAccount(c);
     await mail.check(8_000);
@@ -327,7 +337,7 @@ export function createApp(office: PostOffice) {
   });
   app.delete("/api/cases/:id/share", (c) => (office.unshare(c.var.mailbox, c.req.param("id")), c.json({ ok: true })));
 
-  const repliesFor = (c: Context<Env>, id: string) => quickReplies(office, c.var.mailbox, id, nameOf(c), [c.var.user?.email, mail.link(c.var.mailbox)?.email].filter((e): e is string => Boolean(e)));
+  const repliesFor = (c: Context<Env>, id: string) => quickReplies(office, c.var.mailbox, id, nameOf(c), [c.var.user?.email, ...mail.links(c.var.mailbox).map((l) => l.email)].filter((e): e is string => Boolean(e)));
   app.get("/api/cases/:id/replies", (c) => c.json(repliesFor(c, c.req.param("id"))));
   app.post("/api/cases/:id/replied", async (c) => {
     const id = c.req.param("id"), given = await body(c), written = text(given.body, 6000, "Your reply"), option = repliesFor(c, id).options.find((o) => o.id === given.option);
@@ -458,7 +468,7 @@ export function createApp(office: PostOffice) {
 
   app.post("/api/letters/:id/translate", async (c) => {
     const letter = office.letter(c.var.mailbox, c.req.param("id")), { language } = await body(c);
-    if (!isLanguage(language)) throw new Refused("Postie explains letters in English, French, Swahili and Kinyarwanda.");
+    if (!isLanguage(language)) throw new Refused("Postie explains letters in English, French, Spanish, Portuguese, Indonesian, Swahili and Kinyarwanda.");
     if (letter.direction !== "in") throw new Refused("Only letters you received have an explanation.");
     if (!(letter.source === "sample" && SAMPLE_TRANSLATIONS[letter.explanation]) && !office.translation(letter.id, language)) thinking.take();
     const { explanation, next_step } = await explainIn(office, letter, language);
@@ -474,9 +484,19 @@ export function createApp(office: PostOffice) {
     return c.json(await ask(office, c.var.mailbox, question));
   });
 
+  // A conversation. Most of it is answered by our own code; only a question about a letter's words asks the reader.
+  app.post("/api/chat", async (c) => {
+    const given = await body(c), said = typeof given.said === "string" ? given.said.slice(0, 500) : "", hour = Number(given.hour);
+    const chat = new Chat(office, c.var.mailbox, firstName(c), Number.isInteger(hour) && hour >= 0 && hour < 24 ? hour : new Date().getHours(), async (question, talk) => {
+      if (await modelReady()) thinking.take();
+      return ask(office, c.var.mailbox, question, talk);
+    });
+    return c.json(await chat.reply(said, cleanState(given.state), cleanTurns(given.before)));
+  });
+
   app.post("/api/speak", async (c) => {
     const { text: given, language = "en", voice: who } = await body(c), words = text(given, 2500, "The text");
-    if (language !== "en" && language !== "fr") throw new Refused("Postie has a voice for English and French only.");
+    if (language !== "en" && language !== "fr" && language !== "es") throw new Refused("Postie has a voice for English, French and Spanish only.");
     if (!(await isConnected("deepgram"))) return c.json({ error: "Deepgram is not connected." }, 503);
     voice.take();
     return c.body(new Uint8Array(await deepgram.speak(words, who === "clerk" ? "clerk" : language)), 200, { "content-type": "audio/mpeg" });

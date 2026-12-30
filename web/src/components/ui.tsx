@@ -3,7 +3,7 @@ import { Loader2, Square, Volume2 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { CaseState, Yarn } from "../api.ts";
 import { useFestive, useSweater } from "../festive.ts";
-import { say } from "../voice.ts";
+import { hasOwnVoice, say, SPOKEN } from "../voice.ts";
 
 export const STAMPS: Record<CaseState, { label: string; color: string }> = {
   needs_you: { label: "Needs you", color: "#c23a1e" },
@@ -96,19 +96,22 @@ export function Scene({ night = false, wide = false, at = "50% 50%", eager = fal
 }
 
 /** Reads text aloud with Deepgram, or with the browser's own voice when Deepgram is not connected. */
-export function ReadAloud({ text, viaDeepgram, className = "btn btn-dark", label = "Read it to me", lang = "en" }: { text: string; viaDeepgram: boolean; className?: string; label?: string; lang?: string }) {
+export function ReadAloud({ text, viaDeepgram, className = "btn btn-dark", label = "Read it to me", lang = "en", auto = false }: { auto?: boolean; text: string; viaDeepgram: boolean; className?: string; label?: string; lang?: string }) {
   const [state, setState] = useState<"idle" | "loading" | "playing">("idle");
   const [failed, setFailed] = useState(false);
   const stop = useRef<() => void>(() => {});
   useEffect(() => () => stop.current(), []);
+  // Asked aloud, answered aloud.
+  useEffect(() => { if (auto) play(); }, [auto, text]);
   const play = () => {
     if (state !== "idle") return stop.current();
     setFailed(false);
     setState("loading");
-    stop.current = say(text, { viaDeepgram, lang, started: () => setState("playing"), done: (worked) => { setState("idle"); setFailed(!worked); } });
+    stop.current = say(text, { viaDeepgram: viaDeepgram && !own, lang, started: () => setState("playing"), done: (worked) => { setState("idle"); setFailed(!worked); } });
   };
 
-  if (lang !== "en" && lang !== "fr") return <span className="inline-flex min-h-12 items-center text-soft">Postie has no voice for this language yet.</span>;
+  const own = !SPOKEN.includes(lang);
+  if (own && !hasOwnVoice(lang)) return <span className="inline-flex min-h-12 items-center text-soft">Postie has no voice for this language yet.</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-3">
       <button type="button" className={className} onClick={play}>

@@ -6,6 +6,7 @@ import { CaseHelp } from "../components/CaseHelp.tsx";
 import { LanguagePicker, useExplained } from "../components/Language.tsx";
 import { QuickReply } from "../components/QuickReply.tsx";
 import { SenderForm, signed, useSender } from "../components/Sender.tsx";
+import { SentAsk, useReturn } from "../components/SentAsk.tsx";
 import { SolvedParty } from "../components/Solved.tsx";
 import { Problem, ReadAloud, Stamp } from "../components/ui.tsx";
 
@@ -224,7 +225,9 @@ function DraftBox({ draft, today, busy, act }: { draft: Draft; today: string; bu
   const sender = useSender();
   const [text, setText] = useState(() => signed(draft.body, sender.name));
   const [copied, setCopied] = useState(false);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState(false), [opened, setOpened] = useState(false), [back, setBack] = useState(false);
+  useReturn(opened && !back, () => { setOpened(false); setBack(true); });
+  const sent = () => act(() => send(`/api/drafts/${draft.id}/sent`, { body: text }));
   const save = () => { if (text.trim() && text !== draft.body) void send(`/api/drafts/${draft.id}`, { body: text }, "PUT").catch(() => {}); };
   return (
     <section className="rounded-2xl bg-ice p-5 sm:p-6">
@@ -242,14 +245,15 @@ function DraftBox({ draft, today, busy, act }: { draft: Draft; today: string; bu
       <div className="mt-4 flex flex-wrap gap-3">
         <button type="button" className="btn btn-line" onClick={() => navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => {})}><Copy size={18} />{copied ? "Copied" : "Copy"}</button>
         <button type="button" className="btn btn-line" onClick={() => window.print()}><Printer size={18} />Print</button>
-        <a className="btn btn-line" target="_blank" rel="noreferrer" href={gmail("", /^(?:Subject|Re): ?(.+)$/m.exec(text)?.[1] ?? "My letter", text)}><ExternalLink size={18} />Open in Gmail</a>
+        <a className="btn btn-line" target="_blank" rel="noreferrer" href={gmail("", /^(?:Subject|Re): ?(.+)$/m.exec(text)?.[1] ?? "My letter", text)} onClick={() => setOpened(true)}><ExternalLink size={18} />Open in Gmail</a>
         {!asking && <button type="button" className="btn btn-main" disabled={busy || !text.trim()} onClick={() => setAsking(true)}>I've sent it</button>}
       </div>
+      {back && <SentAsk watches busy={busy} onYes={() => { setBack(false); void sent(); }} onNo={() => setBack(false)} />}
       {asking ? (
         <div className="mt-4 rounded-xl bg-white p-4">
           <p>Postie never sends letters itself. Have you posted or emailed this one?</p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <button type="button" autoFocus className="btn btn-main" disabled={busy} onClick={() => act(() => send(`/api/drafts/${draft.id}/sent`, { body: text }))}>Yes, it's sent</button>
+            <button type="button" autoFocus className="btn btn-main" disabled={busy} onClick={sent}>Yes, it's sent</button>
             <button type="button" className="btn btn-line" onClick={() => setAsking(false)}>Not yet</button>
           </div>
         </div>

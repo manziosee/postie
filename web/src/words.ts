@@ -1,7 +1,8 @@
 import { useLanguage } from "./components/Language.tsx";
+import { MORE } from "./words-more.ts";
 
 /**
- * The menu, the dashboard and the Connect page in three more languages: French, Swahili, Kinyarwanda.
+ * The menu, the dashboard and the Connect page in more languages: French, Swahili and Kinyarwanda here; Spanish, Portuguese and Indonesian in words-more.ts.
  * No native speaker has checked them yet. A phrase that is missing here stays in English.
  */
 const WORDS: Record<string, [fr: string, sw: string, rw: string]> = {
@@ -79,10 +80,10 @@ const WORDS: Record<string, [fr: string, sw: string, rw: string]> = {
   "Is this message a scam?": ["Ce message est-il une arnaque ?", "Je, ujumbe huu ni ulaghai?", "Ese ubu butumwa ni uburiganya?"],
   "Language": ["Langue", "Lugha", "Ururimi"],
 };
-const AT = { fr: 0, sw: 1, rw: 2 } as const;
+const AT = { fr: 0, sw: 1, rw: 2 } as const, AT_MORE = { es: 0, pt: 1, id: 2 } as const;
 
 /** Returns the phrase in the language the reader chose. */
 export function useWords() {
   const lang = useLanguage();
-  return (phrase: string) => (lang === "en" ? phrase : WORDS[phrase]?.[AT[lang]] ?? phrase);
+  return (phrase: string) => (lang === "en" ? phrase : (lang in AT_MORE ? MORE[phrase]?.[AT_MORE[lang as keyof typeof AT_MORE]] : WORDS[phrase]?.[AT[lang as keyof typeof AT]]) ?? phrase);
 }

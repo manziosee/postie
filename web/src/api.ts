@@ -43,12 +43,12 @@ export interface Dash {
   mail: { read: number; setAside: number; waiting: number };
 }
 export interface MailState {
-  available: boolean; instant: boolean; address: string | null; link: { email: string; code: string; verified: boolean; reminders: boolean; gmailCode: string | null } | null;
+  available: boolean; instant: boolean; address: string | null; links: { email: string; code: string; verified: boolean; gmailCode: string | null }[]; most: number; reminders: string | null;
   read: number; setAside: number; waiting: number; items: { date: string; sender: string; subject: string; status: string; reason: string | null; caseId: string | null }[];
 }
 export type JobStage = "applied" | "interview" | "offer" | "rejected";
 export interface MoneyLine { caseId: string; title: string; sender: string; value: number; currency: string; date: string | null }
-export interface Notice { id: string; kind: "late" | "due" | "clash" | "down" | "up" | "job" | "today" | "renewal" | "letter"; title: string; text: string; href: string; date: string }
+export interface Notice { id: string; kind: "late" | "due" | "clash" | "down" | "up" | "job" | "today" | "renewal" | "letter"; title: string; text: string; href: string; date: string; read: boolean }
 export interface Yarn { letters: number; bills: number; meetings: number; trips: number; jobs: number; solved: number; scams: number }
 type Sum = { currency: string; value: number }[];
 export interface Insights {
@@ -77,6 +77,8 @@ export interface Step { kind: "wake" | "mail" | "case" | "letter" | "sleep"; tex
 export interface RoundTold { date: string; simulated: boolean; steps: Step[] }
 export interface Remembered { caseId: string; title: string; sender: string; date: string; state: CaseState; note: string; warning: boolean }
 export interface SharedCase { today: string; case: CaseCard; draft: string | null; letters: { direction: "in" | "out"; date: string; title: string; text: string }[] }
+/** One turn of the conversation. The state goes back with the next message. */
+export interface Said { say: string; cards: { title: string; text: string; href: string }[]; state: { at: string | null; queue: string[]; ask: "read" | "full" | null }; chips: string[]; open?: string }
 export interface Answer { mode: "answer" | "search"; answer: string; sources: { caseId: string; title: string; date: string; quote: string }[] }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

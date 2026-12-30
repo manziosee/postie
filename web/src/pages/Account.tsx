@@ -1,4 +1,5 @@
 import { Briefcase, Code2, House, Rocket, Trash2 } from "lucide-react";
+import { greets, setGreets } from "../greet.ts";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { send, type Overview, type Role } from "../api.ts";
 import { Bird, Problem, Scene } from "../components/ui.tsx";
@@ -82,7 +83,7 @@ export const Switch = ({ on, label, hint, onChange, disabled }: { on: boolean; l
 );
 
 export function SettingsPage({ data, refresh }: { data: Overview; refresh: () => Promise<void> }) {
-  const t = useWords(), simple = useSimple(), festive = useFestive(), account = data.account;
+  const t = useWords(), simple = useSimple(), festive = useFestive(), account = data.account, [first, setFirst] = useState(greets());
   const [name, setName] = useState(account?.name ?? ""), [role, setRole] = useState<Role>(account?.role ?? "everyday"), [note, setNote] = useState<string | null>(null), [error, setError] = useState<string | null>(null), [leaving, setLeaving] = useState(false), [password, setPassword] = useState("");
   const run = async (work: () => Promise<unknown>, done: string) => { setError(null); setNote(null); try { await work(); setNote(done); await refresh(); return true; } catch (e) { setError((e as Error).message); return false; } };
   return (
@@ -96,7 +97,7 @@ export function SettingsPage({ data, refresh }: { data: Overview; refresh: () =>
           : null}
         <section className="card"><h2>{t("Language")}</h2><p className="mb-3 mt-1 text-soft">For the menu, the dashboard and the explanations. Some pages are still in English.</p><LanguagePicker /></section>
         <PhoneAlerts />
-        <section className="card grid gap-3"><h2>Look</h2><Switch on={simple} label={t("Big and simple")} hint="Large words and three buttons" onChange={(on) => { setSimple(on); if (on) location.hash = "#/simple"; }} /><Switch on={festive} label="Festive look" hint="Snow in the landscape and a scarf for Postie" onChange={setFestive} /></section>
+        <section className="card grid gap-3"><h2>Look</h2><Switch on={simple} label={t("Big and simple")} hint="Large words and three buttons" onChange={(on) => { setSimple(on); if (on) location.hash = "#/simple"; }} /><Switch on={festive} label="Festive look" hint="Snow in the landscape and a scarf for Postie" onChange={setFestive} /><Switch on={first} label="Postie talks first" hint="After you log in, it says what to follow up and what came in" onChange={(on) => { setGreets(on); setFirst(on); }} /></section>
         {account && <section className="card"><h2>Delete your post office</h2><p className="mt-2 text-soft">This removes your account, your letters and your email connection. It can't be undone.</p>
           {leaving ? <form className="mt-4 grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(() => send("/api/account", { password }, "DELETE"), "Everything was deleted.").then((ok) => { if (ok) location.hash = "#/"; }); }}><label htmlFor="leave" className="font-semibold">Your password, to be sure</label><input id="leave" type="password" autoComplete="current-password" autoFocus required className="field" value={password} onChange={(e) => setPassword(e.target.value)} /><div className="flex flex-wrap gap-3"><button className="btn btn-main">Delete everything</button><button type="button" className="btn btn-line" onClick={() => setLeaving(false)}>Keep it</button></div></form>
             : <button type="button" className="btn btn-line mt-4" onClick={() => setLeaving(true)}><Trash2 size={18} />Delete my account</button>}</section>}

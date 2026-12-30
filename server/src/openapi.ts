@@ -58,16 +58,17 @@ export const openapi = {
     "/api/radio": { get: route("Boards", "The words of Postie Radio, about a minute long", ref("Radio"), { description: "Add ?hour=0 to 23 for the right greeting. Send the text to /api/speak to hear it." }) },
     "/api/weekly": { get: route("Boards", "The Sunday letter: the last seven days and the next seven", object({ from: string, to: string, greeting: string, text: list(string), closing: string, sunday: boolean })) },
     "/api/carol": { get: route("Boards", "Postie's terrible carol, about your own mail", object({ title: string, verses: list(list(string)) }), { description: "Rhymes written by hand and filled in by code. No AI is asked." }) },
+    "/api/notices/read": { post: route("Boards", "Mark notices as read, on every device", ok, { body: object({ ids: { type: "array", items: string, description: "Leave it out to mark all of them" } }, []) }) },
     "/api/telegram": {
       get: route("Email", "Is Telegram switched on, and is your chat connected?", ref("Telegram")),
       post: route("Email", "Make a link that connects your Telegram chat", ref("Telegram"), { errors: [400] }),
       delete: route("Email", "Disconnect Telegram", ok),
     },
     "/api/mail": {
-      get: route("Email", "Postie's address, your connection and the latest emails", ref("Mail")),
+      get: route("Email", "Postie's address, your addresses and the latest emails", ref("Mail")),
       post: route("Email", "Start connecting an address", ref("Mail"), { body: object({ email: string }), errors: [400], description: "The answer holds a code. Email it to Postie from that address to prove it is yours." }),
       put: route("Email", "Turn morning reminders on or off", ref("Mail"), { body: object({ reminders: boolean }), errors: [400] }),
-      delete: route("Email", "Disconnect your email", ok),
+      delete: route("Email", "Disconnect one address, or all", ref("Mail"), { body: object({ email: string }, []) }),
     },
     "/api/mail/check": { post: route("Email", "Look for new email now", ref("Mail"), { errors: [400, 503] }) },
     "/api/alerts": {
@@ -108,10 +109,11 @@ export const openapi = {
     "/api/contract": { post: route("Letters", "What should I know before I sign this?", ref("Contract"), { body: object({ text: { type: "string", maxLength: 20000 }, closer: { type: "boolean", default: false, description: "true asks the AI for a closer look" }, consent: { const: "yes", description: "Needed for a closer look in the demo" } }, ["text"]), errors: [400, 503], description: "Fixed rules, on Postie's own computer. The text is not kept, and the answer never says that a contract is safe." }) },
     "/api/letters/text": { post: route("Letters", "Add an email or a message as text", ref("Received"), { body: object({ text: { type: "string", maxLength: 9000 }, consent: { const: "yes" } }), errors: [400, 503] }) },
     "/api/letters/{id}/file": { get: route("Letters", "The original photo or PDF", "application/octet-stream", { id: LETTER, description: "For a letter with several photos, add ?page=2 and so on.", errors: [404] }) },
-    "/api/letters/{id}/translate": { post: route("Letters", "The explanation in another language", object({ explanation: string, nextStep: { type: ["string", "null"] } }), { id: LETTER, body: object({ language: { enum: ["fr", "sw", "rw"] } }), errors: [400, 404, 503] }) },
+    "/api/letters/{id}/translate": { post: route("Letters", "The explanation in another language", object({ explanation: string, nextStep: { type: ["string", "null"] } }), { id: LETTER, body: object({ language: { enum: ["fr", "es", "pt", "id", "sw", "rw"] } }), errors: [400, 404, 503] }) },
     "/api/letters/{id}/belongs": { post: route("Letters", "Answer: does this letter belong to the suggested case?", object({ caseId: string }), { id: LETTER, body: object({ yes: boolean }), errors: [400, 404] }) },
     "/api/ask": { post: route("Ask and listen", "Ask about your letters", ref("Answer"), { body: object({ question: { type: "string", maxLength: 500 } }), errors: [400, 503] }) },
-    "/api/speak": { post: route("Ask and listen", "Read text aloud", "audio/mpeg", { body: object({ text: { type: "string", maxLength: 2500 }, language: { enum: ["en", "fr"], default: "en" }, voice: { enum: ["clerk"], description: "The other voice, used when you practise a call" } }, ["text"]), errors: [400, 503] }) },
+    "/api/chat": { post: route("Ask and listen", "Have a conversation about your mail", ref("Said"), { body: object({ said: { type: "string", maxLength: 500, description: "Empty for Postie's greeting: what to follow up, what came in and what's ahead" }, state: { type: "object", description: "The state from the last answer. It lets you say yes, next or no" }, before: { type: "array", maxItems: 6, items: object({ who: { enum: ["you", "postie"] }, text: string }) }, hour: { type: "integer", minimum: 0, maximum: 23 } }, []), errors: [400, 503], description: "Postie asks before it reads a letter aloud. Follow-ups, dates and money are answered without an AI." }) },
+    "/api/speak": { post: route("Ask and listen", "Read text aloud", "audio/mpeg", { body: object({ text: { type: "string", maxLength: 2500 }, language: { enum: ["en", "fr", "es"], default: "en" }, voice: { enum: ["clerk"], description: "The other voice, used when you practise a call" } }, ["text"]), errors: [400, 503] }) },
     "/api/transcribe": { post: route("Ask and listen", "Turn a recorded question into text", object({ text: string }), { bodyType: "audio/webm", body: { type: "string", format: "binary" }, errors: [400, 503] }) },
     "/api/skip": { post: route("Demo", "Move the demo clock forward", ref("State"), { body: object({ days: { type: "integer", minimum: 1, maximum: 60, default: 15 } }), errors: [400] }) },
     "/api/reset": { post: route("Demo", "Start the demo again", ref("State"), { errors: [400] }) },
@@ -119,6 +121,7 @@ export const openapi = {
   components: {
     schemas: {
       Ok: object({ ok: boolean }),
+      Said: object({ say: string, cards: list(object({ title: string, text: string, href: string })), state: { type: "object" }, chips: list(string), open: string }, ["say", "cards", "state", "chips"]),
       Error: object({ error: string }),
       Alerts: object({ key: string, devices: integer }),
       Help: object({
@@ -134,7 +137,7 @@ export const openapi = {
         brain: { enum: ["claude", "gemini", "groq", null] }, canRead: boolean, pages: integer, pdf: boolean, canSpeak: boolean, keysHere: integer,
       }),
       State: object({ today: { type: "string", format: "date" }, mode: MODE, briefing: string, skipped: integer, cases: list({ type: "object" }), account: { type: ["object", "null"] } }),
-      Mail: object({ available: boolean, address: { type: ["string", "null"] }, link: { type: ["object", "null"] }, read: integer, setAside: integer, waiting: integer, items: list({ type: "object" }) }),
+      Mail: object({ available: boolean, address: { type: ["string", "null"] }, links: list(object({ email: string, code: string, verified: boolean, gmailCode: { type: ["string", "null"] } })), most: integer, reminders: { type: ["string", "null"], description: "The address that gets the morning reminder" }, read: integer, setAside: integer, waiting: integer, items: list({ type: "object" }) }),
       Dashboard: object({ today: string, weeks: list(object({ from: string, received: integer, sent: integer })), categories: list(object({ category: string, count: integer })), plan: list({ type: "object" }), matters: list({ type: "object" }), saved: { type: "object" }, mail: { type: "object" } }),
       Insights: object({
         today: string,

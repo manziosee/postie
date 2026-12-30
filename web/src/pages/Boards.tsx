@@ -14,10 +14,13 @@ function Page({ title, text, children, action }: { title: string; text: string; 
   const t = useWords();
   return <div className="lively"><div className={`wrap ${useShell() ? "" : "min-h-[70vh] pb-28 pt-8"}`}><div className="flex flex-wrap items-end justify-between gap-3 py-3"><div><h1 className="text-[clamp(1.672rem,2.96vw,2.16rem)]">{t(title)}</h1><p className="mt-1 max-w-[62ch] text-soft">{text}</p></div>{action}</div><div className="mt-3">{children}</div></div></div>;
 }
-const Empty = ({ icon: Icon, title, text, fill }: { icon: LucideIcon; title: string; text: string; fill: Fill }) => (
+const Empty = ({ icon: Icon, title, text, fill, how, example }: { icon: LucideIcon; title: string; text: string; fill: Fill; how?: string[]; example?: ReactNode }) => (<>
   <div className="card grid justify-items-center gap-2 !py-14 text-center"><span className="grid size-14 place-items-center rounded-2xl bg-ice"><Icon size={26} className="text-dusk" aria-hidden="true" /></span><h2 className="mt-2">{title}</h2><p className="max-w-[46ch] text-soft">{text}</p>
     <div className="mt-3">{fill.show ? <FillButton fill={fill} /> : <a href="#/connect" className="btn btn-dark">Connect email</a>}</div></div>
-);
+  {how && <div className="mt-3 grid gap-3 lg:grid-cols-2"><section className="card"><h2>How this page fills up</h2><ol className="mt-3 grid gap-3">{how.map((x, i) => <li key={x} className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-[0.875rem] font-semibold text-white">{i + 1}</span><span className="pt-0.5">{x}</span></li>)}</ol></section>
+    <section className="card"><h2>What you'll see</h2><p className="mb-3 text-[0.875rem] text-soft">An example, not your mail.</p>{example}</section></div>}
+</>);
+const Sample = ({ rows }: { rows: [string, string, string, string][] }) => <ul className="grid gap-2">{rows.map(([dot, name, text, value]) => <li key={name} className="flex items-center gap-3 rounded-xl bg-[#f4f5f0] px-3.5 py-2.5"><i className="size-3 shrink-0 rounded-full" style={{ background: dot }} aria-hidden="true" /><span className="min-w-0 flex-1 leading-snug"><strong className="block font-semibold">{name}</strong><span className="text-[0.875rem] text-soft">{text}</span></span><span className="shrink-0 font-semibold">{value}</span></li>)}</ul>;
 
 const STAGES: [JobStage, string, string, string][] = [["applied", "Applied", "#cbdff8", "Nobody has answered yet"], ["interview", "Interview", "#f7dfa8", "They want to meet you"], ["offer", "Offer", "#c4f0da", "They want you"], ["rejected", "Said no", "#e4e6e0", "Their loss"]];
 export function Jobs({ news, fill }: { news: Insights; fill: Fill }) {
@@ -33,7 +36,9 @@ export function Jobs({ news, fill }: { news: Insights; fill: Fill }) {
 
 export function Services({ news, fill }: { news: Insights; fill: Fill }) {
   const down = news.services.filter((s) => !s.ok).length;
-  if (!news.services.length) return <Page title="Services" text="Green and red lights for your websites, builds and tools."><Empty icon={Server} title="No services yet" text="Forward alerts from UptimeRobot, GitHub or your hosting, and each one gets a light here." fill={fill} /></Page>;
+  if (!news.services.length) return <Page title="Services" text="Green and red lights for your websites, builds and tools."><Empty icon={Server} title="No services yet" text="Forward alerts from UptimeRobot, GitHub or your hosting, and each one gets a light here." fill={fill}
+    how={["A service you use emails you: “your site is down”, “the build failed” or “you've used 80%”.", "That email reaches Postie, by itself or when you forward it.", "The service gets a red light. When the next email says it works again, the light turns green."]}
+    example={<Sample rows={[["#d9492b", "shop.example.com", "UptimeRobot says it stopped answering", "Down"], ["#2fa56f", "website: tests", "GitHub says they passed", "OK"]]} />} /></Page>;
   return (
     <Page title="Services" text="Green and red lights, taken from the last email about each one.">
       <p role="status" className="card flex items-center gap-3 font-semibold" style={{ background: down ? "#fbe4df" : "#d9f2e5" }}>{down ? <CircleAlert size={21} className="text-postdark" aria-hidden="true" /> : <CircleCheck size={21} className="text-leaf" aria-hidden="true" />}{down ? `${count(down, "service")} ${down === 1 ? "has" : "have"} a problem` : "Everything is working"}</p>
@@ -47,7 +52,9 @@ function Lines({ title, none, lines, when }: { title: string; none: string; line
   return <section className="card"><h2>{title}</h2>{lines.length ? <ul className="mt-1.5 divide-y divide-line">{lines.slice(0, 12).map((l, i) => <li key={i}><a href={`#/case/${l.caseId}`} className="group flex items-baseline justify-between gap-4 py-2.5"><span className="min-w-0"><strong className="block truncate font-semibold group-hover:underline">{l.title}</strong><span className="block truncate text-[0.875rem] text-soft">{l.sender}{when(l)}</span></span><span className="shrink-0 font-semibold tabular-nums">{cash(l.value, l.currency)}</span></a></li>)}</ul> : <p className="mt-2 text-soft">{none}</p>}</section>;
 }
 export function Money({ news: { money: m, today }, fill }: { news: Insights; fill: Fill }) {
-  if (!m.owe.length && !m.paid.length && !m.back.length && !m.renewals.length) return <Page title="Money" text="What you owe, what you paid and what renews soon."><Empty icon={Wallet} title="No amounts yet" text="Bills, receipts, refunds and renewals from your mail are added up here." fill={fill} /></Page>;
+  if (!m.owe.length && !m.paid.length && !m.back.length && !m.renewals.length) return <Page title="Money" text="What you owe, what you paid and what renews soon."><Empty icon={Wallet} title="No amounts yet" text="Bills, receipts, refunds and renewals from your mail are added up here." fill={fill}
+    how={["A bill, a receipt or a renewal notice comes in: a forwarded email, a pasted message or a photo of a letter.", "Postie looks for the amounts and the dates. It only counts an amount it finds word for word.", "To pay, paid, coming back and renewing soon are added up here. Postie never pays anything."]}
+    example={<Sample rows={[["#d9492b", "Electricity bill", "To pay by 12 January", "$64"], ["#2fa56f", "Train ticket", "Paid", "$18"], ["#d9a441", "Music subscription", "Renews on 20 January", "$11"]]} />} /></Page>;
   const tiles: [string, string, string, string][] = [["To pay", sums(m.totals.owe) || "Nothing", "#f6d3c1", m.owe[0]?.date ? `First by ${niceDate(m.owe[0].date)}` : count(m.owe.length, "open bill")], ["Coming back to you", sums(m.totals.back) || "Nothing", "#cbdff8", count(m.back.length, "refund")], ["Paid in 90 days", sums(m.totals.paid) || "Nothing", "#c4f0da", count(m.paid.length, "receipt")]];
   return (
     <Page title="Money" text="Added up from amounts that Postie found word for word in your letters. Different currencies stay apart.">

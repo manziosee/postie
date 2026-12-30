@@ -74,8 +74,9 @@ Postie is a personal agent for people who find official mail hard: older people,
 | **Plain words** | Says what they want, how much and by when. Takes one PDF, or a photo of each page. |
 | **Evidence** | Dates, amounts and scam warnings come with the sentence they came from. Code checks that each sentence is really in the letter, and flags any that isn't. |
 | **Two letters that disagree** | Shows both sentences side by side and drafts a question about them. |
-| **Your language** | Explanations, menus and the dashboard in English, French, Swahili and Kinyarwanda. No native speaker has checked the translations yet. |
-| **Voice** | Reads letters aloud in English or French, and answers spoken questions: "What needs me today?" |
+| **Your language** | Explanations, menus and the dashboard in English, French, Spanish, Portuguese, Indonesian, Swahili and Kinyarwanda. The conversation with Postie is in English. No native speaker has checked the translations yet. |
+| **A conversation** | After you log in, Postie talks first: what to follow up, what came in, what's ahead. It asks before it reads a letter to you, and you answer by voice or by typing. Only questions about the words of a letter use an AI. |
+| **Voice** | Reads letters aloud in English, French or Spanish. For Portuguese and Indonesian it uses your device's own voice, if there is one. |
 
 ### Answers the questions you really have
 | Feature | What it does |
@@ -108,9 +109,10 @@ Postie is a personal agent for people who find official mail hard: older people,
 | Feature | What it does |
 |---|---|
 | **Easy to connect** | Forward one email like you would to a friend, let Gmail do it with a filter, or send a picture guide to someone who can help. Postie never asks for your email password. |
+| **Several addresses** | Follow up to five of your email addresses in one post office. Each one is proven with its own code. |
 | **Arrives by itself** | AgentMail wakes the sleeping Sprite when an email lands, so the case is ready before you open the page. |
 | **Sorted for you** | Bills, bookings, appointments, stand-ups, job replies and alerts. Newsletters are set aside. Calendar invites are read by code, with time zones, repeats and changes. |
-| **Answer in one tap** | Postie writes the reply and opens it in Gmail, filled in. You press Send there. |
+| **Answer in one tap** | Postie writes the reply and opens it in Gmail, filled in. You press Send there. When you come back, it asks "Did you send it?" and starts waiting for their answer. |
 
 ### Makes your day lighter
 | Feature | What it does |
@@ -122,7 +124,7 @@ Postie is a personal agent for people who find official mail hard: older people,
 | **Sunday letter** | Your week on one page, and by email if you want it. |
 | **Ugly sweater** | Knitted from your mail: bills make stripes, meetings make reindeer, solved cases flash. |
 | **The terrible carol** | A rhyme about your own bills and meetings, read aloud. No AI is to blame for it. |
-| **Find anything** | Ctrl+K searches pages, cases, dates and letters. The bell shows what changed. |
+| **Find anything** | Ctrl+K searches pages, cases, dates and letters. The bell shows what changed, and what you've read stays read on every device. |
 
 **You stay in charge.** Postie never sends a letter, pays a bill or closes a case by itself.
 
