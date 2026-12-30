@@ -36,4 +36,4 @@ Submit once, before midnight PST on Friday, January 1. Aim for December 31.
 
 ## Short version for social posts
 
-[docs/video/postie-short.mp4](video/postie-short.mp4): 82 seconds, with voice and captions, so it also works with the sound off. It tells one story: a scary bill, a practice call to the clinic, nobody replies, Postie writes the follow-up and $60 is saved. Then the scam letter, the "Real or scam?" game and the ugly sweater. Upload the file itself to the post instead of linking to it.
+[docs/video/postie-short.mp4](video/postie-short.mp4): 94 seconds, with voice and captions, so it also works with the sound off. It tells one story: a scary bill, a practice call to the clinic, a request to pay in parts, nobody replies, Postie writes the follow-up and $60 is saved. Then the scam letter, the "Real or scam?" game and the ugly sweater. Upload the file itself to the post instead of linking to it.

@@ -190,7 +190,8 @@ TypeScript for both frontend and backend.
 - [x] Alerts on a phone or computer, once a morning at most (`server/src/alerts.ts`)
 - [x] Big and simple: large words and three buttons
 - [ ] An alert received on a real phone
-- [ ] These seven in the videos
+- [x] "I can't pay all of this" in the short video
+- [ ] The other six in a video, and all seven in the long one
 
 ## What still needs improving
 
