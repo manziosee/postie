@@ -1,10 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Geist Variable", Geist, system-ui, sans-serif;
-  --font-title: "Newsreader Variable", Newsreader, Georgia, serif;
+  /* Inter for reading, Poppins for headings and buttons, Montserrat for numbers and stamps, Newsreader for anything out of a letter */
+  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
+  --font-title: Poppins, "Inter Variable", system-ui, sans-serif;
+  --font-num: "Montserrat Variable", Montserrat, "Inter Variable", system-ui, sans-serif;
   --font-type: "Newsreader Variable", Newsreader, Georgia, serif;
-  --text-lg: 1rem; --text-xl: 1.125rem; --text-2xl: 1.25rem; --text-3xl: 1.45rem; --text-4xl: 1.75rem; --text-5xl: 2.1rem; --text-6xl: 2.5rem;
+  --text-lg: 0.9375rem; --text-xl: 1.03rem; --text-2xl: 1.125rem; --text-3xl: 1.25rem; --text-4xl: 1.45rem; --text-5xl: 1.7rem; --text-6xl: 1.85rem;
   --color-night: #16272c;
   --color-deep: #101d21;
   --color-dusk: #2c5561;
@@ -21,10 +23,10 @@
 
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 6.5rem; }
-  body { background: var(--color-snow); color: var(--color-ink); font: 0.9375rem/1.55 var(--font-sans); letter-spacing: -0.006em; -webkit-font-smoothing: antialiased; font-optical-sizing: auto; overflow-x: clip; }
-  h1, h2 { font-family: var(--font-title); font-weight: 400; line-height: 1.02; letter-spacing: -0.032em; text-wrap: balance; }
-  h1 em, h2 em { font-style: italic; letter-spacing: -0.035em; }
-  h3 { font-family: var(--font-sans); font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+  body { background: var(--color-snow); color: var(--color-ink); font: 0.9rem/1.55 var(--font-sans); letter-spacing: -0.008em; -webkit-font-smoothing: antialiased; font-optical-sizing: auto; overflow-x: clip; }
+  h1, h2 { font-family: var(--font-title); font-weight: 500; line-height: 1.14; letter-spacing: -0.03em; text-wrap: balance; }
+  h1 em, h2 em { font-family: var(--font-type); font-size: 1.12em; font-weight: 400; font-style: italic; line-height: 1; letter-spacing: -0.03em; }
+  h3 { font-family: var(--font-title); font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; }
   button, a, input, textarea, summary { outline-offset: 3px; }
   :focus-visible { outline: 3px solid var(--color-sun); }
   button { cursor: pointer; }
@@ -33,7 +35,7 @@
 }
 
 @layer components {
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; min-height: 2.75rem; padding: 0.5rem 1.2rem; border-radius: 99rem; font-weight: 600; line-height: 1.2; transition: background 0.2s, color 0.2s, transform 0.2s; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; min-height: 2.4rem; padding: 0.4rem 1rem; border-radius: 99rem; font-family: var(--font-title); font-size: 0.84rem; font-weight: 500; line-height: 1.2; transition: background 0.2s, color 0.2s, transform 0.2s; }
   .btn:active:not(:disabled) { transform: scale(0.98); }
   .btn-main { background: var(--color-post); color: #fff; }
   .btn-main:hover:not(:disabled) { background: var(--color-postdark); }
@@ -47,7 +49,7 @@
   /* The striped edge of an airmail envelope */
   .airmail { background: repeating-linear-gradient(115deg, var(--color-post) 0 14px, #fff 14px 24px, #2f7f95 24px 38px, #fff 38px 48px); }
 
-  .stamp { display: inline-block; font-family: var(--font-sans); font-weight: 700; letter-spacing: -0.02em; line-height: 1; border: 0.12em solid; border-radius: 0.3em; padding: 0.32em 0.55em 0.28em; transform: rotate(-4deg); box-shadow: inset 0 0 0 0.09em #fff, inset 0 0 0 0.15em currentColor; background: #fff; white-space: nowrap; }
+  .stamp { display: inline-block; font-family: var(--font-num); font-weight: 800; letter-spacing: -0.01em; line-height: 1; border: 0.12em solid; border-radius: 0.3em; padding: 0.32em 0.55em 0.28em; transform: rotate(-4deg); box-shadow: inset 0 0 0 0.09em #fff, inset 0 0 0 0.15em currentColor; background: #fff; white-space: nowrap; }
 
   .paper { background: #fff; box-shadow: 0 0 0 1px rgb(23 32 31 / 0.09), 0 18px 32px -26px rgb(23 32 31 / 0.5); }
   .wrap { width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: max(1.15rem, 3.2vw); }
@@ -117,25 +119,25 @@
   .snow i { position: absolute; top: -2%; border-radius: 50%; background: #fff; opacity: 0.85; animation: snow linear infinite; }
 
   /* The signed-in pages: a sidebar on wide screens, the floating bar on small ones */
-  .side-link { display: flex; align-items: center; gap: 0.8rem; min-height: 2.6rem; padding: 0.35rem 0.75rem; border-radius: 0.65rem; font-weight: 500; font-size: 0.9rem; color: var(--color-soft); transition: background 0.2s, color 0.2s; }
+  .side-link { display: flex; align-items: center; gap: 0.8rem; min-height: 2.2rem; padding: 0.25rem 0.7rem; border-radius: 0.55rem; font-weight: 500; font-size: 0.85rem; color: var(--color-soft); transition: background 0.2s, color 0.2s; }
   .side-link:hover { background: rgb(23 32 31 / 0.06); color: var(--color-ink); }
   .side-link[aria-current="page"] { background: var(--color-ink); color: #fff; }
   .shell { background: #f4f5f0; }
   html.simple { font-size: 125%; }
-  .shell main h1, .shell main h2 { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.022em; line-height: 1.25; }
-  .shell main h1 { font-size: 1.5rem !important; }
-  .shell main h2 { font-size: 1.0625rem !important; }
-  .shell main :is(h1, h2) em { font-style: normal; letter-spacing: inherit; }
+  .shell main h1, .shell main h2 { font-weight: 600; letter-spacing: -0.022em; line-height: 1.25; }
+  .shell main h1 { max-width: none !important; font-size: 1.25rem !important; }
+  .shell main h2 { font-size: 0.95rem !important; }
+  .shell main :is(h1, h2) em { font: inherit; letter-spacing: inherit; }
   .shell .frame { width: 100%; max-width: none; border: 0; }
   .shell .rule { border-top: 0; }
   .shell .rule > .frame::before, .shell .rule > .frame::after { display: none; }
   .shell main .btn { border-radius: 0.5rem; }
   .shell .scene { background: none; overflow: visible; }
-  .shell .scene h1 + p { margin-top: 0.15rem; font-size: 0.9375rem; color: var(--color-soft); }
+  .shell .scene h1 + p { margin-top: 0.15rem; font-size: 0.875rem; color: var(--color-soft); }
   .shell .sheet { background: #fff; border: 0; border-radius: 1rem; padding: 0 1rem; box-shadow: 0 0 0 1px rgb(23 32 31 / 0.08), 0 1px 2px rgb(23 32 31 / 0.04); }
   .shell .wrap { max-width: 84rem; padding: 0.75rem clamp(1rem, 2.4vw, 2rem) !important; }
-  .card { border-radius: 1rem; background: #fff; box-shadow: 0 0 0 1px rgb(23 32 31 / 0.08), 0 1px 2px rgb(23 32 31 / 0.04); padding: 1.15rem; }
-  .card h2 { font-size: 1.25rem; }
+  .card { border-radius: 1rem; background: #fff; box-shadow: 0 0 0 1px rgb(23 32 31 / 0.08), 0 1px 2px rgb(23 32 31 / 0.04); padding: 1rem; }
+  .card h2 { font-size: 1.05rem; }
   /* Cards that answer the pointer */
   .shell .lively .card, .lively a.card, .lively button.card { transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3), box-shadow 0.28s; }
   .shell .lively .card:hover, .lively a.card:hover, .lively button.card:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px rgb(23 32 31 / 0.14), 0 20px 30px -22px rgb(23 32 31 / 0.55); }
@@ -153,7 +155,14 @@
   .cta-mail:hover .note, .cta-mail:focus-visible .note { transform: translateY(-15px); }
   .tip-hat { animation: tiphat 0.9s 1.1s ease-in-out 2 alternate both; transform-origin: 40% 90%; }
 
-  .field { width: 100%; border-radius: 0.7rem; background: #fff; box-shadow: inset 0 0 0 1.5px #a5ada8; padding: 0.65rem 0.9rem; }
+  .field { width: 100%; border-radius: 0.7rem; background: #fff; box-shadow: inset 0 0 0 1.5px #a5ada8; padding: 0.55rem 0.8rem; }
+
+  /* Fingers need more room than a mouse */
+  @media (pointer: coarse) {
+    .btn { min-height: 2.75rem; }
+    .side-link { min-height: 2.6rem; }
+    .field { min-height: 2.75rem; font-size: 1rem; }
+  }
 }
 
 @keyframes wiggle { 25% { transform: rotate(-9deg) scale(1.08); } 65% { transform: rotate(7deg) scale(1.08); } }

@@ -17,12 +17,12 @@ export function Rescue({ id }: { id: string }) {
   const message = text ?? plan?.message ?? "";
   return (
     <div className={shell ? "wrap" : "wrap min-h-[70vh] pb-28 pt-28"}><div className="max-w-3xl">
-      <h1 className="text-[clamp(1.672rem,2.96vw,2.16rem)]">{t("I already sent money")}</h1>
+      <h1 className="text-[clamp(1.404rem,2.486vw,1.814rem)]">{t("I already sent money")}</h1>
       <p className="mt-1 text-soft">Scammers trick careful people every day. Be quick now: the first hours matter most. Nobody can promise that the money comes back.</p>
       <fieldset className="card mt-4"><legend className="sr-only">How did you pay?</legend><p aria-hidden="true" className="font-semibold">How did you pay?</p>
         <div className="mt-2.5 flex flex-wrap gap-2">{WAYS.map((w) => <button key={w.id} type="button" aria-pressed={way === w.id} onClick={() => { setWay(w.id); setText(null); }} className={`btn ${way === w.id ? "btn-dark" : "btn-line"}`}>{w.label}</button>)}</div></fieldset>
       {plan && <div className="drop mt-3 grid gap-3">
-        <section role="status" className="flex items-start gap-4 rounded-2xl bg-postdark p-5 text-white"><Phone size={26} className="mt-1 shrink-0" aria-hidden="true" /><div><h2 className="text-[1.44rem]">{plan.first}</h2><p className="mt-1.5 text-white/90">Don't use a number from the scam message. It leads back to them.</p></div></section>
+        <section role="status" className="flex items-start gap-4 rounded-2xl bg-postdark p-5 text-white"><Phone size={26} className="mt-1 shrink-0" aria-hidden="true" /><div><h2 className="text-[1.224rem]">{plan.first}</h2><p className="mt-1.5 text-white/90">Don't use a number from the scam message. It leads back to them.</p></div></section>
         <section className="card"><h2>What to tell them</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">{way !== "code" && <div><label htmlFor="lost" className="font-semibold">How much</label><input id="lost" className="field mt-1" maxLength={40} value={amount} onChange={(e) => { setAmount(e.target.value); setText(null); }} /></div>}
             <div><label htmlFor="when" className="font-semibold">When</label><input id="when" className="field mt-1" maxLength={60} value={when} onChange={(e) => { setWhen(e.target.value); setText(null); }} /></div>

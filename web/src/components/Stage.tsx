@@ -32,15 +32,15 @@ export function Stage() {
         <div className="relative grid h-60 place-items-center overflow-hidden rounded-2xl bg-[#cbdff8] p-5 sm:h-80">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={at} initial={still ? false : { y: 190, rotate: 7 }} animate={{ y: 0, rotate: at % 2 ? 1.5 : -2 }} exit={still ? {} : { y: -330, rotate: -8 }} transition={{ duration: 0.42, ease: [0.3, 0.8, 0.3, 1] }} className={`flex w-full max-w-[21rem] flex-col rounded-lg ${d.from ? "paper overflow-hidden" : "h-44 items-center justify-center border-2 border-dashed border-[#06366f]/45 sm:h-52"}`}>
-              {d.from ? <>{d.from !== "You" && <div className="airmail h-2 shrink-0" />}<div className="flex min-h-44 flex-col p-5 sm:min-h-52 sm:p-6"><p className="text-soft">From {d.from === "You" ? "you" : d.from}</p><p className="mt-auto font-title text-[clamp(1.026rem,1.78vw,1.26rem)] leading-tight tracking-[-0.02em]">{d.line}</p></div></>
-                : <p className="px-6 text-center font-title text-xl italic text-[#06366f]">{d.line}</p>}
+              {d.from ? <>{d.from !== "You" && <div className="airmail h-2 shrink-0" />}<div className="flex min-h-44 flex-col p-5 sm:min-h-52 sm:p-6"><p className="text-soft">From {d.from === "You" ? "you" : d.from}</p><p className="mt-auto font-type text-[clamp(0.862rem,1.495vw,1.058rem)] leading-tight tracking-[-0.02em]">{d.line}</p></div></>
+                : <p className="px-6 text-center font-type text-xl italic text-[#06366f]">{d.line}</p>}
             </motion.div>
           </AnimatePresence>
         </div>
         <div className="flex min-h-64 flex-col rounded-2xl bg-ice p-5 sm:p-7">
           <div className="flex items-start gap-3"><Bird className="bob w-16 shrink-0 sm:w-20" /><p className="min-h-[4.6rem] flex-1 rounded-2xl rounded-tl-sm bg-white px-4 py-3 text-[1rem] leading-snug">{d.say}</p></div>
-          <div className="mt-auto flex items-end justify-between gap-3 pt-5"><div><span className="block text-soft">They ask for</span><span className="font-title text-[2.088rem] leading-none tracking-[-0.04em]">{d.sum}</span></div>
-            <motion.div key={at} initial={still ? false : { scale: 1.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 380, damping: 24, delay: still ? 0 : 0.3 }}><Stamp state={d.state} size="1.45rem" /></motion.div></div>
+          <div className="mt-auto flex items-end justify-between gap-3 pt-5"><div><span className="block text-soft">They ask for</span><span className="font-num font-semibold text-[1.775rem] leading-none tracking-[-0.04em]">{d.sum}</span></div>
+            <motion.div key={at} initial={still ? false : { scale: 1.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 380, damping: 24, delay: still ? 0 : 0.3 }}><Stamp state={d.state} size="1.1rem" /></motion.div></div>
         </div>
       </div>
     </div>

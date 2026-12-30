@@ -40,7 +40,7 @@ export function Dates({ data }: { data: Overview }) {
 
   return (
     <>
-      <section className="scene"><Scene wide eager at="100% 100%" /><div className="frame !border-transparent"><div className="wrap pb-44 pt-12 sm:pb-52 sm:pt-16"><h1 className="max-w-[16ch] text-[clamp(1.9rem,3.85vw,2.952rem)]">{soon ? (soon.date === data.today ? `${soon.what} is today` : `${soon.what} is in ${count(daysBetween(data.today, soon.date), "day")}`) : next ? (next.left === 0 ? "One date is today" : `Next date in ${count(next.left, "day")}`) : items.length ? `${count(items.length, "date")} ${items.length === 1 ? "has" : "have"} passed` : "No dates coming up"}</h1><p className="mt-4 max-w-[46ch] text-lg">Dates you have to meet, and dates other people promised you.</p></div></div></section>
+      <section className="scene"><Scene wide eager at="100% 100%" /><div className="frame !border-transparent"><div className="wrap pb-44 pt-12 sm:pb-52 sm:pt-16"><h1 className="max-w-[16ch] text-[clamp(1.596rem,3.234vw,2.48rem)]">{soon ? (soon.date === data.today ? `${soon.what} is today` : `${soon.what} is in ${count(daysBetween(data.today, soon.date), "day")}`) : next ? (next.left === 0 ? "One date is today" : `Next date in ${count(next.left, "day")}`) : items.length ? `${count(items.length, "date")} ${items.length === 1 ? "has" : "have"} passed` : "No dates coming up"}</h1><p className="mt-4 max-w-[46ch] text-lg">Dates you have to meet, and dates other people promised you.</p></div></div></section>
       {items.length + meetings.length === 0 && <div className="rule"><div className="frame"><div className="wrap min-h-60 py-10 text-soft"><p className="max-w-[60ch]">Postie fills this page by itself when it reads a letter or an email. It looks for:</p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-3">{[["Meetings and bookings", "“Your interview is on 7 January at 14:00.” It stays until the day, even after the case is solved."], ["Things you must do", "“Please pay by 15 January.” It leaves when you've done it."], ["Answers they owe you", "“We will reply within 14 days.” It turns late if nobody answers."]].map(([title, text]) => <li key={title} className="card"><strong className="block font-semibold text-ink">{title}</strong><span className="mt-1 block">{text}</span></li>)}</ul>
         <a href={data.mode === "demo" ? "#/demo" : "#/connect"} className="btn btn-dark mt-6">{data.mode === "demo" ? "Open a sample letter" : "Connect email"}</a></div></div></div>}
@@ -48,7 +48,7 @@ export function Dates({ data }: { data: Overview }) {
         <h2 className="text-3xl">Meetings and bookings</h2>
         <ul className="sheet divide-y divide-line">{meetings.slice(0, 20).map((e, i) => (
           <li key={i} className="grid items-center gap-x-7 gap-y-3 py-4 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]">
-            <p className="flex items-baseline gap-2 sm:block"><span className="font-title text-4xl leading-none tabular-nums">{part(e.date, { day: "numeric" })}</span><span className="block text-soft">{part(e.date, { month: "long" })}</span></p>
+            <p className="flex items-baseline gap-2 sm:block"><span className="font-num font-semibold text-4xl leading-none tabular-nums">{part(e.date, { day: "numeric" })}</span><span className="block text-soft">{part(e.date, { month: "long" })}</span></p>
             <div className="min-w-0"><a href={`#/case/${e.caseId}`} className="font-semibold underline-offset-4 hover:underline">{e.what}</a><p className="mt-0.5 break-words text-soft">{[part(e.date, { weekday: "long" }), e.time, e.repeats && REPEATS[e.repeats], e.place].filter(Boolean).join(", ")}</p></div>
             <button type="button" className="btn btn-line justify-self-start" onClick={() => saveMeeting(e)}><CalendarPlus size={18} />Add to calendar</button>
           </li>))}</ul>
@@ -59,9 +59,9 @@ export function Dates({ data }: { data: Overview }) {
           <ul className="sheet divide-y divide-line">
             {list.map((i) => (
               <li key={i.c.id} className="grid items-center gap-x-7 gap-y-3 py-5 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]">
-                <p className="flex items-baseline gap-2 sm:block"><span className="font-title text-6xl leading-none tracking-[-0.04em] tabular-nums">{part(i.date, { day: "numeric" })}</span><span className="block text-soft">{part(i.date, { month: "long" })}</span></p>
+                <p className="flex items-baseline gap-2 sm:block"><span className="font-num font-semibold text-6xl leading-none tracking-[-0.04em] tabular-nums">{part(i.date, { day: "numeric" })}</span><span className="block text-soft">{part(i.date, { month: "long" })}</span></p>
                 <div><a href={`#/case/${i.c.id}`} className="text-xl font-semibold tracking-tight underline-offset-4 hover:underline">{i.mine ? (i.c.action ?? i.c.title) : `${i.c.sender} should answer`}</a><p className="mt-1 text-soft">{i.c.title}, {i.left < 0 ? `${count(-i.left, "day")} late` : i.left === 0 ? "today" : `${count(i.left, "day")} left`}</p></div>
-                <div className="flex flex-wrap items-center gap-4"><Stamp state={i.c.state} size="1rem" />{i.left >= 0 && <button type="button" className="btn btn-line" onClick={() => saveToCalendar(i)}><CalendarPlus size={18} />Add to calendar</button>}</div>
+                <div className="flex flex-wrap items-center gap-4"><Stamp state={i.c.state} size="0.76rem" />{i.left >= 0 && <button type="button" className="btn btn-line" onClick={() => saveToCalendar(i)}><CalendarPlus size={18} />Add to calendar</button>}</div>
               </li>
             ))}
           </ul>

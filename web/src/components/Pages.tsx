@@ -36,7 +36,7 @@ export function Pages({ first, max: MAX, more = false, onClose, onRead }: { firs
   return (
     <dialog ref={dialog} onClose={onClose} aria-labelledby="pages-title" className="m-auto w-[min(46rem,calc(100vw-1.5rem))] max-w-none bg-transparent backdrop:bg-deep/85">
       <div className="paper max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl"><div className="airmail h-3" /><div className="p-5 sm:p-8">
-        <h2 id="pages-title" className="text-[1.44rem]">Is that the whole letter?</h2>
+        <h2 id="pages-title" className="text-[1.224rem]">Is that the whole letter?</h2>
         <p className="mt-2 text-soft">Add a photo of each page, front and back, in reading order. Up to {MAX}.</p>
         <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {pages.map((p, i) => (

@@ -15,8 +15,8 @@ const kept = (key: string) => { try { return localStorage.getItem(key); } catch 
 export function ChatButton({ data, high, onOpen }: { data: Overview; high: boolean; onOpen: () => void }) {
   const t = useWords();
   return (
-    <button id="chat-button" type="button" aria-label={t("Talk to Postie")} title={t("Talk to Postie")} onClick={onOpen} className={`drop group fixed right-4 z-30 grid size-15 place-items-center rounded-full bg-night shadow-[0_0_0_2px_#fffef9,0_14px_30px_-8px_rgb(0_0_0/0.6)] transition-transform hover:scale-107 sm:bottom-5 sm:right-5 ${high ? "bottom-24" : "bottom-4"}`}>
-      <Bird className="w-10 transition-transform group-hover:-rotate-6" mood={moodOf(data.cases)} /><span aria-hidden="true" className="absolute -right-0.5 -top-0.5 grid size-6 place-items-center rounded-full bg-post text-white"><Mic size={13} /></span></button>
+    <button id="chat-button" type="button" aria-label={t("Talk to Postie")} title={t("Talk to Postie")} onClick={onOpen} className={`drop group fixed right-4 z-30 grid size-13 place-items-center rounded-full bg-night shadow-[0_0_0_2px_#fffef9,0_14px_30px_-8px_rgb(0_0_0/0.6)] transition-transform hover:scale-107 sm:bottom-5 sm:right-5 ${high ? "bottom-24" : "bottom-4"}`}>
+      <Bird className="w-9 transition-transform group-hover:-rotate-6" mood={moodOf(data.cases)} /><span aria-hidden="true" className="absolute -right-0.5 -top-0.5 grid size-6 place-items-center rounded-full bg-post text-white"><Mic size={13} /></span></button>
   );
 }
 
@@ -106,7 +106,7 @@ export function Chat({ data, status, greeting, open, onClose }: { data: Overview
     <section role="dialog" tabIndex={-1} aria-labelledby="chat-title" className="chat-dock outline-none drop fixed inset-x-0 bottom-0 z-40 flex h-[min(44rem,88dvh)] flex-col overflow-hidden rounded-t-3xl bg-night text-white shadow-[0_0_0_1px_rgb(255_255_255/0.14),0_30px_60px_-18px_rgb(0_0_0/0.7)] sm:inset-x-auto sm:bottom-5 sm:right-5 sm:h-[min(40rem,calc(100dvh-6.5rem))] sm:w-[25.5rem] sm:rounded-3xl">
       <div className="airmail h-2 shrink-0" />
       <header className="flex shrink-0 items-center gap-3 px-4 py-2.5"><Bird className={`w-13 ${stage === "speaking" ? "hop" : "bob"}`} mood={moodOf(data.cases)} />
-        <div className="min-w-0 flex-1 leading-tight"><h2 id="chat-title" className="text-[1.3rem]">{t("Talk to Postie")}</h2><p role="status" className="mt-0.5 text-[0.8125rem] text-[#c3cfcd]">{words}</p></div>
+        <div className="min-w-0 flex-1 leading-tight"><h2 id="chat-title" className="text-[1.105rem]">{t("Talk to Postie")}</h2><p role="status" className="mt-0.5 text-[0.8125rem] text-[#c3cfcd]">{words}</p></div>
         <button type="button" aria-pressed={voice} aria-label={voice ? "Turn Postie's voice off" : "Turn Postie's voice on"} title={voice ? "Voice on" : "Voice off"} className="grid size-10 place-items-center rounded-lg hover:bg-white/15" onClick={() => { if (voice && stage === "speaking") { hush(); setStage("idle"); } setVoice(!voice); setSilent(null); keep("postie-voice", voice ? "off" : "on"); }}>{voice ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>
         <button type="button" aria-label="Close" title="Close. Your conversation stays" className="grid size-10 place-items-center rounded-lg hover:bg-white/15" onClick={onClose}><X size={20} /></button></header>
       <ol ref={log} tabIndex={0} aria-label="What was said" aria-live="polite" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-deep/40 px-4 py-4">

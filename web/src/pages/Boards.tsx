@@ -12,7 +12,7 @@ const FillButton = ({ fill }: { fill: Fill }) => fill.show ? <button type="butto
 
 function Page({ title, text, children, action }: { title: string; text: string; children: ReactNode; action?: ReactNode }) {
   const t = useWords();
-  return <div className="lively"><div className={`wrap ${useShell() ? "" : "min-h-[70vh] pb-28 pt-8"}`}><div className="flex flex-wrap items-end justify-between gap-3 py-3"><div><h1 className="text-[clamp(1.672rem,2.96vw,2.16rem)]">{t(title)}</h1><p className="mt-1 max-w-[62ch] text-soft">{text}</p></div>{action}</div><div className="mt-3">{children}</div></div></div>;
+  return <div className="lively"><div className={`wrap ${useShell() ? "" : "min-h-[70vh] pb-28 pt-8"}`}><div className="flex flex-wrap items-end justify-between gap-3 py-3"><div><h1 className="text-[clamp(1.404rem,2.486vw,1.814rem)]">{t(title)}</h1><p className="mt-1 max-w-[62ch] text-soft">{text}</p></div>{action}</div><div className="mt-3">{children}</div></div></div>;
 }
 const Empty = ({ icon: Icon, title, text, fill, how, example }: { icon: LucideIcon; title: string; text: string; fill: Fill; how?: string[]; example?: ReactNode }) => (<>
   <div className="card grid justify-items-center gap-2 !py-14 text-center"><span className="grid size-14 place-items-center rounded-2xl bg-ice"><Icon size={26} className="text-dusk" aria-hidden="true" /></span><h2 className="mt-2">{title}</h2><p className="max-w-[46ch] text-soft">{text}</p>
@@ -58,7 +58,7 @@ export function Money({ news: { money: m, today }, fill }: { news: Insights; fil
   const tiles: [string, string, string, string][] = [["To pay", sums(m.totals.owe) || "Nothing", "#f6d3c1", m.owe[0]?.date ? `First by ${niceDate(m.owe[0].date)}` : count(m.owe.length, "open bill")], ["Coming back to you", sums(m.totals.back) || "Nothing", "#cbdff8", count(m.back.length, "refund")], ["Paid in 90 days", sums(m.totals.paid) || "Nothing", "#c4f0da", count(m.paid.length, "receipt")]];
   return (
     <Page title="Money" text="Added up from amounts that Postie found word for word in your letters. Different currencies stay apart.">
-      <dl className="grid gap-3 sm:grid-cols-3">{tiles.map(([k, v, paper, note]) => <div key={k} className="card" style={{ background: paper }}><dt className="text-[0.875rem] font-medium">{k}</dt><dd className="mt-1 break-words text-[1.6rem] font-semibold leading-tight tracking-[-0.03em]">{v}</dd><dd className="mt-1 text-[0.875rem] text-ink/75">{note}</dd></div>)}</dl>
+      <dl className="grid gap-3 sm:grid-cols-3">{tiles.map(([k, v, paper, note]) => <div key={k} className="card" style={{ background: paper }}><dt className="text-[0.875rem] font-medium">{k}</dt><dd className="mt-1 break-words font-num text-[1.36rem] font-semibold leading-tight tracking-[-0.03em]">{v}</dd><dd className="mt-1 text-[0.875rem] text-ink/75">{note}</dd></div>)}</dl>
       <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
         <Lines title="To pay" none="No open bills." lines={m.owe} when={(l) => (l.date ? `, by ${niceDate(l.date)}` : "")} />
         <section className="card"><h2>Renewing soon</h2>{m.renewals.length ? <ul className="mt-1.5 divide-y divide-line">{m.renewals.map((r) => { const left = daysBetween(today, r.date); return <li key={r.caseId}><a href={`#/case/${r.caseId}`} className="group flex items-center gap-3 py-2.5"><Repeat2 size={18} className="shrink-0 text-dusk" aria-hidden="true" /><span className="min-w-0 flex-1"><strong className="block truncate font-semibold group-hover:underline">{r.what}</strong><span className="block text-[0.875rem] text-soft">{left === 0 ? "Today" : `${niceDate(r.date)}, in ${count(left, "day")}`}</span></span>{r.value !== null && r.currency && <span className="font-semibold tabular-nums">{cash(r.value, r.currency)}</span>}</a></li>; })}</ul> : <p className="mt-2 text-soft">No subscriptions renew soon.</p>}</section>
@@ -77,7 +77,7 @@ export function SundayLetter({ version, status }: { version: number; status: Sta
       <Problem>{error}</Problem>
       {letter && <article className="airmail mx-auto max-w-2xl rounded-2xl p-2.5 shadow-[0_30px_50px_-34px_rgb(23_32_31/0.7)]"><div className="relative rounded-lg bg-[#fffdf6] p-6 font-type text-[1.1rem] leading-relaxed sm:p-10">
         <div className="flex items-start justify-between gap-4"><p className="text-soft">{niceDate(letter.from)} to {niceDate(letter.to)}</p><div className="postage-shadow -mt-2 w-24 rotate-3" aria-hidden="true"><div className="postage"><div className="grid h-20 place-items-center bg-[#cbdff8]"><Bird className="w-14" /></div></div></div></div>
-        <p className="mt-4">{letter.greeting}</p>{letter.text.map((x) => <p key={x} className="mt-3">{x}</p>)}<p className="mt-5">{letter.closing}</p><p className="mt-1 font-title text-2xl italic">Postie</p>
+        <p className="mt-4">{letter.greeting}</p>{letter.text.map((x) => <p key={x} className="mt-3">{x}</p>)}<p className="mt-5">{letter.closing}</p><p className="mt-1 font-type text-2xl italic">Postie</p>
       </div></article>}
       {letter && <div className="mt-5 text-center"><ReadAloud viaDeepgram={status?.canSpeak ?? false} text={[letter.greeting, ...letter.text, letter.closing].join(" ")} /></div>}
     </Page>
@@ -100,8 +100,8 @@ function Song({ version, status }: { version: number; status: Status | null }) {
   useEffect(() => { get<Carol>("/api/carol").then(setSong, () => {}); }, [version]);
   if (!song) return null;
   return (
-    <section className="knit mt-3 rounded-3xl p-6 text-[#fff6df] sm:p-10"><div className="flex flex-wrap items-center justify-between gap-4"><div><p>Postie's terrible carol</p><h2 className="text-[1.728rem]">{song.title}</h2></div><ReadAloud text={song.verses.map((v) => v.join(" ")).join("\n\n")} viaDeepgram={status?.canSpeak ?? false} label="Perform it" className="btn bg-[#fff6df] text-ink hover:bg-white" /></div>
-      <div className="mt-6 grid gap-x-10 gap-y-5 font-title text-[1.2rem] italic leading-snug sm:grid-cols-2">{song.verses.map((v) => <p key={v[0]}>{v[0]}<br />{v[1]}</p>)}</div></section>
+    <section className="knit mt-3 rounded-3xl p-6 text-[#fff6df] sm:p-10"><div className="flex flex-wrap items-center justify-between gap-4"><div><p>Postie's terrible carol</p><h2 className="text-[1.469rem]">{song.title}</h2></div><ReadAloud text={song.verses.map((v) => v.join(" ")).join("\n\n")} viaDeepgram={status?.canSpeak ?? false} label="Perform it" className="btn bg-[#fff6df] text-ink hover:bg-white" /></div>
+      <div className="mt-6 grid gap-x-10 gap-y-5 font-type text-[1.02rem] italic leading-snug sm:grid-cols-2">{song.verses.map((v) => <p key={v[0]}>{v[0]}<br />{v[1]}</p>)}</div></section>
   );
 }
 
@@ -119,7 +119,7 @@ export function UglySweater({ news, fill, status, version }: { news: Insights; f
   return (
     <Page title="Ugly sweater" text="Knitted from your own mail. The more life throws at you, the uglier it gets.">
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <div ref={box} className="knit relative overflow-hidden rounded-3xl p-6 sm:p-10"><Bird className="bob mx-auto w-full max-w-md" yarn={y} mood="proud" /><p className="text-center font-title text-2xl italic text-[#fff6df]">{plain ? "Still just green wool." : "It's hideous. I love it."}</p></div>
+        <div ref={box} className="knit relative overflow-hidden rounded-3xl p-6 sm:p-10"><Bird className="bob mx-auto w-full max-w-md" yarn={y} mood="proud" /><p className="text-center font-type text-2xl italic text-[#fff6df]">{plain ? "Still just green wool." : "It's hideous. I love it."}</p></div>
         <section className="card"><h2>What's in the wool</h2><ul className="mt-2 divide-y divide-line">{KNIT.map(([k, one, adds, most]) => <li key={k} className="flex items-center justify-between gap-3 py-2.5"><span>Every {one} adds {adds}{most === 1 && ", once"}</span><strong className="tabular-nums">{y[k]}</strong></li>)}</ul>
           <Problem>{error}</Problem>
           <div className="mt-4 flex flex-wrap gap-2.5"><button type="button" aria-pressed={Boolean(worn)} className="btn btn-main" onClick={() => setSweater(worn ? null : y)}>{worn ? <Check size={18} /> : <Gift size={18} />}{worn ? "Take it off" : "Wear it on every page"}</button><button type="button" className="btn btn-line" onClick={() => void give(false)}><Download size={18} />Save picture</button>{can && <button type="button" className="btn btn-line" onClick={() => void give(true)}><Share2 size={18} />Share</button>}</div>

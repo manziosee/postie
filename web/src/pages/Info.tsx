@@ -13,7 +13,7 @@ const Drop = () => (
 );
 const Voice = () => (
   <div className="flex h-full flex-col justify-center gap-5">
-    <p className="font-title text-[1.2rem] leading-tight tracking-tight">“They want <mark className="rounded bg-white/70 px-1.5 text-ink">$140</mark>. In October they said <mark className="rounded bg-white/70 px-1.5 text-ink">$80</mark>.”</p>
+    <p className="font-type text-[1.02rem] leading-tight tracking-tight">“They want <mark className="rounded bg-white/70 px-1.5 text-ink">$140</mark>. In October they said <mark className="rounded bg-white/70 px-1.5 text-ink">$80</mark>.”</p>
     <div className="flex h-12 items-center gap-1.5">{Array.from({ length: 26 }, (_, i) => <i key={i} className="wave w-1.5 rounded-full bg-[#3f2a78]" style={{ height: `${35 + ((i * 37) % 65)}%`, animationDelay: `${-((i * 0.17) % 1.1)}s` }} />)}</div>
   </div>
 );
@@ -56,7 +56,7 @@ export function How({ status }: { status: Status | null }) {
           ))}
         </div>
       </Section>
-      <section className="rule"><div className="frame"><div className="wrap flex flex-wrap items-center justify-between gap-6 py-14"><h2 className="text-[1.512rem]">See it with invented letters</h2><a href="#/demo" className="btn btn-main text-lg">Open the post office</a></div></div></section>
+      <section className="rule"><div className="frame"><div className="wrap flex flex-wrap items-center justify-between gap-6 py-14"><h2 className="text-[1.285rem]">See it with invented letters</h2><a href="#/demo" className="btn btn-main text-lg">Open the post office</a></div></div></section>
     </>
   );
 }
@@ -99,7 +99,7 @@ export function Safety({ status }: { status: Status | null }) {
       </Section>
       <Section title={<>If a letter <em>looks wrong</em></>}>
         <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
-          <div className="box bg-post text-white"><Phone size={34} className="swing" aria-hidden="true" /><p className="mt-6 max-w-[34ch] font-title text-[1.224rem] leading-tight tracking-tight">Don't call the number in the letter. Find the sender's number on an old bill or their official website, and ask.</p></div>
+          <div className="box bg-post text-white"><Phone size={34} className="swing" aria-hidden="true" /><p className="mt-6 max-w-[34ch] font-title text-[1.04rem] leading-tight tracking-tight">Don't call the number in the letter. Find the sender's number on an old bill or their official website, and ask.</p></div>
           <div className="box bg-ice"><TriangleAlert size={34} aria-hidden="true" /><p className="mt-6 text-lg">Postie can miss a scam, or suspect a real letter. If you're unsure, check before you pay or reply.</p><div className="mt-5 flex flex-wrap gap-2.5"><a href="#/check" className="btn btn-dark">Check a message</a><a href="#/rescue" className="btn btn-line">I already sent money</a><a href="#/game" className="btn btn-line">Play “Real or scam?”</a></div></div>
         </div>
       </Section>

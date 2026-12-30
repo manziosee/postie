@@ -49,10 +49,10 @@ export function CasePage({ id, mode, status, version, refresh }: { mode: Mode; i
           <a href="#/office" className="inline-flex min-h-11 items-center gap-2 text-soft hover:text-ink hover:underline"><ArrowLeft size={20} />All pigeonholes</a>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-6">
             <div className="min-w-0">
-              <h1 className="text-[clamp(1.824rem,3.7vw,2.88rem)]">{c.title}</h1>
+              <h1 className="text-[clamp(1.532rem,3.108vw,2.419rem)]">{c.title}</h1>
               <p className="mt-3 text-lg text-soft">{c.sender}{c.reference && `, reference ${c.reference}`}</p>
             </div>
-            <Stamp state={c.state} size="clamp(1.6rem, 4vw, 2.3rem)" />
+            <Stamp state={c.state} size="clamp(1.1rem, 3vw, 1.5rem)" />
           </div>
         </div></div>
       </section>
@@ -62,7 +62,7 @@ export function CasePage({ id, mode, status, version, refresh }: { mode: Mode; i
           <Problem>{error}</Problem>
           {suggestion?.suggestedCase && (
             <section className="rounded-2xl bg-ice p-6">
-              <h2 className="text-[1.44rem]">Is this about "{suggestion.suggestedCase.title}"?</h2>
+              <h2 className="text-[1.224rem]">Is this about "{suggestion.suggestedCase.title}"?</h2>
               <p className="mt-2">It's from the same sender, but the reference is different.</p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <button type="button" className="btn btn-dark" disabled={busy} onClick={async () => {
@@ -83,7 +83,7 @@ export function CasePage({ id, mode, status, version, refresh }: { mode: Mode; i
               {draft && <DraftBox key={draft.id} draft={draft} today={today} busy={busy} act={act} />}
               {!draft && c.state !== "solved" && (
                 <section className="rounded-2xl bg-ice p-6">
-                  <h2 className="text-[1.44rem]">{c.action ?? (c.replyExpectedBy ? "Nothing to do but wait" : "Nothing to do for now")}</h2>
+                  <h2 className="text-[1.224rem]">{c.action ?? (c.replyExpectedBy ? "Nothing to do but wait" : "Nothing to do for now")}</h2>
                   <p className="mt-2 text-lg">
                     {c.respondBy ? (daysBetween(today, c.respondBy) < 0 ? `This was due on ${niceDate(c.respondBy)}. It's still worth doing: contact them today.` : `Do this by ${niceDate(c.respondBy)}. That's ${count(daysBetween(today, c.respondBy), "day")} from now.`)
                       : c.replyExpectedBy ? `They should answer by ${niceDate(c.replyExpectedBy)}. If they don't, Postie will write a follow-up for you.` : c.action ? "The letter gives no last day for this." : "Postie will keep the letters together and tell you when something changes."}
@@ -107,7 +107,7 @@ export function CasePage({ id, mode, status, version, refresh }: { mode: Mode; i
         </div>
 
         <section aria-labelledby="story" className="lg:order-1">
-          <h2 id="story" className="text-[1.512rem]">The story so far</h2>
+          <h2 id="story" className="text-[1.285rem]">The story so far</h2>
           <div className="mt-4"><LanguagePicker /></div>
           <Timeline detail={detail} />
         </section>
@@ -123,7 +123,7 @@ function Memory({ id, version }: { id: string; version: number }) {
   useEffect(() => { get<Remembered[]>(`/api/cases/${id}/memory`).then(setKnown, () => {}); }, [id, version]);
   if (!known.length) return null;
   return (
-    <section className="rounded-2xl p-5" style={{ background: "#e2d8f7" }}><h2 className="flex items-center gap-2.5 text-[1.224rem]"><History size={24} aria-hidden="true" />Postie has seen this before</h2>
+    <section className="rounded-2xl p-5" style={{ background: "#e2d8f7" }}><h2 className="flex items-center gap-2.5 text-[1.04rem]"><History size={24} aria-hidden="true" />Postie has seen this before</h2>
       <ul className="mt-3 grid gap-2">{known.map((k) => <li key={k.caseId}><a href={`#/case/${k.caseId}`} className="block rounded-xl bg-white/80 p-3.5 hover:bg-white"><strong className="flex items-center gap-2 font-semibold">{k.warning && <TriangleAlert size={18} className="shrink-0 text-post" aria-hidden="true" />}{k.title}</strong><span className="text-soft">{k.sender}, {niceDate(k.date)}. {k.note}</span></a></li>)}</ul></section>
   );
 }
@@ -135,7 +135,7 @@ function Keep({ detail, mode, onError }: { detail: Detail; mode: Mode; onError: 
   const share = async () => { try { const { path, expires } = await send<{ path: string; expires: string }>(`/api/cases/${c.id}/share`); setLink({ url: location.origin + path, expires: expires.slice(0, 10) }); } catch (e) { onError((e as Error).message); } };
   const print = () => { flushSync(() => setFolder(true)); document.body.classList.add("folder"); addEventListener("afterprint", () => { document.body.classList.remove("folder"); setFolder(false); }, { once: true }); window.print(); };
   return (
-    <section className="rounded-2xl bg-white p-5 shadow-[inset_0_0_0_1px_var(--color-line)]"><h2 className="text-[1.224rem]">Need some help with this?</h2>
+    <section className="rounded-2xl bg-white p-5 shadow-[inset_0_0_0_1px_var(--color-line)]"><h2 className="text-[1.04rem]">Need some help with this?</h2>
       <div className="mt-3 flex flex-wrap gap-2.5">{mode !== "personal" && !link && <button type="button" className="btn btn-line" onClick={share}><Share2 size={18} />Share with someone I trust</button>}<button type="button" className="btn btn-line" onClick={print}><FolderDown size={18} />Save a proof folder</button></div>
       {link && <div className="mt-4 rounded-xl bg-ice p-4"><p>Anyone with this link can read this case until {niceDate(link.expires)}{mode === "demo" ? ", or until the demo is deleted" : ""}. They can't change it.</p><input readOnly aria-label="Link to this case" className="field mt-3" value={link.url} onFocus={(e) => e.target.select()} /><div className="mt-3 flex flex-wrap gap-2.5"><button type="button" className="btn btn-dark !min-h-11" onClick={() => navigator.clipboard.writeText(link.url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => {})}><Copy size={17} />{copied ? "Copied" : "Copy the link"}</button><a className="btn btn-line !min-h-11" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Can you help me with this letter? ${link.url}`)}`}>Send by WhatsApp</a><button type="button" className="btn text-soft hover:underline !min-h-11" onClick={() => send(`/api/cases/${c.id}/share`, {}, "DELETE").then(() => setLink(null), (e: Error) => onError(e.message))}>Stop sharing</button></div></div>}
       {folder && createPortal(<div id="folder-to-print" className="hidden font-type"><h1 className="text-4xl">{c.title}</h1><p className="mt-2">{c.sender}{c.reference && `, reference ${c.reference}`}</p>{sender.name && <p>Prepared by {sender.name}</p>}<p>{fullDate(today)}</p>
@@ -210,11 +210,11 @@ function Entry({ letter: l }: { letter: Letter }) {
 function Mismatch({ conflict: x, letters }: { conflict: Conflict; letters: Letter[] }) {
   const date = (id: string) => { const l = letters.find((y) => y.id === id); return l ? niceDate(l.date) : ""; };
   const side = (value: string, quote: string, letter: string) => (
-    <div className="paper rounded-lg p-4"><p className="text-soft">{date(letter)}</p><p className="font-title text-5xl tracking-[-0.03em]">{value}</p><q className="mt-2 block font-type text-lg leading-snug">{quote}</q></div>
+    <div className="paper rounded-lg p-4"><p className="text-soft">{date(letter)}</p><p className="font-num font-semibold text-5xl tracking-[-0.03em]">{value}</p><q className="mt-2 block font-type text-lg leading-snug">{quote}</q></div>
   );
   return (
     <section>
-      <h2 className="text-[1.44rem]">{x.settled_by ? "The amounts now agree" : "These don't match"}</h2>
+      <h2 className="text-[1.224rem]">{x.settled_by ? "The amounts now agree" : "These don't match"}</h2>
       <p className="mt-1 text-soft">{x.settled_by ? `Their letter of ${date(x.settled_by)} goes back to ${x.earlier_value}.` : "There may be a good reason, such as a late fee. It's fair to ask."}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">{side(x.earlier_value, x.earlier_quote, x.earlier_letter)}{side(x.later_value, x.later_quote, x.later_letter)}</div>
     </section>
@@ -231,7 +231,7 @@ function DraftBox({ draft, today, busy, act }: { draft: Draft; today: string; bu
   const save = () => { if (text.trim() && text !== draft.body) void send(`/api/drafts/${draft.id}`, { body: text }, "PUT").catch(() => {}); };
   return (
     <section className="rounded-2xl bg-ice p-5 sm:p-6">
-      <h2 className="text-[1.44rem]">{draft.kind === "follow_up" ? "Postie wrote a follow-up" : "Postie wrote this for you"}</h2>
+      <h2 className="text-[1.224rem]">{draft.kind === "follow_up" ? "Postie wrote a follow-up" : "Postie wrote this for you"}</h2>
       <p className="mt-1">{draft.reason}</p>
       <label className="sr-only" htmlFor="draft">Your letter</label>
       <textarea id="draft" value={text} maxLength={6000} onChange={(e) => setText(e.target.value)} onBlur={save} rows={14} className="paper mt-4 block w-full resize-y rounded-lg p-5 font-type text-[1rem] leading-relaxed" />
@@ -280,14 +280,14 @@ function Scam({ id, letter, status }: { id: string; letter: Letter; status: Stat
   return (
     <>
       <section className="rounded-2xl bg-[#f8e6df] p-6">
-        <h2 className="text-[1.44rem]">Why this looks like a scam</h2>
+        <h2 className="text-[1.224rem]">Why this looks like a scam</h2>
         <ul className="mt-4 grid gap-4">{facts.scam.reasons.map((r) => <li key={r.quote}><strong>{r.reason}</strong><q className="block font-type text-soft">{r.quote}</q></li>)}</ul>
         <p className="mt-5">Not sure? Find the sender's number yourself, on an old bill or their official website. Don't use the one in this letter.</p>
         <a href={`#/rescue/${id}`} className="btn btn-main mt-4"><LifeBuoy size={19} />I already sent money</a>
       </section>
       {facts.orders_to_ai.length > 0 && (
         <section className="rounded-2xl bg-deep p-6 text-white">
-          <h2 className="text-[1.44rem]">It tried to give Postie orders</h2>
+          <h2 className="text-[1.224rem]">It tried to give Postie orders</h2>
           {facts.orders_to_ai.map((o) => <q key={o} className="mt-3 block font-type text-[#d9dbd3]">{o}</q>)}
           <p className="mt-4 text-lg">{status?.keysHere === 0
             ? "Nice try. There are no partner keys on this computer to hand over. When services are connected, the Sprites gateway holds the keys."

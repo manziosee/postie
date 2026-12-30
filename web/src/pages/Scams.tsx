@@ -34,11 +34,11 @@ export function Game() {
     <div className={useFrame()}>
       <div className="mx-auto max-w-3xl overflow-hidden rounded-3xl bg-night text-white"><div className="airmail h-2.5" />
         <div className="p-5 sm:p-9">
-          <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="text-[clamp(1.672rem,2.96vw,2.16rem)]">Real <em>or scam?</em></h1>{dots}</div>
+          <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="text-[clamp(1.404rem,2.486vw,1.814rem)]">Real <em>or scam?</em></h1>{dots}</div>
           {over ? (
             <div className="flex flex-col items-center pt-6 text-center">
               <Bird className="hop w-40" mood={right > 3 ? "proud" : "calm"} />
-              <p className="mt-3 font-title text-[2.6rem] leading-none">{right} of {ROUNDS.length}</p><h2 className="mt-3 text-[1.44rem]">{TITLES[right]}</h2>
+              <p className="mt-3 font-title text-[2.21rem] leading-none">{right} of {ROUNDS.length}</p><h2 className="mt-3 text-[1.224rem]">{TITLES[right]}</h2>
               <p className="mt-2 max-w-[44ch] text-[#c3cfcd]">Remember one thing: if a message is in a hurry, you don't have to be.</p>
               <div className="mt-6 flex flex-wrap justify-center gap-2.5"><button type="button" autoFocus className="btn btn-main" onClick={() => void share()}><Share2 size={18} />Share my score</button><a href="#/check" className="btn btn-night"><Search size={18} />Check a message of mine</a><button type="button" className="btn btn-night" onClick={() => { setRound(0); setSaid([]); setShared(null); }}><RotateCcw size={18} />Play again</button></div>
               <p role="status" className="mt-3 min-h-6 text-[#c3cfcd]">{shared}</p>
@@ -48,7 +48,7 @@ export function Game() {
               <div key={round} className="drop paper mt-6 rounded-2xl p-5 text-ink sm:p-7"><p className="flex flex-wrap justify-between gap-x-4 text-[0.9rem] text-soft"><strong className="font-semibold text-ink">{r.from}</strong>{r.kind}</p>
                 <p className="mt-3 font-type text-[1.1rem] leading-relaxed">{told ? <Marked text={r.text} quotes={r.clues.map((c) => c.quote)} scam={r.scam} /> : r.text}</p></div>
               <div aria-live="polite">{told && (
-                <div className="mt-6"><h2 className="flex items-center gap-2.5 text-[1.44rem]">{r.scam ? <ShieldAlert className="text-[#ff9c85]" aria-hidden="true" /> : <ShieldCheck className="text-[#7fdcae]" aria-hidden="true" />}{said[round] === r.scam ? "Right!" : "Not this time."} {r.verdict}</h2>
+                <div className="mt-6"><h2 className="flex items-center gap-2.5 text-[1.224rem]">{r.scam ? <ShieldAlert className="text-[#ff9c85]" aria-hidden="true" /> : <ShieldCheck className="text-[#7fdcae]" aria-hidden="true" />}{said[round] === r.scam ? "Right!" : "Not this time."} {r.verdict}</h2>
                   <ul className="mt-3 grid gap-2.5">{r.clues.map((c) => <li key={c.quote} className="rounded-xl bg-white/10 px-4 py-3"><q className="font-type">{c.quote}</q><span className="mt-0.5 block text-[#d5dedc]">{c.why}</span></li>)}</ul></div>)}</div>
               <div className="mt-6 flex flex-wrap items-center gap-3">{told
                 ? <button ref={next} type="button" className="btn btn-main" onClick={() => setRound(round + 1)}>{round === ROUNDS.length - 1 ? "See my score" : "Next message"}<ArrowRight size={18} /></button>
@@ -79,7 +79,7 @@ export function ScamCheck({ mode, status }: { mode: Mode; status: Status | null 
   const s = found && SHOW[found.verdict];
   return (
     <div className={`lively ${useFrame()}`}>
-      <h1 className="text-[clamp(1.672rem,2.96vw,2.16rem)]">{t("Scam check")}</h1><p className="mt-1 max-w-[62ch] text-soft">Paste a message that worries you. Postie looks for the usual tricks and shows you each one.</p>
+      <h1 className="text-[clamp(1.404rem,2.486vw,1.814rem)]">{t("Scam check")}</h1><p className="mt-1 max-w-[62ch] text-soft">Paste a message that worries you. Postie looks for the usual tricks and shows you each one.</p>
       <div className="mt-4 grid items-start gap-3 lg:grid-cols-2">
         <form className="card" onSubmit={(e) => { e.preventDefault(); void look(); }}>
           <label htmlFor="suspect" className="font-semibold">The message</label>
@@ -90,7 +90,7 @@ export function ScamCheck({ mode, status }: { mode: Mode; status: Status | null 
         </form>
         {found && s ? (
           <section ref={result} tabIndex={-1} aria-live="polite" className="rounded-2xl p-5 text-ink outline-none" style={{ background: s.paper }}>
-            <h2 className="flex items-center gap-2.5 text-[1.44rem]"><s.icon className="shrink-0" aria-hidden="true" />{s.title}</h2><p className="mt-1.5">{s.text}</p>
+            <h2 className="flex items-center gap-2.5 text-[1.224rem]"><s.icon className="shrink-0" aria-hidden="true" />{s.title}</h2><p className="mt-1.5">{s.text}</p>
             {found.clues.length > 0 && <ul className="mt-4 grid gap-2">{found.clues.map((c) => <li key={c.reason} className="rounded-xl bg-white/85 px-4 py-3"><strong className="block font-semibold">{c.reason}</strong><q className="mt-1 block break-words font-type text-[0.95rem]">{c.quote}</q></li>)}</ul>}
             {found.verdict !== "unknown" && <a href="#/rescue" className="btn btn-dark mt-4"><LifeBuoy size={18} />I already sent money or a code</a>}
             {found.by === "ai" ? <p className="mt-4 text-[0.875rem]">An AI looked closer. It can be wrong too.</p>
@@ -98,7 +98,7 @@ export function ScamCheck({ mode, status }: { mode: Mode; status: Status | null 
           </section>
         ) : (
           <section className="card grid justify-items-center gap-1 !py-8 text-center"><Bird className="bob w-32" /><h2>Three questions that stop most scams</h2>
-            <ol className="mt-2 grid gap-1.5 text-left">{["Does it want money, a code or a password?", "Does it hurry you, or ask you to keep a secret?", "Can you check it on a number you already had?"].map((x, i) => <li key={x} className="flex gap-3"><strong className="font-title text-post">{i + 1}</strong>{x}</li>)}</ol>
+            <ol className="mt-2 grid gap-1.5 text-left">{["Does it want money, a code or a password?", "Does it hurry you, or ask you to keep a secret?", "Can you check it on a number you already had?"].map((x, i) => <li key={x} className="flex gap-3"><strong className="font-num font-semibold text-post">{i + 1}</strong>{x}</li>)}</ol>
             <a href="#/game" className="btn btn-line mt-4">Play “Real or scam?”</a></section>
         )}
       </div>

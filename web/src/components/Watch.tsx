@@ -33,10 +33,10 @@ export function Watch({ onClose, onDone }: { onClose: () => void; onDone: () => 
           <i aria-hidden="true" className="absolute left-[64%] top-8 size-20 rounded-full bg-[#ffd27a] shadow-[0_0_60px_20px_rgb(255_210_122/0.4)] transition-transform duration-[1.4s]" style={{ transform: round && last?.kind !== "sleep" ? "none" : "translateY(10rem)" }} />
           <div className="absolute inset-x-0 bottom-0 h-9 bg-deep" />
           <motion.div className="absolute bottom-6" animate={{ left: round ? `${8 + (50 * Math.max(0, shown - 1)) / Math.max(1, round.steps.length - 1)}%` : "8%" }} transition={{ duration: still ? 0 : 0.9 }}><Bird className={`w-24 ${over ? "" : "hop"}`} mood={!round || last?.kind === "sleep" ? "sleepy" : last?.tone === "late" ? "worried" : last?.kind === "letter" ? "proud" : "calm"} /></motion.div>
-          <span className="absolute right-16 top-4 font-title text-3xl text-white">07:00</span>
+          <span className="absolute right-16 top-4 font-num font-semibold text-3xl text-white">07:00</span>
           <button type="button" aria-label="Close" className="absolute right-3 top-3 grid size-11 place-items-center rounded-xl text-white hover:bg-white/15" onClick={() => dialog.current?.close()}><X /></button>
         </div>
-        <div className="p-5 sm:p-7"><h2 id="watch-title" className="text-[1.44rem]">{over ? "That was one morning" : "Postie is on its round"}</h2>
+        <div className="p-5 sm:p-7"><h2 id="watch-title" className="text-[1.224rem]">{over ? "That was one morning" : "Postie is on its round"}</h2>
           {round?.simulated && <p className="mt-1.5 text-soft">The demo clock jumped to the next morning with something to do.</p>}
           {!round && !error && <p role="status" className="mt-5 text-lg">Waking up…</p>}
           <Problem>{error}</Problem>

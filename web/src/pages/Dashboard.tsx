@@ -18,7 +18,7 @@ function Stat({ icon, paper, value, label, note, href }: { icon: ReactNode; pape
   return (
     <a href={href} className="card group">
       <span className="flex items-center justify-between gap-2"><span className="text-[0.875rem] font-medium text-soft">{label}</span><span className="wiggle grid size-8 shrink-0 place-items-center rounded-lg" style={{ background: paper }}>{icon}</span></span>
-      <span className="mt-1 block text-[1.75rem] font-semibold leading-none tracking-[-0.03em]">{value}</span><span className="mt-2 block truncate text-[0.8125rem] text-soft">{note}</span>
+      <span className="mt-1 block text-[1.488rem] font-semibold font-num leading-none tracking-[-0.03em]">{value}</span><span className="mt-2 block truncate text-[0.8125rem] text-soft">{note}</span>
     </a>
   );
 }

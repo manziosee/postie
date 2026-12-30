@@ -41,7 +41,7 @@ export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatc
         <Scene wide eager at="100% 100%" />
         <div className="frame !border-transparent"><div className="wrap relative pb-44 pt-12 sm:pb-52 sm:pt-16">
           <div>
-            <h1 className="max-w-[15ch] text-[clamp(1.9rem,3.85vw,2.952rem)]">{headline(data.cases)}</h1>
+            <h1 className="max-w-[15ch] text-[clamp(1.596rem,3.234vw,2.48rem)]">{headline(data.cases)}</h1>
             {!data.cases.length && <p className="mt-4 max-w-[48ch] text-lg">Give Postie a confusing letter. It explains it, watches for the reply, and writes to them again if none comes.</p>}
           </div>
           {data.cases.length > 0 && <div className="relative mt-7 max-w-[41rem] rounded-3xl rounded-bl-md bg-[#fffef9] p-5 shadow-[0_30px_50px_-30px_rgb(40_30_10/0.85)] sm:p-7">
@@ -74,7 +74,7 @@ export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatc
                 <li key={t.id}>
                   <button type="button" onClick={() => onSample(t)} className="airmail group block w-full rounded-lg p-2 text-left transition-transform hover:-translate-y-1 hover:rotate-[-0.6deg]">
                     <span className="flex items-center justify-between gap-3 rounded bg-white px-4 py-4 text-ink">
-                      <span className="min-w-0"><span className="block text-lg font-semibold leading-tight tracking-tight">{t.sender}</span><span className="block font-title italic text-soft">{t.hint}</span></span>
+                      <span className="min-w-0"><span className="block text-lg font-semibold leading-tight tracking-tight">{t.sender}</span><span className="block font-type italic text-soft">{t.hint}</span></span>
                       <span className="shrink-0 font-bold text-post group-hover:underline">Open</span>
                     </span>
                   </button>
@@ -84,12 +84,12 @@ export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatc
           </div></div>
         </section>
 
-      {news && <section className="rule" aria-labelledby="sides"><div className="frame"><div className="wrap py-14"><div className="flex flex-wrap items-end justify-between gap-4"><div><h2 id="sides" className="text-[1.584rem]">Your mail, from every side</h2><p className="mt-2 max-w-[56ch] text-soft">{fill.show ? "Open ten invented emails, and watch the boards fill up: an interview, an offer, a website that's down." : "Boards that fill themselves from your mail."}</p></div>{fill.show && <button type="button" className="btn btn-main" disabled={fill.busy} onClick={fill.go}><MailPlus size={18} />Open ten sample emails</button>}</div>
+      {news && <section className="rule" aria-labelledby="sides"><div className="frame"><div className="wrap py-14"><div className="flex flex-wrap items-end justify-between gap-4"><div><h2 id="sides" className="text-[1.346rem]">Your mail, from every side</h2><p className="mt-2 max-w-[56ch] text-soft">{fill.show ? "Open ten invented emails, and watch the boards fill up: an interview, an offer, a website that's down." : "Boards that fill themselves from your mail."}</p></div>{fill.show && <button type="button" className="btn btn-main" disabled={fill.busy} onClick={fill.go}><MailPlus size={18} />Open ten sample emails</button>}</div>
         <div className="mt-6 grid gap-3"><Clash news={news} /><Tiles news={news} onRadio={onRadio} /></div></div></div></section>}
 
       <section className="rule" aria-labelledby="wall">
         <div className="frame"><div className="wrap py-14">
-          <h2 id="wall" className="text-[1.584rem]">Your pigeonholes</h2>
+          <h2 id="wall" className="text-[1.346rem]">Your pigeonholes</h2>
           <p className="mt-2 text-soft">One for each problem. It stays here until you say it's solved.</p>
           {cases.length === 0 ? (
             <p className="mt-6 rounded-2xl bg-ice px-6 py-10 text-lg">Empty for now. Add a letter and Postie will open a case for it.</p>
@@ -98,8 +98,8 @@ export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatc
               {cases.map((c) => (
                 <li key={c.id} className="hole">
                   <a href={`#/case/${c.id}`} className="paper group flex h-full flex-col rounded-md p-5 transition-transform hover:-translate-y-1">
-                    <span className="flex min-h-9 items-start justify-between gap-3"><Stamp state={c.state} size="1.05rem" /><span className="text-soft">{count(c.letters, "letter")}</span></span>
-                    <span className="mt-5 block text-[1.2rem] font-semibold leading-tight tracking-tight">{c.title}</span>
+                    <span className="flex min-h-9 items-start justify-between gap-3"><Stamp state={c.state} size="0.85rem" /><span className="text-soft">{count(c.letters, "letter")}</span></span>
+                    <span className="mt-5 block text-[1.02rem] font-semibold leading-tight tracking-tight">{c.title}</span>
                     <span className="block text-soft">{c.sender}</span>
                     <span className="mt-auto flex items-center justify-between gap-2 pt-5 font-semibold">{whatNow(c, data.today)}<ChevronRight size={20} className="shrink-0 transition-transform group-hover:translate-x-1" /></span>
                   </a>
@@ -114,7 +114,7 @@ export function Home({ data, status, onSample, onFiles, onDelete, onTalk, onWatc
       {data.events.length > 0 && (
         <section className="rule" aria-labelledby="round">
           <div className="frame"><div className="wrap grid gap-6 py-14 md:grid-cols-[13rem_minmax(0,1fr)]">
-            <h2 id="round" className="text-[1.584rem]">What Postie noticed</h2>
+            <h2 id="round" className="text-[1.346rem]">What Postie noticed</h2>
             <ul className="divide-y divide-line">
               {data.events.map((e, i) => (
                 <li key={i} className="grid gap-x-6 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)]">

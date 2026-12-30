@@ -67,7 +67,7 @@ export function Opening({ sender, load, canSpeak, onClose, onGo }: {
                 <h2 className="mt-1 text-3xl sm:text-4xl">{facts.title}</h2>
               </div>
               <motion.div initial={still ? false : { scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: still ? 0 : 0.35, type: "spring", stiffness: 420, damping: 22 }}>
-                <Stamp state={state} size="clamp(1.4rem, 5vw, 2rem)" />
+                <Stamp state={state} size="clamp(1.05rem, 4vw, 1.4rem)" />
               </motion.div>
             </div>
             <div className="mt-6"><LanguagePicker /></div>

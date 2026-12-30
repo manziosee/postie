@@ -21,7 +21,7 @@ export function SentAsk({ watches, busy, onYes, onNo }: { watches: boolean; busy
   return (
     <dialog ref={box} onClose={() => { if (!said) onNo(); }} aria-labelledby="sent-ask" className="m-auto w-[min(27rem,calc(100vw-1.5rem))] rounded-3xl bg-white text-ink backdrop:bg-deep/75">
       <div className="airmail h-2" /><div className="grid gap-3 p-6 text-center sm:p-8"><img src="/postie.svg" alt="" className="mx-auto size-16 rounded-2xl" />
-        <h2 id="sent-ask" className="text-[1.6rem]">Did you send it?</h2><p className="text-soft">{watches ? "If you did, Postie starts waiting for their answer. If none comes, it writes a reminder for you." : "If you did, Postie writes it down in this case."}</p>
+        <h2 id="sent-ask" className="text-[1.36rem]">Did you send it?</h2><p className="text-soft">{watches ? "If you did, Postie starts waiting for their answer. If none comes, it writes a reminder for you." : "If you did, Postie writes it down in this case."}</p>
         <button type="button" autoFocus className="btn btn-main mt-2 !min-h-14 w-full !text-lg" disabled={busy} onClick={() => { setSaid(true); onYes(); }}><Check size={21} />Yes, it's sent</button>
         <button type="button" className="btn btn-line w-full" onClick={() => box.current?.close()}>Not yet</button></div>
     </dialog>

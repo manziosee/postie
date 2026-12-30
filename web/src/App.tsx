@@ -164,7 +164,7 @@ export function App() {
           : page === "ask" ? <Ask status={status} version={version + (data?.skipped ?? 0)} first={decodeURIComponent(rest)} />
           : page === "diary" ? <Diary version={version + (data?.skipped ?? 0)} />
           : page === "letters" ? <Letters version={version + (data?.skipped ?? 0)} />
-          : !known ? <div><div className="wrap min-h-[60vh] py-20"><h1 className="text-[clamp(1.9rem,4vw,3.06rem)]">Return <em>to sender</em></h1><p className="mt-4 text-lg text-soft">There's no page at this address.</p><a href="#/" className="btn btn-dark mt-8">Go to the start</a></div></div>
+          : !known ? <div><div className="wrap min-h-[60vh] py-20"><h1 className="text-[clamp(1.596rem,3.36vw,2.57rem)]">Return <em>to sender</em></h1><p className="mt-4 text-lg text-soft">There's no page at this address.</p><a href="#/" className="btn btn-dark mt-8">Go to the start</a></div></div>
           : !data || page === "received" ? !error && <p role="status" className="wrap min-h-[60vh] py-16">Opening the post office…</p>
           : BOARDS.includes(page) ? !news ? <p role="status" className="wrap min-h-[60vh] py-16">Sorting the mail…</p>
             : page === "jobs" ? <Jobs news={news} fill={fill} /> : page === "services" ? <Services news={news} fill={fill} /> : page === "money" ? <Money news={news} fill={fill} /> : page === "weekly" ? <SundayLetter version={version + data.skipped} status={status} /> : page === "sweater" ? <UglySweater news={news} fill={fill} status={status} version={version + data.skipped} /> : <Boards news={news} fill={fill} onRadio={radio} />

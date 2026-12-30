@@ -1,4 +1,7 @@
-import "@fontsource-variable/geist";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/montserrat";
+import "@fontsource/poppins/500.css";
+import "@fontsource/poppins/600.css";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/newsreader/opsz-italic.css";
 import "./styles.css";

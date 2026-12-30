@@ -8,7 +8,7 @@ import { useWords } from "../words.ts";
 import { Switch } from "./Account.tsx";
 
 const Step = ({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) => (
-  <li className="flex gap-4"><span className={`grid size-9 shrink-0 place-items-center rounded-full font-title text-xl text-white bg-ink`}>{n}</span><div className="min-w-0 flex-1"><h3 className="pt-1.5 text-lg">{title}</h3><div className="mt-1.5 text-soft">{children}</div></div></li>
+  <li className="flex gap-4"><span className={`grid size-9 shrink-0 place-items-center rounded-full font-num font-semibold text-xl text-white bg-ink`}>{n}</span><div className="min-w-0 flex-1"><h3 className="pt-1.5 text-lg">{title}</h3><div className="mt-1.5 text-soft">{children}</div></div></li>
 );
 
 const STATUS: Record<string, string> = { queued: "Waiting to be read", reading: "Being read", read: "Read", set_aside: "Set aside", failed: "Couldn't be read" };
@@ -125,7 +125,7 @@ export function Helper({ role: given }: { role: string }) {
   useEffect(() => { get<MailState>("/api/mail").then((m) => setTo(m.address), () => {}); }, []);
   const steps = gmailSteps({ to: to ?? "Postie's address", role, code: null, waiting: false });
   return (
-    <div><div className="mx-auto max-w-4xl px-4 pb-28 pt-8 sm:px-6"><h1 className="text-[clamp(1.9rem,4vw,2.9rem)]">Help someone <em>meet Postie</em></h1><p className="mt-3 max-w-[60ch] text-lg text-soft">Someone asked for your help. Postie explains confusing mail and remembers the dates. This takes about ten minutes, beside them at their computer.</p>
+    <div><div className="mx-auto max-w-4xl px-4 pb-28 pt-8 sm:px-6"><h1 className="text-[clamp(1.596rem,3.36vw,2.436rem)]">Help someone <em>meet Postie</em></h1><p className="mt-3 max-w-[60ch] text-lg text-soft">Someone asked for your help. Postie explains confusing mail and remembers the dates. This takes about ten minutes, beside them at their computer.</p>
       <section className="mt-8 rounded-2xl bg-[#c4f0da] p-5 sm:p-7"><h2 className="text-2xl">The short way</h2><ol className="mt-3 grid list-decimal gap-2 pl-5"><li>Let them <a className="font-semibold underline" href="#/register">open their own post office</a>. They choose the password.</li><li>Under Connect email, choose “I'll send them myself” and follow the two buttons.</li><li>Show them how to forward one email to Postie. That's all they need.</li></ol></section>
       <h2 className="mt-12 text-2xl">So they never have to forward anything</h2><p className="mt-2 text-soft">Do the short way first. Then, in their Gmail:</p>
       <ol className="mt-5 grid gap-4">{steps.map((s, i) => <li key={s.title} className="card !p-5 sm:!p-6"><div className="grid items-center gap-5 md:grid-cols-2"><div><h3 className="text-xl">{i + 1}. {s.title}</h3><p className="mt-2 text-soft">{s.text}</p></div>{s.picture}</div><div className="mt-4 flex flex-wrap items-center gap-3">{s.action}</div></li>)}</ol>
@@ -156,7 +156,7 @@ export function Connect({ data, status, refresh, start, onText }: { data: Overvi
   useEffect(() => { if (start) setText(start); }, [start]);
   const give = () => { onText(text); setText(""); };
   return (
-    <div className="wrap"><div className="max-w-5xl"><h1 className="pt-3 text-[clamp(1.672rem,2.96vw,2.16rem)]">Bring your mail <em>to Postie</em></h1><p className="mt-0.5 max-w-[70ch] text-soft">An email or a message becomes a letter: explained, dated and followed until it's settled.</p>
+    <div className="wrap"><div className="max-w-5xl"><h1 className="pt-3 text-[clamp(1.404rem,2.486vw,1.814rem)]">Bring your mail <em>to Postie</em></h1><p className="mt-0.5 max-w-[70ch] text-soft">An email or a message becomes a letter: explained, dated and followed until it's settled.</p>
       <div className="mt-7 grid gap-4">
         <Email data={data} refresh={refresh} />
         <TelegramChat />

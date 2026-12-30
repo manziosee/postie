@@ -54,7 +54,7 @@ TypeScript for both frontend and backend.
 |---|---|
 | React + Vite | All pages |
 | Tailwind CSS | Styling |
-| Newsreader and Geist fonts | Headlines and letters; everything else |
+| Poppins, Inter, Montserrat and Newsreader fonts | Headings and buttons; text and menus; numbers and stamps; letters and quotes |
 | Motion | Envelopes opening, stamps landing |
 | Browser microphone recording | Asking Postie questions by voice |
 

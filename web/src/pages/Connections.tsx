@@ -29,7 +29,7 @@ export function Connections({ status, demo, recheck }: { status: Status | null; 
     <>
       <section className="relative overflow-hidden bg-night text-white"><div className="wrap pb-24 pt-10 sm:pt-14">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <div><h1 className="text-[clamp(1.9rem,4vw,3.06rem)]">Connected, <em>without the keys</em></h1><p className="mt-4 max-w-[52ch] text-lg text-[#c3cfcd]">Every cable runs through Fly.io's gateway. It holds the keys, so Postie never has to.</p></div>
+          <div><h1 className="text-[clamp(1.596rem,3.36vw,2.57rem)]">Connected, <em>without the keys</em></h1><p className="mt-4 max-w-[52ch] text-lg text-[#c3cfcd]">Every cable runs through Fly.io's gateway. It holds the keys, so Postie never has to.</p></div>
           <button type="button" className="btn btn-night" disabled={busy} onClick={async () => { setBusy(true); await recheck(); setBusy(false); }}><RefreshCw size={18} className={busy ? "animate-spin" : ""} />{busy ? "Checking…" : "Check again"}</button>
         </div>
         <div className="mt-12 grid items-center gap-6 lg:grid-cols-[13rem_minmax(0,1fr)_minmax(0,30rem)] lg:gap-0">
@@ -48,7 +48,7 @@ export function Connections({ status, demo, recheck }: { status: Status | null; 
         </div>
       </div><Movement /></section>
       <Section title={<>Setting <em>one up</em></>}>
-        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{STEPS.map(([t, d], i) => <li key={t} className="box flex flex-col bg-ice"><span className="grid size-12 place-items-center rounded-full bg-ink font-title text-2xl text-white">{i + 1}</span><h3 className="mt-8 text-lg">{t}</h3><p className="mt-1.5 leading-snug text-soft">{d}</p></li>)}</ol>
+        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{STEPS.map(([t, d], i) => <li key={t} className="box flex flex-col bg-ice"><span className="grid size-12 place-items-center rounded-full bg-ink font-num font-semibold text-2xl text-white">{i + 1}</span><h3 className="mt-8 text-lg">{t}</h3><p className="mt-1.5 leading-snug text-soft">{d}</p></li>)}</ol>
         <a className="btn btn-dark mt-8" href="https://docs.fly.io/sprites/concepts/connectors" target="_blank" rel="noreferrer">Read Fly.io's guide<ArrowUpRight size={18} /></a>
       </Section>
     </>

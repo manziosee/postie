@@ -21,7 +21,7 @@ function RolePicker({ value, onChange }: { value: Role; onChange: (r: Role) => v
 
 const Desk = ({ title, text, children }: { title: ReactNode; text: string; children: ReactNode }) => (
   <section className="scene"><Scene eager at="50% 70%" /><div className="wrap grid items-center gap-8 pb-28 pt-10 lg:min-h-[44rem] lg:grid-cols-[1fr_minmax(0,28rem)]">
-    <div className="max-lg:text-center"><h1 className="text-[clamp(1.9rem,3.85vw,3.168rem)]">{title}</h1><p className="mt-4 max-w-[36ch] text-lg max-lg:mx-auto">{text}</p><Bird className="bob mt-8 w-40 max-lg:hidden" /></div>
+    <div className="max-lg:text-center"><h1 className="text-[clamp(1.596rem,3.234vw,2.661rem)]">{title}</h1><p className="mt-4 max-w-[36ch] text-lg max-lg:mx-auto">{text}</p><Bird className="bob mt-8 w-40 max-lg:hidden" /></div>
     <div className="paper overflow-hidden rounded-2xl"><div className="airmail h-3" />{children}</div>
   </div></section>
 );
@@ -87,7 +87,7 @@ export function SettingsPage({ data, refresh }: { data: Overview; refresh: () =>
   const [name, setName] = useState(account?.name ?? ""), [role, setRole] = useState<Role>(account?.role ?? "everyday"), [note, setNote] = useState<string | null>(null), [error, setError] = useState<string | null>(null), [leaving, setLeaving] = useState(false), [password, setPassword] = useState("");
   const run = async (work: () => Promise<unknown>, done: string) => { setError(null); setNote(null); try { await work(); setNote(done); await refresh(); return true; } catch (e) { setError((e as Error).message); return false; } };
   return (
-    <div className="wrap"><div className="max-w-3xl"><h1 className="pt-3 text-[clamp(1.672rem,2.96vw,2.16rem)]">{t("Settings")}</h1>
+    <div className="wrap"><div className="max-w-3xl"><h1 className="pt-3 text-[clamp(1.404rem,2.486vw,1.814rem)]">{t("Settings")}</h1>
       <div className="mt-4 grid gap-3">
         <Problem>{error}</Problem>{note && <p role="status" className="rounded-xl bg-[#c4f0da] px-4 py-3 font-medium">{note}</p>}
         {account ? <form className="card grid gap-5" onSubmit={(e) => { e.preventDefault(); void run(() => send("/api/account", { name, role }, "PUT"), "Saved. Postie uses this for the next letters it reads."); }}>

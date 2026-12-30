@@ -18,7 +18,7 @@ export function Sign({ id, mode, status }: { id: string; mode: Mode; status: Sta
   useEffect(() => { if (id) get<Detail>(`/api/cases/${id}`).then(({ letters }) => { const body = letters.findLast((l) => l.direction === "in")?.body ?? ""; setText(body); void look(false, body); }, (e: Error) => setError(e.message)); }, [id]);
   return (
     <div className={`lively ${shell ? "wrap" : "wrap min-h-[70vh] pb-28 pt-28"}`}>
-      <h1 className="text-[clamp(1.672rem,2.96vw,2.16rem)]">{t("Check before I sign")}</h1><p className="mt-1 max-w-[62ch] text-soft">Paste a contract. Postie points at the sentences that cost people money later, and says what they mean.</p>
+      <h1 className="text-[clamp(1.404rem,2.486vw,1.814rem)]">{t("Check before I sign")}</h1><p className="mt-1 max-w-[62ch] text-soft">Paste a contract. Postie points at the sentences that cost people money later, and says what they mean.</p>
       <div className="mt-4 grid items-start gap-3 lg:grid-cols-2">
         <form className="card" onSubmit={(e) => { e.preventDefault(); void look(); }}>
           <label htmlFor="contract" className="font-semibold">The contract</label>
@@ -29,7 +29,7 @@ export function Sign({ id, mode, status }: { id: string; mode: Mode; status: Sta
         </form>
         {found ? (
           <section ref={result} tabIndex={-1} aria-live="polite" className="rounded-2xl bg-[#e2d8f7] p-5 outline-none">
-            <h2 className="text-[1.44rem]">{found.clues.length ? `${count(found.clues.length, "thing")} to know before you sign` : "Postie found none of the usual traps"}</h2>
+            <h2 className="text-[1.224rem]">{found.clues.length ? `${count(found.clues.length, "thing")} to know before you sign` : "Postie found none of the usual traps"}</h2>
             <p className="mt-1.5">{found.clues.length ? "None of these is forbidden. But ask about them first." : "That doesn't prove it's a good contract. Read it slowly, and ask about anything you don't understand."}</p>
             {found.clues.length > 0 && <ol className="mt-4 grid gap-2">{found.clues.map((c) => <li key={c.id} className="rounded-xl bg-white/85 px-4 py-3"><strong className="block font-semibold">{c.title}</strong><span className="block">{c.means}</span><q className="mt-1.5 block break-words font-type text-[0.95rem] text-ink/75">{c.quote}</q><span className="mt-2 flex items-start gap-2 text-[0.9rem] font-medium"><CircleHelp size={18} className="mt-0.5 shrink-0 text-dusk" aria-hidden="true" /><span>Ask: “{c.ask}”</span></span></li>)}</ol>}
             {found.missing.length > 0 && <div className="mt-3 rounded-xl bg-white/85 px-4 py-3"><strong className="font-semibold">Postie couldn't find</strong><ul className="list-disc pl-5">{found.missing.map((m) => <li key={m}>{m}</li>)}</ul></div>}

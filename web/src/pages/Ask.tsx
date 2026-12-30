@@ -54,7 +54,7 @@ export function Ask({ status, version, first }: { status: Status | null; version
       <section className="scene">
         <Scene eager at="50% 62%" />
         <div className="wrap flex flex-col items-center pb-28 pt-10 text-center sm:pt-14">
-          <h1 className="text-[clamp(1.9rem,4vw,3.06rem)]">Ask about <em>your letters</em></h1>
+          <h1 className="text-[clamp(1.596rem,3.36vw,2.57rem)]">Ask about <em>your letters</em></h1>
           <p className="mt-3 max-w-[46ch] text-lg">{status?.canRead ? "Postie answers only from your letters, and shows you the line it used." : "In this demo, Postie finds the lines in your letters that match."}</p>
           <div className="relative mt-24 w-full max-w-3xl">
             <Bird className="bob absolute -top-[5.6rem] left-2 w-28 sm:left-8" />
@@ -75,7 +75,7 @@ export function Ask({ status, version, first }: { status: Status | null; version
           {busy && <div className="flex justify-center py-14" aria-hidden="true">{[0, 1, 2].map((i) => <Envelope key={i} className={`shuffle w-28 ${i ? "-ml-14" : ""}`} />)}</div>}
           {answer && (
             <div className="mb-14 grid items-start gap-4 lg:grid-cols-[1.15fr_1fr]">
-              <div className="rounded-3xl bg-night p-7 text-white sm:p-8"><p className="font-title text-[clamp(1.14rem,1.92vw,1.44rem)] leading-tight tracking-[-0.02em]">{answer.answer}</p>
+              <div className="rounded-3xl bg-night p-7 text-white sm:p-8"><p className="font-title text-[clamp(0.958rem,1.613vw,1.21rem)] leading-tight tracking-[-0.02em]">{answer.answer}</p>
                 {answer.mode === "answer" && <div className="mt-7"><ReadAloud auto={aloud} className="btn btn-night" viaDeepgram={status?.canSpeak ?? false} text={answer.answer} /></div>}</div>
               <ul className="grid gap-3">{answer.sources.map((s, i) => (
                 <li key={i}><a href={`#/case/${s.caseId}`} className="paper block rounded-2xl p-5 transition-transform hover:-translate-y-1"><q className="font-type text-lg leading-snug">{s.quote}</q><span className="mt-2 block text-soft">{s.title}, {niceDate(s.date)}</span></a></li>
@@ -83,9 +83,9 @@ export function Ask({ status, version, first }: { status: Status | null; version
             </div>
           )}
         </div>
-        {!busy && <><h2 className="text-[1.44rem]">{answer ? "Ask something else" : "Try one of these"}</h2>
-          <ul className="mt-5 grid gap-4 md:grid-cols-3">{IDEAS.map(([kind, q, paper]) => <li key={q} className="grid"><button type="button" className="box flex min-h-40 flex-col items-start text-left" style={{ background: paper }} onClick={() => ask(q)}><span className="font-title text-xl italic">{kind}</span><span className="mt-auto pt-8 text-xl font-semibold leading-tight tracking-tight">{q}</span></button></li>)}</ul></>}
-        {letters.length > 0 && <div className="mt-14"><h2 className="text-[1.44rem]">What Postie can see</h2><div className="mt-3"><Belt letters={letters} /></div></div>}
+        {!busy && <><h2 className="text-[1.224rem]">{answer ? "Ask something else" : "Try one of these"}</h2>
+          <ul className="mt-5 grid gap-4 md:grid-cols-3">{IDEAS.map(([kind, q, paper]) => <li key={q} className="grid"><button type="button" className="box flex min-h-40 flex-col items-start text-left" style={{ background: paper }} onClick={() => ask(q)}><span className="font-type text-xl italic">{kind}</span><span className="mt-auto pt-8 text-xl font-semibold leading-tight tracking-tight">{q}</span></button></li>)}</ul></>}
+        {letters.length > 0 && <div className="mt-14"><h2 className="text-[1.224rem]">What Postie can see</h2><div className="mt-3"><Belt letters={letters} /></div></div>}
       </div></div></div>
     </>
   );

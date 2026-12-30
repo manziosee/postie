@@ -17,7 +17,7 @@ export function Letters({ version }: { version: number }) {
 
   return (
     <div className="frame"><div className="wrap min-h-[70vh] pb-24 pt-14 sm:pt-20">
-      <h1 className="text-[clamp(1.824rem,3.7vw,2.88rem)]">Every letter, <em>in one place</em></h1>
+      <h1 className="text-[clamp(1.532rem,3.108vw,2.419rem)]">Every letter, <em>in one place</em></h1>
       <div className="mt-10 flex flex-wrap items-center gap-3">
         <div className="relative min-w-0 flex-[1_1_18rem]"><Search size={20} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-soft" /><label htmlFor="find" className="sr-only">Search your letters</label><input id="find" type="search" value={words} onChange={(e) => setWords(e.target.value)} placeholder="Search a sender, a word or an amount" className="field !rounded-full !pl-13" /></div>
         <div className="flex rounded-full bg-ice p-1" role="group" aria-label="Show">{FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)} className={`min-h-11 rounded-full px-4 font-medium ${filter === id ? "bg-white shadow-sm" : "text-soft hover:text-ink"}`}>{label}</button>)}</div>
@@ -33,7 +33,7 @@ export function Letters({ version }: { version: number }) {
               <li key={l.id}><a href={`#/case/${l.caseId}`} className="group -mx-4 grid items-center gap-x-5 gap-y-3 rounded-xl px-4 py-5 transition-colors hover:bg-ice sm:grid-cols-[2.75rem_minmax(0,1fr)_auto]">
                 <span className={`grid size-11 place-items-center rounded-full max-sm:hidden ${l.direction === "in" ? "bg-ice group-hover:bg-white" : "bg-ink text-white"}`}>{l.direction === "in" ? <ArrowDownLeft size={19} /> : <ArrowUpRight size={19} />}</span>
                 <span className="min-w-0"><span className="flex flex-wrap items-baseline gap-x-3"><strong className="text-lg font-semibold tracking-tight">{l.direction === "in" ? l.sender : `You, to ${l.sender}`}</strong><span className="text-soft">{niceDate(l.date)}</span></span><span className="line-clamp-2 text-soft">{l.summary}</span></span>
-                <Stamp state={l.state} size="0.9rem" />
+                <Stamp state={l.state} size="0.72rem" />
               </a></li>
             ))}
           </ul>

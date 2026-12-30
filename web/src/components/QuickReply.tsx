@@ -15,7 +15,7 @@ export function QuickReply({ id, version, busy, act }: { id: string; version: nu
   const sent = () => void act(() => send(`/api/cases/${id}/replied`, { option: chosen, body: text })), wanted = Boolean(data.options.find((o) => o.id === chosen)?.answerWanted);
   const unnamed = text.includes("[Your name]");
   return (
-    <section className="rounded-2xl bg-[#e3f6ec] p-5 sm:p-6" aria-labelledby="quick"><h2 id="quick" className="text-[1.44rem]">Answer in one tap</h2><p className="mt-1">Choose what you want to say. It goes from your own email, and you press Send yourself.</p>
+    <section className="rounded-2xl bg-[#e3f6ec] p-5 sm:p-6" aria-labelledby="quick"><h2 id="quick" className="text-[1.224rem]">Answer in one tap</h2><p className="mt-1">Choose what you want to say. It goes from your own email, and you press Send yourself.</p>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="What to say">{data.options.map((o) => <button key={o.id} type="button" aria-pressed={chosen === o.id} onClick={() => choose(o.id)} className={`btn ${chosen === o.id ? "btn-dark" : "bg-white hover:bg-snow"}`}>{o.label}</button>)}</div>
       {chosen && <div className="drop mt-4"><label htmlFor="quick-text" className="font-semibold">Your reply</label><textarea id="quick-text" rows={8} maxLength={6000} value={text} onChange={(e) => setText(e.target.value)} className="paper mt-1.5 block w-full resize-y rounded-lg p-4 font-type leading-relaxed" />
         {data.why && <p className="mt-2 text-[0.875rem] text-soft">{data.why}</p>}{unnamed && <p className="mt-2 text-[0.875rem] text-soft">Put your name in place of [Your name].</p>}

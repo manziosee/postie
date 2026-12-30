@@ -44,7 +44,7 @@ export function Practice({ id, status }: { id: string; status: Status | null }) 
   return (
     <div className={shell ? "wrap" : "wrap min-h-[70vh] pb-28 pt-24"}>
       <a href={`#/case/${id}`} className="inline-flex min-h-11 items-center gap-2 text-soft hover:text-ink"><ArrowLeft size={18} />Back to the case</a>
-      <h1 className="text-[clamp(1.672rem,2.96vw,2.16rem)]">Practise <em>the call</em></h1><p className="mt-1 max-w-[62ch] text-soft">Postie plays the person who picks up at {call?.with ?? "the office"}. Nobody is really called, so you can say it wrong as often as you like.</p>
+      <h1 className="text-[clamp(1.404rem,2.486vw,1.814rem)]">Practise <em>the call</em></h1><p className="mt-1 max-w-[62ch] text-soft">Postie plays the person who picks up at {call?.with ?? "the office"}. Nobody is really called, so you can say it wrong as often as you like.</p>
       <div className="mt-5 grid items-start gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <section aria-label="The call" className="overflow-hidden rounded-3xl bg-night text-white"><div className="airmail h-2" />
           <div className="flex items-center gap-3 border-b border-white/12 px-5 py-3.5"><span className={`grid size-10 place-items-center rounded-full ${live ? "bg-leaf" : "bg-white/15"}`}><Phone size={19} aria-hidden="true" /></span><p className="leading-tight"><strong className="block font-semibold">{call?.with ?? "Connecting…"}</strong><span className="text-[0.875rem] text-[#b9c4c2]">{live ? "Practice call" : stage === "over" ? "Call ended" : "Ready when you are"}</span></p></div>
@@ -59,7 +59,7 @@ export function Practice({ id, status }: { id: string; status: Status | null }) 
               </div></>)}
         </section>
         <div className="grid gap-3">
-          {stage === "over" && call && <section className="rounded-2xl p-5 text-ink" style={{ background: "#f7dfa8" }}><h2 className="flex items-center gap-2.5 text-[1.224rem]"><Lightbulb size={22} aria-hidden="true" />Two tips for the real call</h2><ol className="mt-3 grid gap-2.5">{call.tips.map((x, i) => <li key={x} className="flex gap-3"><strong className="font-title text-xl leading-tight">{i + 1}</strong>{x}</li>)}</ol></section>}
+          {stage === "over" && call && <section className="rounded-2xl p-5 text-ink" style={{ background: "#f7dfa8" }}><h2 className="flex items-center gap-2.5 text-[1.04rem]"><Lightbulb size={22} aria-hidden="true" />Two tips for the real call</h2><ol className="mt-3 grid gap-2.5">{call.tips.map((x, i) => <li key={x} className="flex gap-3"><strong className="font-num font-semibold text-xl leading-tight">{i + 1}</strong>{x}</li>)}</ol></section>}
           <section className="card"><h2>What a good call has</h2><ul className="mt-2 grid gap-2">{call?.goals.map((g) => <li key={g.id} className="flex gap-3">{g.done ? <CircleCheck size={21} className="mt-0.5 shrink-0 text-leaf" aria-label="Done" /> : <Circle size={21} className="mt-0.5 shrink-0 text-soft" aria-label="Not yet" />}{g.label}</li>)}</ul></section>
           {live && call?.say && <section className="card"><h2>Stuck? Say this</h2><p className="mt-1.5 font-type">{call.say}</p></section>}
           <Problem>{error}</Problem>
