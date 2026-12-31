@@ -199,6 +199,7 @@ TypeScript for both frontend and backend.
 - [ ] An alert received on a real phone
 - [x] "I can't pay all of this" in the short video
 - [x] All of these in the long video (alerts are only shown as a setting), and a spoken conversation in the short one
+- [x] Box and Pinecone answering live, in both videos (Dec 31)
 
 ## What still needs improving
 

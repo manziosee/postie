@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="docs/video/postie-demo.mp4"><img src="docs/video/preview.gif" width="860" alt="Scenes from the Postie video. Select to open the full video with sound" /></a><br />
-  <sub>Select the picture to open the full video, 14 minutes 30 seconds, with voice and captions (MP4). In a hurry? <a href="docs/video/postie-short.mp4">Watch the short version, just under 2 minutes</a>.</sub>
+  <sub>Select the picture to open the full video, just under 15 minutes, with voice and captions (MP4). In a hurry? <a href="docs/video/postie-short.mp4">Watch the short version, a little over 2 minutes</a>.</sub>
 </p>
 
 <details>
@@ -58,7 +58,8 @@
 | 13:10 | Seven languages, alerts and deleting your account |
 | 13:31 | On a phone |
 | 13:42 | How it stays safe |
-| 14:01 | The services behind it |
+| 14:01 | Box and Pinecone at work: a letter found by meaning, and a real case folder |
+| 14:28 | The services behind it |
 
 </details>
 
