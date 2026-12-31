@@ -1,3 +1,4 @@
+import { withoutRepeat } from "../logic.ts";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
@@ -136,13 +137,14 @@ const COPYIST = `Copy every word on these pictures of a letter, in order, exactl
 /** One model copies the words from the pictures; a stronger one, which sees only text, works out what they mean. */
 async function withGroq({ system, prompt, files = [], schema, effort, maxTokens }: Request & { schema?: z.ZodType }) {
   let content = prompt;
+  const copied: string[] = [];
   if (files.length) {
-    const { pictures, missing } = await asPictures(files), copied: string[] = [];
+    const { pictures, missing } = await asPictures(files);
     for (let i = 0; i < pictures.length; i += PICTURES_AT_ONCE) {
-      copied.push(await complete({
+      copied.push(withoutRepeat(await complete({
         model: config.groqVision, reasoning_effort: "none", max_completion_tokens: 4_000,
         messages: [{ role: "system", content: COPYIST }, { role: "user", content: pictures.slice(i, i + PICTURES_AT_ONCE).map((url) => ({ type: "image_url", image_url: { url } })) }],
-      }));
+      })));
     }
     content = `${prompt}\n\nThe pictures were already copied into text. This is the copy, as JSON:\n${JSON.stringify({ letter: copied.join("\n\n") })}`;
     if (missing) content += `\n\nThe last ${missing} pages were not copied. Say so under unreadable.`;
@@ -157,7 +159,10 @@ async function withGroq({ system, prompt, files = [], schema, effort, maxTokens 
     if (files.length || !(error instanceof ConnectorError) || error.status !== 429) throw error;
     return think(config.groqSpare);
   });
-  return schema ? schema.parse(JSON.parse(text)) : text;
+  if (!schema) return text;
+  const read = JSON.parse(text) as Record<string, unknown>;
+  if (copied.length && "transcript" in read) read.transcript = copied.join("\n\n"); // the copy itself, not a copy of the copy
+  return schema.parse(read);
 }
 
 async function asPictures(files: NonNullable<Request["files"]>) {

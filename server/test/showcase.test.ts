@@ -69,7 +69,7 @@ it("waits when Deepgram is busy, and says the same sample only once", async () =
   const long = "This is one calm sentence about a letter, and it goes on for a little while. ".repeat(25);
   const all = await Promise.all(["One. ", "Two. ", "Three. "].map((n) => speak(n + long)));
   expect(all.map((r) => r.status)).toEqual([200, 200, 200]);
-  expect(most).toBeLessThanOrEqual(6);
+  expect(most).toBeLessThanOrEqual(10);
   const before = calls.length;
   expect((await speak("One. " + long)).status).toBe(200);
   expect(calls.length).toBe(before);
@@ -79,6 +79,10 @@ it("removes a second, broken copy of a letter and nothing else", () => {
   const letter = "Harbour Electric\n12 Quay Street\n\n28 December 2026\nReference: HE-55210\n\nDear customer,\n\nYour electricity bill for November is $64.20. Please pay by 18 January 2027.\nIf we do not receive payment by this date,\na late fee of $7.50 will be added.\n\nHarbour Electric, Customer Accounts";
   const broken = "Harbour Electric\n12 Quay Street\n\n28 December 2026\nReference: HE-55210\n\nDear customer,\n\nYour electricity bill for Novemb\ner is $64.20.\nPlease pay by 18 January 2027\nIf we do not receive payment b\na late fee of $7.50 will be adde\n\nHarbour Electric, Customer Aco\ny this date,\nd.\ncounts";
   expect(withoutRepeat(`${letter}\n\n${broken}`)).toBe(letter);
+  const cut = broken.replace("Harbour Electric\n12 Quay Street", "Harbour Electric 12 Quay Street").replace("18 January 2027\n", "18 January 202\n").replace("\nd.\n", "\n7.\nd.\n");
+  expect(withoutRepeat(`${letter}\n\n${cut}`)).toBe(letter);
+  const less = letter.replace("is $64.20.", "is $4.20 now.");
+  expect(withoutRepeat(`${letter}\n\n${less}`)).toBe(`${letter}\n\n${less}`);
   expect(withoutRepeat(letter)).toBe(letter);
   const second = letter.replace("$64.20", "$91.00");
   expect(withoutRepeat(`${letter}\n\n${second}`)).toBe(`${letter}\n\n${second}`);

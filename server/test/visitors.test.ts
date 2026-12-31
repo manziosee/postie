@@ -49,6 +49,16 @@ describe("Groq, for visitors' letters", () => {
     expect(JSON.stringify(sent[1]!.body.messages)).not.toContain("image_url");
   });
 
+  it("keeps the first copy of the words, not the second model's version of them", async () => {
+    vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
+      const copying = JSON.parse(String(init.body)).model === config.groqVision;
+      return Response.json({ choices: [{ finish_reason: "stop", message: { content: copying ? "Words from the photo" : JSON.stringify({ ...facts, transcript: "Rewritten" }) } }] });
+    });
+    const response = await add([jpg()]), cookie = response.headers.getSetCookie()[0]!.split(";")[0]!, { caseId } = await response.json() as { caseId: string };
+    const { letters } = await (await app.request(`/api/cases/${caseId}`, { headers: { cookie } })).json() as { letters: { body: string }[] };
+    expect(letters[0]!.body).toBe("Words from the photo");
+  });
+
   it("sends nothing before the visitor agrees", async () => {
     const response = await add([jpg()], {}, false);
     expect(response.status).toBe(400);

@@ -2,7 +2,7 @@ import { config } from "../config.ts";
 import { call, ConnectorError } from "./gateway.ts";
 
 /** Deepgram refuses too many requests at one moment. Everyone's pieces share these places, and wait their turn. */
-const PLACES = 6, PAUSES = [700, 1_800, 4_000];
+const PLACES = 10, PAUSES = [700, 1_800, 4_000];
 let busy = 0;
 const waiting: (() => void)[] = [];
 async function inTurn<T>(work: () => Promise<T>): Promise<T> {

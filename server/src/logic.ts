@@ -176,20 +176,24 @@ export function briefing(cards: Card[], unopened: number, today: string, on: { w
 
 /**
  * A model sometimes copies a letter twice, the second time with its lines broken. The second copy goes when it starts like
- * the first one and says nothing new. Any new number, such as a page with other amounts, keeps everything.
+ * the first one and says nothing new. Any new number, such as a page with other amounts, keeps everything. Only a number at the
+ * edge of a line may be a piece of a known one, because that is where the broken copy cuts.
  */
 export function withoutRepeat(text: string): string {
   const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""), lines = text.split("\n"), first = lines.findIndex((l) => plain(l).length >= 6);
   if (first < 0) return text;
   for (let i = first + 3; i < lines.length; i++) {
-    if (plain(lines[i]!) !== plain(lines[first]!)) continue;
+    const here = plain(lines[i]!), start = plain(lines[first]!);
+    if (here.length < 6 || !(here.startsWith(start) || start.startsWith(here))) continue;
     const head = lines.slice(0, i).join("\n").trimEnd(), a = plain(head), b = plain(lines.slice(i).join("\n"));
     if (b.length < 60 || b.length > a.length * 1.15) continue;
     const numbers = (s: string): string[] => s.match(/\d+(?:[.,]\d+)*/g) ?? [], known = new Set(numbers(head));
-    if (numbers(lines.slice(i).join("\n")).some((n) => !known.has(n))) continue;
+    const isNew = (line: string) => [...line.matchAll(/\d+(?:[.,]\d+)*/g)].some(({ 0: n, index }) =>
+      !known.has(n) && !((!/[\p{L}\p{N}]/u.test(line.slice(0, index)) || !/[\p{L}\p{N}]/u.test(line.slice(index + n.length))) && [...known].some((k) => k.startsWith(n) || k.endsWith(n))));
+    if (lines.slice(i).some(isNew)) continue;
     let same = 0, all = 0;
     for (let k = 0; k + 8 <= b.length; k++) { all++; if (a.includes(b.slice(k, k + 8))) same++; }
-    if (same / all >= 0.8) return head;
+    if (same / all >= 0.7) return head;
   }
   return text;
 }
