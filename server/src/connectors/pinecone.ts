@@ -64,6 +64,13 @@ export async function remember(mailbox: string, letterId: string, text: string) 
   await vectors("/vectors/upsert", { namespace: mailbox, vectors: [{ id: letterId, values }] });
 }
 
+/** Several letters in one request each to embed and to store. */
+export async function rememberAll(mailbox: string, letters: { id: string; text: string }[]) {
+  await ensureIndex();
+  const values = await embed(letters.map((l) => l.text), "passage");
+  await vectors("/vectors/upsert", { namespace: mailbox, vectors: letters.map((l, i) => ({ id: l.id, values: values[i] })) });
+}
+
 /** Returns letter ids, closest first. The letters themselves stay in SQLite. */
 export const recall = async (mailbox: string, question: string) => (await similar(mailbox, question)).map((m) => m.id);
 

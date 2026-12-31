@@ -9,6 +9,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { lookAtContract, lookForScam, writeDraft } from "./agent/letters.ts";
 import { brain, limits, modelReady, NotConnected } from "./agent/model.ts";
 import { AVATARS } from "./avatars.ts";
+import { findSample, QUESTIONS, sampleFile, sampleShelf, type QuestionId } from "./showcase.ts";
 import { Accounts, digest, newToken, type User } from "./accounts.ts";
 import { ask, explainIn, filePath, improveDraft, mailboxDir, seenBefore, sniff, takeIn, takeInText } from "./agent/tasks.ts";
 import { config, keysOnThisMachine, ROOT } from "./config.ts";
@@ -89,6 +90,17 @@ export function createApp(office: PostOffice) {
   const alertTests = new PerDay(6, "That's enough tests for today.");
   const thinking = new DailyBudget(200);
   const voice = new DailyBudget(300);
+  // Many visitors hear the same sample letters. That audio stays in memory for an hour, so it starts at once and is made only once.
+  const spoken = new Map<string, { at: number; audio: Promise<Buffer> }>();
+  const speakSample = (key: string, make: () => Promise<Buffer>) => {
+    for (const [k, v] of spoken) if (Date.now() - v.at > 3_600_000 || spoken.size > 60) spoken.delete(k);
+    const known = spoken.get(key);
+    if (known) return known.audio;
+    const audio = make();
+    spoken.set(key, { at: Date.now(), audio });
+    audio.catch(() => spoken.delete(key));
+    return audio;
+  };
 
   app.use(secureHeaders({
     contentSecurityPolicy: {
@@ -331,7 +343,27 @@ export function createApp(office: PostOffice) {
       ...(await limits()),
       canSpeak: connectors.some((x) => x.provider === "deepgram" && x.status === "connected"),
       keysHere: keysOnThisMachine().length,
+      open: config.mode === "demo",
     });
+  });
+
+  /** Box and Pinecone in the open demo, with invented letters only. In a private Postie they work on your own mail instead. */
+  const openOnly = async (provider: "box" | "pinecone") => {
+    if (config.mode !== "demo") throw new Refused("This is part of the public demo.");
+    if (!(await isConnected(provider))) throw new NotConnected();
+  };
+  app.get("/api/showcase/pinecone", async (c) => {
+    const asked = c.req.query("question") ?? "";
+    if (!Object.hasOwn(QUESTIONS, asked)) throw new Refused(`Please choose one of the questions: ${Object.keys(QUESTIONS).join(", ")}.`);
+    await openOnly("pinecone");
+    return c.json(await findSample(asked as QuestionId));
+  });
+  app.get("/api/showcase/box", async (c) => { await openOnly("box"); return c.json(await sampleShelf()); });
+  app.get("/api/showcase/box/:id", async (c) => {
+    await openOnly("box");
+    const text = await sampleFile(c.req.param("id"));
+    if (text === null) throw new NotFound();
+    return c.json({ text });
   });
 
   app.get("/api/cases/:id", (c) => c.json(office.caseDetail(c.var.mailbox, c.req.param("id"))));
@@ -507,8 +539,11 @@ export function createApp(office: PostOffice) {
     const { text: given, language = "en", voice: who } = await body(c), words = text(given, 2500, "The text");
     if (language !== "en" && language !== "fr" && language !== "es") throw new Refused("Postie has a voice for English, French and Spanish only.");
     if (!(await isConnected("deepgram"))) return c.json({ error: "Deepgram is not connected." }, 503);
-    voice.take();
-    return c.body(new Uint8Array(await deepgram.speak(words, who === "clerk" ? "clerk" : language)), 200, { "content-type": "audio/mpeg" });
+    const make = () => { voice.take(); return deepgram.speak(words, who === "clerk" ? "clerk" : language); };
+    // Only for someone who has added nothing of their own.
+    const shared = isDemo(c) && !office.db.get("SELECT 1 FROM letters WHERE mailbox_id = ? AND source <> 'sample' LIMIT 1", c.var.mailbox);
+    const audio = await (shared ? speakSample(digest(`${who === "clerk" ? "clerk" : language} ${words}`), async () => make()) : make());
+    return c.body(new Uint8Array(audio), 200, { "content-type": "audio/mpeg" });
   });
 
   app.post("/api/transcribe", async (c) => {

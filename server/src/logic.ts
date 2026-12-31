@@ -173,3 +173,23 @@ export function briefing(cards: Card[], unopened: number, today: string, on: { w
   if (unopened) lines.push(`${capital(inWords(unopened))} new ${unopened === 1 ? "letter is" : "letters are"} on the counter.`);
   return lines.join(" ");
 }
+
+/**
+ * A model sometimes copies a letter twice, the second time with its lines broken. The second copy goes when it starts like
+ * the first one and says nothing new. Any new number, such as a page with other amounts, keeps everything.
+ */
+export function withoutRepeat(text: string): string {
+  const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""), lines = text.split("\n"), first = lines.findIndex((l) => plain(l).length >= 6);
+  if (first < 0) return text;
+  for (let i = first + 3; i < lines.length; i++) {
+    if (plain(lines[i]!) !== plain(lines[first]!)) continue;
+    const head = lines.slice(0, i).join("\n").trimEnd(), a = plain(head), b = plain(lines.slice(i).join("\n"));
+    if (b.length < 60 || b.length > a.length * 1.15) continue;
+    const numbers = (s: string): string[] => s.match(/\d+(?:[.,]\d+)*/g) ?? [], known = new Set(numbers(head));
+    if (numbers(lines.slice(i).join("\n")).some((n) => !known.has(n))) continue;
+    let same = 0, all = 0;
+    for (let k = 0; k + 8 <= b.length; k++) { all++; if (a.includes(b.slice(k, k + 8))) same++; }
+    if (same / all >= 0.8) return head;
+  }
+  return text;
+}

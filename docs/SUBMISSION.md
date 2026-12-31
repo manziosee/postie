@@ -6,6 +6,7 @@ Submit once, before midnight PST on Friday, January 1. Aim for December 31.
 
 - Code: https://github.com/manziosee/postie (must be public)
 - Demo: https://postie-demo-bq36i.sprites.app (judges can add their own letter, or choose **Try a practice letter**)
+- Box and Pinecone at work: https://postie-demo-bq36i.sprites.app/#/connections (live, with invented letters only)
 
 ## Short description
 

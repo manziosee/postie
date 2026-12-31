@@ -36,7 +36,7 @@ export const openapi = {
     description: "Follows a letter until the problem is solved. Without an account, a cookie gives each visitor a private sample mailbox for 24 hours. With one, a session cookie opens your own. Postie never sends a letter or pays a bill.",
   },
   servers: [{ url: "/" }],
-  tags: [{ name: "Health" }, { name: "Account" }, { name: "Email" }, { name: "Mailbox" }, { name: "Boards" }, { name: "Cases" }, { name: "Drafts" }, { name: "Letters" }, { name: "Ask and listen" }, { name: "Demo" }],
+  tags: [{ name: "Health" }, { name: "Account" }, { name: "Email" }, { name: "Mailbox" }, { name: "Boards" }, { name: "Showcase" }, { name: "Cases" }, { name: "Drafts" }, { name: "Letters" }, { name: "Ask and listen" }, { name: "Demo" }],
   paths: {
     "/api/health": { get: route("Health", "Is Postie running, and which version?", object({ ok: boolean, version: string })) },
     "/api/status": { get: route("Health", "Which services are connected?", ref("Status")) },
@@ -56,6 +56,9 @@ export const openapi = {
     },
     "/api/password/forgot": { post: route("Account", "Send a link that sets a new password", ok, { body: object({ email: string }), errors: [400], description: "The answer is the same whether or not the address has an account." }) },
     "/api/password/reset": { post: route("Account", "Set a new password with the link's token, and log in", ok, { body: object({ token: string, password: { type: "string", minLength: 10 } }), errors: [400], description: "The token works once, for one hour. Every other session is closed." }) },
+    "/api/showcase/pinecone": { get: route("Showcase", "Pinecone finds an invented letter by meaning", object({ question: string, ms: integer, matches: list(object({ title: string, sender: string, explanation: string, score: { type: "number" } })) }), { errors: [400, 503], description: "Public demo only. Add ?question= with live, trip, shop, hired or mistake. Holds sample letters only." }) },
+    "/api/showcase/box": { get: route("Showcase", "The Box folder with the invented letters", object({ folder: string, cases: list(object({ name: string, files: list(object({ id: string, name: string, size: integer, added: string })) })) }), { errors: [400, 503], description: "Public demo only. Visitors' letters are never filed here." }) },
+    "/api/showcase/box/{id}": { get: route("Showcase", "Open one of those files from Box", object({ text: string }), { id: "The number of a file in that folder", errors: [400, 404, 503] }) },
     "/api/insights": { get: route("Boards", "Jobs, services, money, clashes, notifications and the sweater", ref("Insights"), { description: "Counted by code from letters that were already read. No AI is asked." }) },
     "/api/radio": { get: route("Boards", "The words of Postie Radio, about a minute long", ref("Radio"), { description: "Add ?hour=0 to 23 for the right greeting. Send the text to /api/speak to hear it." }) },
     "/api/weekly": { get: route("Boards", "The Sunday letter: the last seven days and the next seven", object({ from: string, to: string, greeting: string, text: list(string), closing: string, sunday: boolean })) },
@@ -136,7 +139,7 @@ export const openapi = {
       Received: object({ caseId: string, letterId: string }),
       Status: object({
         connectors: list(object({ provider: string, status: { enum: ["connected", "restricted", "available", "none", "not_on_sprite"] } })),
-        brain: { enum: ["claude", "gemini", "groq", null] }, canRead: boolean, pages: integer, pdf: boolean, canSpeak: boolean, keysHere: integer,
+        brain: { enum: ["claude", "gemini", "groq", null] }, canRead: boolean, pages: integer, pdf: boolean, canSpeak: boolean, keysHere: integer, open: boolean,
       }),
       State: object({ today: { type: "string", format: "date" }, mode: MODE, briefing: string, skipped: integer, cases: list({ type: "object" }), account: { type: ["object", "null"] } }),
       Mail: object({ available: boolean, address: { type: ["string", "null"] }, links: list(object({ email: string, code: string, verified: boolean, gmailCode: { type: ["string", "null"] } })), most: integer, reminders: { type: ["string", "null"], description: "The address that gets the morning reminder" }, read: integer, setAside: integer, waiting: integer, items: list({ type: "object" }) }),

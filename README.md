@@ -156,6 +156,8 @@ Postie is built so that this has nothing to work with:
 
 Partner services are called through **Sprites connectors**, so their keys never touch the Sprite.
 
+**[See Box and Pinecone at work](https://postie-demo-bq36i.sprites.app/#/connections)** in the live demo: ask Pinecone a question in other words than the letters use, and open a case folder from Box. Both hold invented letters only.
+
 ![Who helps Postie: five postage stamps for Fly.io Sprites, Groq, Box, Deepgram and Pinecone](docs/images/helpers.png)
 
 | | Tool | What it does here |
@@ -260,7 +262,7 @@ It creates a Fly.io token that works on that one Sprite for 60 days and stores i
 | Mailbox | One per visitor, for 24 hours | One, kept |
 | Dates | Can skip ahead, always labelled | Real |
 | Adding your own letters | On when Groq is connected: after a privacy notice, up to 3 pages, 5 letters each. Off with only Gemini's free plan, which may not be offered to visitors in Europe | On |
-| Box and Pinecone | Off, so visitors' letters aren't copied | On |
+| Box and Pinecone | Live on the Connections page, with invented letters only. Visitors' letters are never copied there | On, for your own mail |
 
 Expired demo mailboxes are deleted the next time anyone opens the site, or on the next morning round. Visitors can delete their letters sooner.
 

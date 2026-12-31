@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Status } from "../api.ts";
 import { Movement, Section } from "../components/Boxes.tsx";
 import { isOn, partners } from "../components/Partners.tsx";
+import { Showcase } from "../components/Showcase.tsx";
 import { Bird } from "../components/ui.tsx";
 
 const READS = { on: "Reads the letters you add and answers questions.", off: "Only sample letters can be opened, and Ask finds matching lines." };
@@ -12,18 +13,20 @@ const DETAILS: Record<string, { on: string; off: string }> = {
   deepgram: { on: "Reads letters aloud and understands spoken questions.", off: "Your browser's own voice reads aloud instead." },
   pinecone: { on: "Finds old letters by meaning.", off: "Postie looks through your recent letters directly." },
 };
+/** In the open demo these two hold the invented letters and nothing else. */
+const OPEN: Record<string, string> = { box: "Files the invented letters, a folder for each case. Visitors' letters never go there.", pinecone: "Finds the invented letters by meaning. Visitors' letters never go there." };
 const WORDS: Record<string, string> = { connected: "Connected", restricted: "Needs access", available: "Ready to set up", none: "Not set up", not_on_sprite: "Needs a Sprite" };
 const STEPS = [["Put Postie on a Sprite", "Connectors only answer programs running there."], ["Add the connector", "In the Fly.io dashboard, open Sprites, then Connectors. Enter the key there, never here."], ["Give this Sprite access", "A new connector refuses every Sprite until you name the ones it may serve."], ["Check again", "Come back to this page. The cable lights up."]];
 
 /** Four rows of 8rem with 1rem between them, so each cable meets the middle of its card. */
 const ROW = 144, HEIGHT = 560;
 
-export function Connections({ status, demo, recheck }: { status: Status | null; demo: boolean; recheck: () => Promise<void> }) {
+export function Connections({ status, recheck }: { status: Status | null; recheck: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const services = partners(status).slice(1).map((p) => {
     const on = isOn(status, p.id), state = status?.connectors.find((c) => c.provider === p.id)?.status;
-    const resting = on && ((p.id === "gemini" && !status?.canRead) || (demo && (p.id === "box" || p.id === "pinecone")));
-    return { ...p, on, resting, word: !state ? "Checking…" : resting ? "Connected, resting" : WORDS[state] ?? "Not set up", text: resting ? "Kept off in this public demo, so visitors' letters aren't sent to it." : DETAILS[p.id]![on ? "on" : "off"] };
+    const resting = on && p.id === "gemini" && !status?.canRead;
+    return { ...p, on, resting, word: !state ? "Checking…" : resting ? "Connected, resting" : WORDS[state] ?? "Not set up", text: resting ? "Kept off in this public demo, so visitors' letters aren't sent to it." : (on && status?.open && OPEN[p.id]) || DETAILS[p.id]![on ? "on" : "off"] };
   });
   return (
     <>
@@ -47,6 +50,7 @@ export function Connections({ status, demo, recheck }: { status: Status | null; 
             </li>))}</ul>
         </div>
       </div><Movement /></section>
+      {status?.open && isOn(status, "box") && isOn(status, "pinecone") && <Showcase />}
       <Section title={<>Setting <em>one up</em></>}>
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{STEPS.map(([t, d], i) => <li key={t} className="box flex flex-col bg-ice"><span className="grid size-12 place-items-center rounded-full bg-ink font-num font-semibold text-2xl text-white">{i + 1}</span><h3 className="mt-8 text-lg">{t}</h3><p className="mt-1.5 leading-snug text-soft">{d}</p></li>)}</ol>
         <a className="btn btn-dark mt-8" href="https://docs.fly.io/sprites/concepts/connectors" target="_blank" rel="noreferrer">Read Fly.io's guide<ArrowUpRight size={18} /></a>

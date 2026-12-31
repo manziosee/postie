@@ -32,7 +32,7 @@ export interface Conflict {
 }
 export interface Detail { today: string; case: CaseCard; letters: Letter[]; draft: Draft | null; conflicts: Conflict[] }
 export interface Status {
-  connectors: { provider: string; status: string }[]; brain: "claude" | "gemini" | "groq" | null; canRead: boolean; pages: number; pdf: boolean; canSpeak: boolean; keysHere: number;
+  connectors: { provider: string; status: string }[]; brain: "claude" | "gemini" | "groq" | null; canRead: boolean; pages: number; pdf: boolean; canSpeak: boolean; keysHere: number; open: boolean;
 }
 export interface Planned { date: string; time: string | null; what: string; sender: string; caseId: string; kind: "due" | "reply" | "event"; place?: string | null; repeats?: Repeat | null }
 export interface Coming { date: string; time: string | null; what: string; place: string | null; sender: string; caseId: string; repeats: Repeat | null }

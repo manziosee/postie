@@ -5,6 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.ts";
 import { Chat, cleanState, readable, type ChatState } from "../src/chat.ts";
+import { longDate } from "../src/dates.ts";
 import { Db } from "../src/db.ts";
 import { insights } from "../src/insights.ts";
 import { Mail } from "../src/mail.ts";
@@ -43,8 +44,9 @@ it("greets with what needs following up, then asks before it reads a letter", as
 
 it("doesn't say a date twice", () => {
   office.openSample(box, "clinicSecond");
-  office.db.raw.exec("UPDATE cases SET action = 'Send the papers by 8 January 2027' WHERE title = 'Resident card renewal'");
-  expect(chat().greeting().say).toMatch(/send the papers by 8 January 2027\. Second/);
+  const { respond_by } = office.db.get<{ respond_by: string }>("SELECT respond_by FROM cases WHERE title = 'Resident card renewal'")!, day = longDate(respond_by);
+  office.db.run("UPDATE cases SET action = ? WHERE title = 'Resident card renewal'", `Send the papers by ${day}`);
+  expect(chat().greeting().say).toContain(`send the papers by ${day}. Second`);
 });
 
 it("finds a letter by its sender, opens it, and moves on when told no", async () => {

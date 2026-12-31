@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CATEGORIES, JOB_STAGES, type Extraction, type LetterRow, type Role } from "../types.ts";
 import { addDays } from "../dates.ts";
+import { withoutRepeat } from "../logic.ts";
 import { generate } from "./model.ts";
 
 const Quote = z.string().describe("The exact sentence from the letter, copied character for character");
@@ -64,7 +65,7 @@ const LOOKS_OUT_FOR: Record<Role, string> = {
 const forReader = (role: Role) => `\n\nEvery reader wants to know about bills, bookings, appointments, and meetings of any kind, including stand-ups and calls. They also want every reply about a job, an interview, an offer or working together, and to know when something they run stops or works again. For regular figures, give the most important numbers in the explanation, and a next_step only if something waits for them. This reader also asked Postie to look out for: ${LOOKS_OUT_FOR[role]}.`;
 
 /** Groq refuses an empty choice, so the model says "once" where Postie keeps nothing. */
-const tidy = (read: z.infer<typeof ExtractionSchema>): Extraction => ({ ...read, events: read.events.map((e) => ({ ...e, repeats: e.repeats === "once" ? null : e.repeats })) });
+const tidy = (read: z.infer<typeof ExtractionSchema>): Extraction => ({ ...read, transcript: withoutRepeat(read.transcript), events: read.events.map((e) => ({ ...e, repeats: e.repeats === "once" ? null : e.repeats })) });
 
 export interface Page { bytes: Buffer; mime: string }
 

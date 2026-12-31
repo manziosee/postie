@@ -154,7 +154,7 @@ TypeScript for both frontend and backend.
 | Gemini | Yes | Yes | Yes, live test passed Dec 25 |
 | Groq (Custom API) | Yes | Yes | Yes, a visitor's photo and PDF were read on the live site Dec 29 |
 
-`npm run connectors:test` on the Sprite proves each one. The public demo keeps Box and Pinecone off so visitors' letters aren't copied, so film those two in personal mode.
+`npm run connectors:test` on the Sprite proves each one. The public demo uses Box and Pinecone for the invented letters only, so visitors' letters aren't copied.
 
 **Checks and deploys**
 - [x] GitHub Actions workflow: types, tests, build, start the app, check the scripts
@@ -205,7 +205,7 @@ TypeScript for both frontend and backend.
 - **Real paper.** The test letters were made on a computer. Try real handwriting and creased paper. The sample letters' explanations are written by hand.
 - **Model choice.** Gemini 3.5 Flash-Lite took 3 to 6 seconds. 3.8 Flash took 16 seconds to over 2 minutes on the free plan, so we don't use it.
 - **Few free readings.** Groq's free plan allows about 100 requests a day for everyone together, and one letter at a time. A paid plan lifts this if many people come.
-- **Connectors in the public demo.** Deepgram and Groq work for visitors. Box and Pinecone need the private Sprite and must be filmed.
+- **Connectors in the public demo.** Deepgram and Groq work for visitors. Box and Pinecone answer live on the Connections page, with invented letters only.
 - **Accessibility.** An automatic check (axe) finds no problems on any page. Still try a real screen reader.
 - **Sleeping Sprite.** One visit after a long pause answered in 2.6 seconds on Dec 29.
 

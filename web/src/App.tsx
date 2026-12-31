@@ -151,7 +151,7 @@ export function App() {
       {easy ? <SimpleBar demo={data?.mode === "demo"} home={page === "simple"} onNormal={() => { location.hash = mine ? "#/dashboard" : "#/demo"; setSimple(false); }} /> : shell ? <AppBar page={page} data={data!} notices={news?.notices ?? null} onSearch={() => setPanel("search")} onTalk={() => talk()} onLogout={logout} refresh={refresh} /> : <Header page={page} demo={demoing} mode={data?.mode} notices={news?.notices ?? null} today={data?.today ?? ""} onSearch={() => setPanel("search")} />}
       <main id="content" tabIndex={-1} className={`flex-1 outline-none ${shell ? "pb-8 pt-2" : "under-nav -mt-[4.75rem]"}`}>
         {error && inApp && <div className="wrap py-6 pt-24"><Problem>{error}</Problem></div>}
-        {page === "landing" ? <Landing status={status} /> : page === "how" ? <How status={status} /> : page === "safety" ? <Safety status={status} /> : page === "connections" ? <Connections status={status} demo={data?.mode === "demo"} recheck={recheck} />
+        {page === "landing" ? <Landing status={status} /> : page === "how" ? <How status={status} /> : page === "safety" ? <Safety status={status} /> : page === "connections" ? <Connections status={status} recheck={recheck} />
           : page === "game" ? <Game /> : page === "awake" ? <AwakePage /> : page === "api" ? <ApiPage /> : page === "shared" ? <Shared token={rest} />
           : page === "helper" ? <Helper role={rest} /> : page === "forgot" ? <Forgot /> : page === "reset" ? <Reset key={rest} token={rest} onIn={inside} />
           : page === "login" || page === "register" ? <Enter key={page} making={page === "register"} onIn={inside} />
